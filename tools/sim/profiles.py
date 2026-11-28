@@ -76,15 +76,21 @@ class Shape:
     durations: tuple[tuple[int, float], ...]  # () = REAL_DURATIONS
     demand_noise: float = 0.0                 # Item.demand_noise (free for busy gear: M3 tunes it to the CV)
     tie_order: float | None = None            # Item.tie_order
+    quick_cancel: float = 0.0                 # Item.quick_cancel: q/(1+q) of new auctions are gone by the next snapshot
 
 
 # Shares of the posts that have another auction (the alone share removed): busy 2/56/42 of 100%; thin 20/47/13 of
 # 80% = 25/59/16; rare 14/27/3 of 44% = 32/61/7 (proposal §3, plan sim-profiles §3).
+# Quick cancels (M3 round 1): q sized so q/(1+q) is the real share gone by the next snapshot (busy 0.26, thin 0.21,
+# rare 0.07, commodity 0.35), the base listings ÷ (1+q) so the new auctions a day stay the measured ones.
 SHAPES = {
-    "busy gear": Shape(False, 34.0, 161.0, gear_mix(0.02, 0.56, 0.42), ((24, 0.21), (8, 0.63), (2, 0.16)), 3.0),
-    "thin gear": Shape(False, 2.0, 6.2, gear_mix(0.25, 0.59, 0.16), ((24, 0.18), (8, 0.69), (2, 0.13))),
-    "rare gear": Shape(False, 0.44, 1.2, gear_mix(0.32, 0.61, 0.07), ((24, 0.15), (8, 0.70), (2, 0.15))),
-    "commodity": Shape(True, 795.0, 126.0, (), (), COMMODITY_DEMAND_NOISE, COMMODITY_TIE_NEWEST),
+    "busy gear": Shape(False, 34.0, 161.0 / 1.35, gear_mix(0.02, 0.56, 0.42), ((24, 0.21), (8, 0.63), (2, 0.16)), 3.0,
+                       quick_cancel=0.35),
+    "thin gear": Shape(False, 2.0, 6.2 / 1.27, gear_mix(0.25, 0.59, 0.16), ((24, 0.18), (8, 0.69), (2, 0.13)),
+                       quick_cancel=0.27),
+    "rare gear": Shape(False, 0.44, 1.2 / 1.075, gear_mix(0.32, 0.61, 0.07), ((24, 0.15), (8, 0.70), (2, 0.15)),
+                       quick_cancel=0.075),
+    "commodity": Shape(True, 795.0, 126.0 / 1.54, (), (), COMMODITY_DEMAND_NOISE, COMMODITY_TIE_NEWEST, quick_cancel=0.54),
 }
 COMMODITY_MAX_UNITS = 10                      # commodity() default: a buyer wants 1..10 units, 5.5 on average
 FIRST_KEY = {"busy gear": 31000, "thin gear": 32000, "rare gear": 33000, "commodity": 34000}
@@ -102,7 +108,7 @@ def profile_item(profile: str, key: int, name: str) -> Item:
         The Item.
     """
     s = SHAPES[profile]
-    extra: dict = {"buyer_spread": BUYER_SPREAD, "demand_noise": s.demand_noise}
+    extra: dict = {"buyer_spread": BUYER_SPREAD, "demand_noise": s.demand_noise, "quick_cancel": s.quick_cancel}
     if s.durations:
         extra["durations"] = s.durations
     if s.price_mix:

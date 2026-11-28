@@ -21,7 +21,8 @@ def test_each_profile_plants_its_measured_shape():
         if s.durations:
             assert sum(w for _, w in s.durations) == pytest.approx(1.0), name
     busy, thin, rare = (profile_item(p, 1, p) for p in ("busy gear", "thin gear", "rare gear"))
-    assert (busy.buys_per_day, busy.listings_per_day, busy.stack) == (34.0, 161.0, 1)
+    assert (busy.buys_per_day, busy.stack) == (34.0, 1) and busy.listings_per_day * 1.35 == pytest.approx(161.0)
+    assert busy.quick_cancel == 0.35                                            # 0.35 / 1.35 = 0.26 gone next snapshot
     assert busy.price_mix[:2] == ((0.02, 0.90, 1.00), (0.56, 1.00, 1.00))          # 2% under, 56% at the cheapest
     assert (thin.buys_per_day, rare.buys_per_day) == (2.0, 0.44) and busy.demand_noise > 0 == thin.demand_noise
     commodity = profile_item("commodity", 2, "commodity")

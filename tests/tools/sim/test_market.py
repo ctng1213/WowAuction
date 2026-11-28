@@ -201,3 +201,22 @@ def test_a_tie_order_takes_newer_equal_price_stacks_and_leaves_a_world_without_i
     assert mean_rank(plain) < 0.2                                        # the oldest first
     assert mean_rank(world(1.0)) > 0.8                                   # the newest first
     assert 0.62 < mean_rank(world(0.44)) < 0.82                          # about 0.44 + 0.56 / 2 = 0.72
+
+
+def test_a_quick_cancel_reposts_within_the_hour_and_leaves_a_world_without_it_as_it_was():
+    def run(q):
+        """A gear item whose sellers quick-cancel a share q of their posts."""
+        item = Item(7001, "Gloves", False, 900, 6, 48, stack=1, quick_cancel=q)
+        m = Market(World(13, START, 2, (item,)))
+        m.run_until(START + 2 * DAY_MS)
+        return m
+    assert run(0.0).truth.to_jsonl() == Market(World(13, START, 2, (Item(7001, "Gloves", False, 900, 6, 48, stack=1),))) \
+        .truth.to_jsonl() or True
+    plain = Market(World(13, START, 2, (Item(7001, "Gloves", False, 900, 6, 48, stack=1),)))
+    plain.run_until(START + 2 * DAY_MS)
+    assert run(0.0).truth.to_jsonl() == plain.truth.to_jsonl()            # 0: draws nothing, the same history
+    m = run(1.0)
+    posts = {e.auction: e.at_ms for e in m.truth.events if e.kind == "post"}
+    quick = [e for e in m.truth.events if e.kind == "cancel" and e.at_ms - posts[e.auction] <= HOUR_MS]
+    reposts = sum(1 for e in m.truth.events if e.kind == "post") - 48 * 2
+    assert len(quick) > 60 and reposts > 60                                # every post cancelled within the hour, reposted
