@@ -1,6 +1,6 @@
 # Simulator per-profile worlds and the calibration table (sales-profiles proposal §6.2–6.3)
 
-Status: **planned 2026-11-28; M1 in progress.** Test tooling only: no engine or document change.
+Status: **M1 and M2 built; M3's row built, its tuning in progress (2026-11-28).** Test tooling only: no engine or document change.
 
 ## 1. Decisions already made
 
@@ -48,3 +48,12 @@ The real values are measured once by `python tools/sim/calibration.py --raw <rea
 Each profile's world is run for seeds 1–3, M2 is applied to it, and the result is set against `REAL_CALIBRATION`, one row per profile and statistic, all reported. The worlds' free parameters (listings a day for the alone share, `demand_noise` k) are tuned until each statistic is within tolerance: ±0.05 on shares, ±0.1 on CV. The engine's error against the clean truth is compared between the real market and the world. A world whose engine error matches the real one is the test bed for the moving-floor queue.
 
 Done when SM26 runs on seeds 1–3, each profile's table is reported, and SCENARIOS, ARCHITECTURE and this plan are updated.
+
+## 4. SM26's first run (seeds 1–3, 2026-11-28, before any tuning)
+
+- **Match:** positions against the cheapest, within 0.05 everywhere except thin gear "at" (0.55 against 0.47). Durations match in all four profiles.
+- **Off, every profile — quick exits.** The share of new auctions gone by the next snapshot is 0.006 against 0.26 for busy gear, 0.03 against 0.21 thin, 0.02 against 0.07 rare and 0.12 against 0.35 for commodities. Real sellers cancel and relist constantly: busy gear has 161 new auctions a day against 34 sales. The simulator has no quick cancel-and-relist, which is the next mechanism to add.
+- **Off, thin gear — sales.** Its cheapest 24 h posts sell 0.0–0.4 in the world against 0.56–0.87 real. Its buyers come at the engine's measured rate (2 a day), which under-sees thin sales, so the true buyer rate is a free parameter.
+- **Off, commodities — demand and sell-through.** The demand CV is 0.57–0.64 against 0.84, so k must come below 2. Cheapest posts sell 0.72–1.0 against 0.44–0.80, so supply against demand needs rebalancing.
+- **Off, busy gear — demand and spread.** The demand CV is 0.52–0.59 against 0.69, so k should be about 2. Its cheapest posts rarely sit off the level, so most clean-truth cells are empty.
+- **Next, one change at a time with SM26 after each:** quick cancel-and-relist (an `Item` field per profile); thin gear's buyer rate; k for commodities and busy gear; listings a day for the alone share.

@@ -21,13 +21,14 @@ if __package__ in (None, ""):
     sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
 
 from sim import (acceptance, decision, decision_buyer, decision_crafts, decision_gathering, inference,  # noqa: E402
-                 price_rules, sold_prices)
+                 price_rules, profiles, sold_prices)
 from sim.inference import Measure  # noqa: E402
 from sim.scorers import GOLD, Score  # noqa: E402
 
 ROWS: dict[str, Callable[[Path, int], list[Measure]]] = {
     "SM1": inference.sm1, "SM2": inference.sm2, "SM3": inference.sm3, "SM4": inference.sm4,
-    "SM5": inference.sm5, **sold_prices.SOLD_PRICE_ROWS, **price_rules.PRICE_RULE_ROWS, **acceptance.ACCEPTANCE_ROWS}
+    "SM5": inference.sm5, **sold_prices.SOLD_PRICE_ROWS, **price_rules.PRICE_RULE_ROWS, **acceptance.ACCEPTANCE_ROWS,
+    **profiles.PROFILE_ROWS}
 
 MARKS = {True: "met", False: "**missed**", None: "not exercised"}   # a decision line's mark
 

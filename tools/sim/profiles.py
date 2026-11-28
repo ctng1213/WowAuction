@@ -18,13 +18,23 @@ report, never pass.
 """
 from __future__ import annotations
 
+import bisect
+from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
-from sim.inference import COMMODITY_DEMAND_NOISE, COMMODITY_TIE_NEWEST, START_MS, commodity, gear
-from sim.market import Item, World
+from ahsync.intel.contract import MarketIntelligence
+
+from sim.calibration import REAL_SHAPE, REAL_TRUTH, clean_truth, demand_cv, listing_shape
+from sim.inference import COMMODITY_DEMAND_NOISE, COMMODITY_TIE_NEWEST, START_MS, Measure, commodity, gear
+from sim.market import DAY_MS, Item, World
 from sim.price_rules import BUYER_SPREAD, CLOTH_WORTH, GEAR_WORTH
+from sim.runner import simulate
 
-DAYS = 16                                     # a world's length: past the plan's history needs, as SM21's
+DAYS, WARM_DAYS = 16, 8                       # a world's length (past the plan's history needs, as SM21's); measured from
+CALIBRATION_NAME = {"busy gear": "busy", "thin gear": "thin", "rare gear": "rare", "commodity": "commodity"}
+SHAPE_FIELDS = ("under the cheapest", "at it", "above it", "alone", "24 h", "8 h", "2 h", "gone by the next snapshot",
+                "8 h demand CV")
 
 
 def _above(share: float) -> tuple[tuple[float, float, float], ...]:
@@ -118,3 +128,91 @@ def profile_world(profile: str, seed: int, replicates: int = 8, days: int = DAYS
     """
     items = tuple(profile_item(profile, FIRST_KEY[profile] + n + 1, f"{profile} {n}") for n in range(replicates))
     return World(seed, START_MS, days, items)
+
+
+def newest_before(documents: list[MarketIntelligence]) -> Callable[[int], MarketIntelligence | None]:
+    """A run's documents as a lookup: the newest built at or before a time.
+
+    Args:
+        documents: Every document a run published.
+
+    Returns:
+        A function: UTC ms -> that document, or None before the first.
+    """
+    docs = sorted(documents, key=lambda d: d.built_ms)
+    built = [d.built_ms for d in docs]
+
+    def doc_at(at_ms: int) -> MarketIntelligence | None:
+        """The newest document built at or before a time.
+
+        Args:
+            at_ms: UTC ms.
+
+        Returns:
+            The document, or None.
+        """
+        i = bisect.bisect_right(built, at_ms)
+        return docs[i - 1] if i else None
+    return doc_at
+
+
+def profile_calibration(profile: str, folder: Path, seed: int, replicates: int) -> list[Measure]:
+    """SM26 for one profile: its world run through the cloud job, the calibration against the real market's.
+
+    Args:
+        profile: A SHAPES name.
+        folder: An empty folder for the run.
+        seed: The world's seed.
+        replicates: Items.
+
+    Returns:
+        Reported measures: each listing-shape statistic and the demand CV (the world's against the real one), then
+        per clean-truth cell the share sold and the engine's read − sold (each the world's against the real one).
+    """
+    from lifetimes_report import load_books
+    world = profile_world(profile, seed, replicates)
+    run = simulate(world, folder)
+    name = CALIBRATION_NAME[profile]
+    books, _ = load_books(folder / "data" / "raw" / world.market)
+    profile_of = {i.key: name for i in world.items}
+    start, end = world.start_ms + WARM_DAYS * DAY_MS, world.start_ms + world.days * DAY_MS
+    shape = listing_shape(books, profile_of, start, end).get(name)
+    cv = demand_cv(folder / "data" / "state" / "history.db", profile_of, start, end).get(name)
+    ours = (shape.under, shape.at, shape.above, shape.alone, shape.d24, shape.d8, shape.d2, shape.gone_first, cv)         if shape else (None,) * len(SHAPE_FIELDS)
+    out = [Measure("SM26", f"{profile}: {f} (seed {seed}; the world's against the real market's)", mine, real,
+                   "reported") for f, mine, real in zip(SHAPE_FIELDS, ours, REAL_SHAPE[name])]
+    truth = clean_truth(books, newest_before(run.published or run.documents), profile_of, start, end)
+    for (p, kind, depth), (posts, sold, error) in sorted(REAL_TRUTH.items()):
+        if p != name:
+            continue
+        t = truth.get((p, kind, depth))
+        mine_sold = t.sold / t.posts if t and t.posts else None
+        mine_error = (t.read - t.sold) / t.posts if t and t.posts else None
+        n = t.posts if t else 0
+        out.append(Measure("SM26", f"{profile}: share sold within 8 h, {kind}, {depth} ({n} posts; the real {posts})",
+                           mine_sold, sold, "reported"))
+        out.append(Measure("SM26", f"{profile}: the engine's read − sold, {kind}, {depth} ({n} posts)", mine_error,
+                           error, "reported"))
+    return out
+
+
+def sm26(folder: Path, seed: int = 1, replicates: int = 8, profiles: tuple[str, ...] = tuple(SHAPES)) -> list[Measure]:
+    """SM26: each profile's world against the real market's calibration (plan sim-profiles.md M3).
+
+    Args:
+        folder: An empty folder for the runs.
+        seed: The worlds' seed.
+        replicates: Items per world.
+        profiles: The profiles to run.
+
+    Returns:
+        Every profile's profile_calibration measures, all reported: a world is trusted for a profile only once its
+        statistics match the real ones within the plan's tolerance.
+    """
+    out = []
+    for profile in profiles:
+        out += profile_calibration(profile, folder / profile.replace(" ", "-"), seed, replicates)
+    return out
+
+
+PROFILE_ROWS = {"SM26": sm26}                 # tools/sim_report merges them with its ROWS

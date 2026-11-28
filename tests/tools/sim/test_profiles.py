@@ -43,3 +43,14 @@ def test_a_profile_world_runs_and_its_buyers_buy():
     m.run_until(world.start_ms + 3 * DAY_MS)
     kinds = {e.kind for e in m.truth.events}
     assert {"post", "buy"} <= kinds
+
+
+def test_SM26_a_profile_world_is_calibrated_against_the_real_market(tmp_path):
+    from sim.profiles import SHAPE_FIELDS, sm26
+    found = sm26(tmp_path, replicates=2, profiles=("thin gear",))
+    shape = [m for m in found if m.what.startswith("thin gear: ") and "(seed 1;" in m.what]
+    assert len(shape) == len(SHAPE_FIELDS) and all(m.band == "reported" for m in found)
+    assert all(m.truth is not None for m in shape)                         # every statistic has its real value
+    assert any("share sold within 8 h" in m.what for m in found) and any("read − sold" in m.what for m in found)
+    cv = next(m for m in shape if "8 h demand CV" in m.what)
+    assert cv.truth == 1.44                                                 # thin gear's real CV
