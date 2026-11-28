@@ -169,3 +169,35 @@ def test_demand_noise_spreads_each_8_hour_blocks_buyers_and_leaves_a_world_witho
     assert 22 < mean < 38 and 22 < plain_mean < 38                       # the same demand on average
     assert plain_var < 2 * plain_mean                                    # count noise only: variance ≈ mean
     assert var > mean + mean * mean / 3 * 0.4                            # overdispersed: m + m²/k, k = 3 (loose)
+
+
+def test_a_tie_order_takes_newer_equal_price_stacks_and_leaves_a_world_without_it_as_it_was():
+    def world(order, seed=11):
+        """A busy commodity whose sellers mostly post at the cheapest price, so stacks tie."""
+        item = Item(2589, "Linen Cloth", True, 50, 600, 300, stack=5, price_mix=((1.0, 1.0, 1.0),), tie_order=order)
+        m = Market(World(seed, START, 4, (item,)))
+        m.run_until(START + 4 * DAY_MS)
+        return m
+
+    def mean_rank(m):
+        """A bought auction's age rank among the equal-price auctions live when it was bought (0 oldest, 1 newest)."""
+        live, ranks = {}, []
+        for e in m.truth.events:
+            if e.kind == "post":
+                live[e.auction] = e.price
+            elif e.kind == "buy":
+                ties = sorted(a for a, p in live.items() if p == e.price)
+                if len(ties) > 1:
+                    ranks.append(ties.index(e.auction) / (len(ties) - 1))
+            if e.left == 0 and e.kind != "post":
+                live.pop(e.auction, None)
+        return sum(ranks) / len(ranks)
+    plain = world(None)
+    assert plain.truth.to_jsonl() == world(None).truth.to_jsonl()
+    plain_item = Item(2589, "Linen Cloth", True, 50, 600, 300, stack=5, price_mix=((1.0, 1.0, 1.0),))
+    unchanged = Market(World(11, START, 4, (plain_item,)))
+    unchanged.run_until(START + 4 * DAY_MS)
+    assert plain.truth.to_jsonl() == unchanged.truth.to_jsonl()          # None: the oldest first, as before
+    assert mean_rank(plain) < 0.2                                        # the oldest first
+    assert mean_rank(world(1.0)) > 0.8                                   # the newest first
+    assert 0.62 < mean_rank(world(0.44)) < 0.82                          # about 0.44 + 0.56 / 2 = 0.72

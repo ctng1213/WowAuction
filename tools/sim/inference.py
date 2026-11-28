@@ -43,6 +43,9 @@ GEAR_PRICE_MIX = ((0.085, 0.90, 1.00), (0.585, 1.00, 1.00), (0.160, 1.00, 1.05),
 # Gamma shape the decision worlds plant (Item.demand_noise; sales-profiles proposal §6.2). The inference rows keep
 # steady buyers, so their tables stay comparable run to run.
 COMMODITY_DEMAND_NOISE = 2.0
+# The share of commodity buyers who take equal-price stacks newest first (the rest at random): a bought stack's mean
+# age rank 0.44 + 0.56 / 2 = 0.72, as measured on the clean week (plan sold-price §1d item 44; Item.tie_order).
+COMMODITY_TIE_NEWEST = 0.44
 ANCHOR = 1.1                             # sellers price off at most 1.1 × fair, so the floor mean-reverts (§1.27(c))
 SM2_POSITIONS = ((0.1, 0.90, 0.90), (0.2, 0.98, 0.98), (0.4, 1.00, 1.00), (0.3, 1.10, 1.10))
 SM4_SHIFT = 3                            # the relist estimator's placebo: gaps later (tools/lifetimes_report.py)

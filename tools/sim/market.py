@@ -72,6 +72,10 @@ class Item:
     # drawn from its own generator seeded by the world, the item and the block, so a world without it draws exactly
     # what it did. Real 8 h demand: k about 3 for busy gear, about 2 for commodities (1/k 0.33-0.51). 0 = none.
     demand_noise: float = 0.0
+    # The order a commodity buyer takes equal-price auctions in: None = the oldest first (by id); q = with chance q
+    # the newest first, else a random order, so a bought auction's mean age rank is q + (1 - q) / 2 (the clean week:
+    # 0.72, the oldest only 2% of the time; plan sold-price §1d item 44). Draws only when set.
+    tie_order: float | None = None
 
 
 @dataclass(frozen=True)
@@ -296,6 +300,8 @@ class Market:
                 self.take(pick.id, pick.units, self._actor("b"))
             return
         want = self.rng.randint(1, item.max_units or item.stack)
+        if item.tie_order is not None and len(affordable) > 1:
+            affordable = self._tie_ordered(affordable, item.tie_order)
         if len(affordable) > 1 and self.rng.random() < item.miss_cheapest:
             affordable = affordable[1:] + affordable[:1]
         buyer = self._actor("b") if affordable else ""
@@ -305,6 +311,21 @@ class Market:
             want -= units
             if want == 0:
                 break
+
+    def _tie_ordered(self, affordable: list[Live], newest_share: float) -> list[Live]:
+        """Affordable auctions by price, equal prices newest first with chance `newest_share`, else at random.
+
+        Args:
+            affordable: The auctions a buyer can afford, by (price, id).
+            newest_share: Item.tie_order.
+
+        Returns:
+            The same auctions, cheapest first, ties in the buyer's order.
+        """
+        if self.rng.random() < newest_share:
+            return sorted(affordable, key=lambda a: (a.price, -a.id))
+        drawn = [(a.price, self.rng.random(), a.id, a) for a in affordable]
+        return [a for *_, a in sorted(drawn, key=lambda t: t[:3])]
 
     def _end(self, auction_id: int, kind: str, may_relist: bool = True) -> None:
         """An auction expires or is cancelled, if it is still up; a cancelling seller may relist (relist_share).

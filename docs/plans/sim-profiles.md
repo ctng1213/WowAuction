@@ -1,0 +1,50 @@
+# Simulator per-profile worlds and the calibration table (sales-profiles proposal §6.2–6.3)
+
+Status: **planned 2026-11-28; M1 in progress.** Test tooling only: no engine or document change.
+
+## 1. Decisions already made
+
+1. The four sales profiles (commodity, busy, thin, rare gear) are one classification (the user, 2026-11-25; proposal §8).
+2. Simulator improvements 1–3 come first (§8 decision 3). Improvement 1, overdispersed demand, is built (#152, `Item.demand_noise`).
+3. The undercut residual is recorded, not fixed (plan `sold-price.md` §1d item 45). Its candidate fix, a moving-floor queue, waits for these worlds and the table to test it.
+4. The real equal-price order goes in the simulator as `Item.tie_order` (`COMMODITY_TIE_NEWEST = 0.44`, a mean age rank of 0.72). It's planted only in the new per-profile worlds. Planting it in SD5, SD7 and SM22 blocked SD7's flips on its own, and that interaction is traced later, not assumed.
+
+## 2. Working rules
+
+- Every planted number cites its measurement: the clean week of 2026-11-16 to 11-23, from the scratch scripts behind items 42–45 and proposal §3.
+- A world is trusted for a profile only when its calibration table matches the real one within the stated tolerance. Until then its rows are "reported", never "met".
+- No existing SM or SD row changes. The new worlds and rows sit beside them.
+
+## 3. Milestones
+
+### M1. One world per profile (`tools/sim/profiles.py`)
+
+`profile_world(profile, seed, replicates)` builds steady items whose sellers, buyers and durations are the measured ones:
+
+| Profile | Sold a day (median) | New auctions a day | Under / at / above the cheapest (of posts with another auction) | Alone | Durations 24 / 8 / 2 h | 8 h demand | Tie order |
+|---|---|---|---|---|---|---|---|
+| Busy gear | 34 | 161 | 2% / 56% / 42% | 0% | 21 / 63 / 16 | CV 0.69 (`demand_noise` k to fit) | gear: one of the 3 cheapest |
+| Thin gear | 2.0 | 6.2 | 25% / 59% / 16% | 20% | 18 / 69 / 13 | count noise | as busy gear |
+| Rare gear | 0.44 | 1.2 | 32% / 61% / 7% | 56% | 15 / 70 / 15 | count noise | as busy gear |
+| Commodity (curve) | 795 units | the real commodity mix | `REAL_PRICE_MIX` | — | `REAL_DURATIONS` | CV 0.72, k 2 | `COMMODITY_TIE_NEWEST` |
+
+"Alone" emerges from the listing rate against sales; it's checked in M3, not planted. Tests cover building each world, its items carrying those parameters, and a world without the new fields drawing exactly what it did.
+
+### M2. The calibration statistics (`tools/sim/calibration.py`)
+
+These are computed the same way from any raw folder, the real market's or a simulated run's, since they share a format, plus that run's documents:
+
+- 8 h demand CV, from the engine's `sales_h1`;
+- new auctions under, at or above the cheapest, or alone;
+- the band at first sight, giving the duration;
+- the share gone by the next snapshot;
+- the clean 24 h truth: the share sold within 8 h by price against the level, for tied or lone and for undercutting posts;
+- the engine's read of that same truth.
+
+The real values are measured once by `python tools/sim/calibration.py --raw <real raw> --docs <point-in-time docs>` and kept as `REAL_CALIBRATION` with their provenance.
+
+### M3. SM26: the calibration table
+
+Each profile's world is run for seeds 1–3, M2 is applied to it, and the result is set against `REAL_CALIBRATION`, one row per profile and statistic, all reported. The worlds' free parameters (listings a day for the alone share, `demand_noise` k) are tuned until each statistic is within tolerance: ±0.05 on shares, ±0.1 on CV. The engine's error against the clean truth is compared between the real market and the world. A world whose engine error matches the real one is the test bed for the moving-floor queue.
+
+Done when SM26 runs on seeds 1–3, each profile's table is reported, and SCENARIOS, ARCHITECTURE and this plan are updated.
