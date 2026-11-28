@@ -1,6 +1,6 @@
 # Simulator per-profile worlds and the calibration table (sales-profiles proposal §6.2–6.3)
 
-Status: **M1 and M2 built; M3's row built, its tuning in progress (2026-11-28).** Test tooling only: no engine or document change.
+Status: **M1–M3 built; tuning stopped after 3 rounds (the user's bound, 2026-11-28); no world trusted yet.** Test tooling only: no engine or document change.
 
 ## 1. Decisions already made
 
@@ -57,3 +57,21 @@ Done when SM26 runs on seeds 1–3, each profile's table is reported, and SCENAR
 - **Off, commodities — demand and sell-through.** The demand CV is 0.57–0.64 against 0.84, so k must come below 2. Cheapest posts sell 0.72–1.0 against 0.44–0.80, so supply against demand needs rebalancing.
 - **Off, busy gear — demand and spread.** The demand CV is 0.52–0.59 against 0.69, so k should be about 2. Its cheapest posts rarely sit off the level, so most clean-truth cells are empty.
 - **Next, one change at a time with SM26 after each:** quick cancel-and-relist (an `Item` field per profile); thin gear's buyer rate; k for commodities and busy gear; listings a day for the alone share.
+
+## 5. Tuning, rounds 1–3 (busy gear and commodities only, the user's bound of 3 rounds, 2026-11-28)
+
+1. **Round 1:** `Item.quick_cancel`. Gone by the next snapshot rose for busy gear from 0.006 to 0.155 and for commodities from 0.12 to 0.35. The engine counts a quick cancel as a sale, as on the real market, so the demand CV fell (busy gear 0.38, commodities 0.49).
+2. **Round 2:** the engine's sold a day added to SM26. Busy gear went to q 1.0 and commodities to k 0.8. Busy gear's gone overshot to 0.36 and its engine read 66–70 sold a day against 34. Commodities read 285 units a day against 795.
+3. **Round 3:** busy gear q 0.6, 16 buyers a day, k 0.8; commodity buyers and listings × 2.8, k 0.5.
+
+**Where round 3 stands** (seeds 1–3, world against real):
+
+- **Within tolerance, both worlds:** positions under, at, above and alone; durations; gone by the next snapshot (busy 0.24 against 0.26, commodity 0.31 against 0.35). Busy gear's tied cheapest at the level sells 0.39 against 0.38, and commodities' tied cheapest under the level 0.76–0.79 against 0.77–0.78.
+- **Not within tolerance:**
+  - The engine's sold a day: busy 46 against 34, commodity 650 against 795.
+  - The 8 h demand CV: busy 0.37 against 0.69, commodity 0.59 against 0.84. The quick cancels are a steady stream the engine counts as sales, while real cancelling presumably moves with activity.
+  - Commodities' tied cheapest at and above the level: 0.71 against 0.44, and 0.67 against 0.42.
+  - **Undercut cheapest commodity stacks: 0.96–1.0 against 0.79–0.80.** The simulator has no undercut cascade. Real sellers list under an undercut stack 50–150 times more than L × u expects (plan `sold-price.md` §1d item 45), so the undercut residual the moving-floor queue would fix can't yet be reproduced here.
+- **Not tuned, untrusted:** thin and rare gear (a handful of posts a seed).
+
+**Next, if the simulator work continues:** reactive sellers, who list under the cheapest when they are undercut, sized from the real undercut timing; then quick cancels that move with demand, for the CV. Each needs a measurement first.

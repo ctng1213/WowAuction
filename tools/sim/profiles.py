@@ -35,6 +35,9 @@ DAYS, WARM_DAYS = 16, 8                       # a world's length (past the plan'
 CALIBRATION_NAME = {"busy gear": "busy", "thin gear": "thin", "rare gear": "rare", "commodity": "commodity"}
 SHAPE_FIELDS = ("under the cheapest", "at it", "above it", "alone", "24 h", "8 h", "2 h", "gone by the next snapshot",
                 "8 h demand CV")
+# The engine's sold a day, the median over a profile's items in the real document as of 11-22 (the clean week): what
+# buyers and the quick cancels it counts as sales add up to (busy and thin gear 1+ a day; commodities with a curve).
+REAL_SOLD = {"busy": 33.6, "thin": 2.04, "rare": 0.44, "commodity": 795.0}
 
 
 def _above(share: float) -> tuple[tuple[float, float, float], ...]:
@@ -84,13 +87,17 @@ class Shape:
 # Quick cancels (M3 round 1): q sized so q/(1+q) is the real share gone by the next snapshot (busy 0.26, thin 0.21,
 # rare 0.07, commodity 0.35), the base listings ÷ (1+q) so the new auctions a day stay the measured ones.
 SHAPES = {
-    "busy gear": Shape(False, 34.0, 161.0 / 1.35, gear_mix(0.02, 0.56, 0.42), ((24, 0.21), (8, 0.63), (2, 0.16)), 3.0,
-                       quick_cancel=0.35),
+    # Round 3: q 1.0 gave 0.36 gone and the engine's sold a day 66-70 (the quick cancels count as sales), so q 0.6,
+    # 16 buyers a day (with them the engine reads about 34), and k 0.8 (CV 0.24-0.31 at k 3 against 0.69).
+    "busy gear": Shape(False, 16.0, 161.0 / 1.6, gear_mix(0.02, 0.56, 0.42), ((24, 0.21), (8, 0.63), (2, 0.16)), 0.8,
+                       quick_cancel=0.6),
     "thin gear": Shape(False, 2.0, 6.2 / 1.27, gear_mix(0.25, 0.59, 0.16), ((24, 0.18), (8, 0.69), (2, 0.13)),
                        quick_cancel=0.27),
     "rare gear": Shape(False, 0.44, 1.2 / 1.075, gear_mix(0.32, 0.61, 0.07), ((24, 0.15), (8, 0.70), (2, 0.15)),
                        quick_cancel=0.075),
-    "commodity": Shape(True, 795.0, 126.0 / 1.54, (), (), COMMODITY_DEMAND_NOISE, COMMODITY_TIE_NEWEST, quick_cancel=0.54),
+    # Round 3: round 2's engine read 281-291 units a day against 795, so buyers and listings × 2.8 (the balance
+    # kept); k 0.5 (CV 0.58-0.63 at k 0.8 against 0.84).
+    "commodity": Shape(True, 795.0 * 2.8, 126.0 / 1.54 * 2.8, (), (), 0.5, COMMODITY_TIE_NEWEST, quick_cancel=0.54),
 }
 COMMODITY_MAX_UNITS = 10                      # commodity() default: a buyer wants 1..10 units, 5.5 on average
 FIRST_KEY = {"busy gear": 31000, "thin gear": 32000, "rare gear": 33000, "commodity": 34000}
@@ -187,6 +194,11 @@ def profile_calibration(profile: str, folder: Path, seed: int, replicates: int) 
     ours = (shape.under, shape.at, shape.above, shape.alone, shape.d24, shape.d8, shape.d2, shape.gone_first, cv)         if shape else (None,) * len(SHAPE_FIELDS)
     out = [Measure("SM26", f"{profile}: {f} (seed {seed}; the world's against the real market's)", mine, real,
                    "reported") for f, mine, real in zip(SHAPE_FIELDS, ours, REAL_SHAPE[name])]
+    last = run.documents[-1] if run.documents else None
+    sold = sorted(last.items[k].sold_per_day for k in profile_of if last and k in last.items
+                  and last.items[k].sold_per_day is not None) if last else []
+    out.append(Measure("SM26", f"{profile}: the engine's sold a day, the median item (seed {seed}; the world's against "
+                       f"the real market's)", sold[len(sold) // 2] if sold else None, REAL_SOLD[name], "reported"))
     truth = clean_truth(books, newest_before(run.published or run.documents), profile_of, start, end)
     for (p, kind, depth), (posts, sold, error) in sorted(REAL_TRUTH.items()):
         if p != name:

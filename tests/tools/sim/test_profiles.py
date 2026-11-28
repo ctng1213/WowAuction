@@ -21,14 +21,14 @@ def test_each_profile_plants_its_measured_shape():
         if s.durations:
             assert sum(w for _, w in s.durations) == pytest.approx(1.0), name
     busy, thin, rare = (profile_item(p, 1, p) for p in ("busy gear", "thin gear", "rare gear"))
-    assert (busy.buys_per_day, busy.stack) == (34.0, 1) and busy.listings_per_day * 1.35 == pytest.approx(161.0)
-    assert busy.quick_cancel == 0.35                                            # 0.35 / 1.35 = 0.26 gone next snapshot
+    assert (busy.buys_per_day, busy.stack) == (16.0, 1) and busy.listings_per_day * 1.6 == pytest.approx(161.0)
+    assert busy.quick_cancel == 0.6                                             # round 3 (SM26: plan sim-profiles §4)
     assert busy.price_mix[:2] == ((0.02, 0.90, 1.00), (0.56, 1.00, 1.00))          # 2% under, 56% at the cheapest
     assert (thin.buys_per_day, rare.buys_per_day) == (2.0, 0.44) and busy.demand_noise > 0 == thin.demand_noise
     commodity = profile_item("commodity", 2, "commodity")
     assert commodity.commodity and commodity.tie_order == COMMODITY_TIE_NEWEST
-    assert commodity.demand_noise == COMMODITY_DEMAND_NOISE
-    assert commodity.buys_per_day * 5.5 == pytest.approx(795.0)                    # 795 units a day, 5.5 a buyer
+    assert commodity.demand_noise == 0.5                                        # round 3
+    assert commodity.buys_per_day * 5.5 == pytest.approx(795.0 * 2.8)              # × 2.8: the engine read 285 of 795
 
 
 def test_a_gear_mix_splits_the_measured_shares():
@@ -50,7 +50,7 @@ def test_SM26_a_profile_world_is_calibrated_against_the_real_market(tmp_path):
     from sim.profiles import SHAPE_FIELDS, sm26
     found = sm26(tmp_path, replicates=2, profiles=("thin gear",))
     shape = [m for m in found if m.what.startswith("thin gear: ") and "(seed 1;" in m.what]
-    assert len(shape) == len(SHAPE_FIELDS) and all(m.band == "reported" for m in found)
+    assert len(shape) == len(SHAPE_FIELDS) + 1 and all(m.band == "reported" for m in found)        # + the engine's sold a day
     assert all(m.truth is not None for m in shape)                         # every statistic has its real value
     assert any("share sold within 8 h" in m.what for m in found) and any("read − sold" in m.what for m in found)
     cv = next(m for m in shape if "8 h demand CV" in m.what)
