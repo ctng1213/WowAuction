@@ -24,6 +24,7 @@ from ahsync.engine.capacity import slot_of
 from sim.truth import Event, Truth
 
 MINUTE_MS, HOUR_MS, DAY_MS = 60_000, 3_600_000, 86_400_000
+QUICK_CANCEL_MS = HOUR_MS                 # a quick cancel comes within this of the post (Item.quick_cancel)
 NOISE_BLOCK_MS = 8 * HOUR_MS          # an overdispersed demand multiplier holds for 8 h (Item.demand_noise)
 BOT_MINUTE = 7                       # bot n acts at n × this many minutes past each hour
 GEAR_CHOICE = 3                      # a gear buyer picks among this many of the cheapest affordable auctions
@@ -72,6 +73,14 @@ class Item:
     # drawn from its own generator seeded by the world, the item and the block, so a world without it draws exactly
     # what it did. Real 8 h demand: k about 3 for busy gear, about 2 for commodities (1/k 0.33-0.51). 0 = none.
     demand_noise: float = 0.0
+    # The order a commodity buyer takes equal-price auctions in: None = the oldest first (by id); q = with chance q
+    # the newest first, else a random order, so a bought auction's mean age rank is q + (1 - q) / 2 (the clean week:
+    # 0.72, the oldest only 2% of the time; plan sold-price §1d item 44). Draws only when set.
+    tie_order: float | None = None
+    # The share of posts their seller cancels within the first hour and posts again at once, priced as a new post: real
+    # sellers relist constantly (busy gear: 161 new auctions a day against 34 sales; 26% of new auctions gone by the next
+    # snapshot; plan sim-profiles §4). Draws only when set; the repost is never quick-cancelled again.
+    quick_cancel: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -147,6 +156,7 @@ class Market:
         self._actors = 0
         self._bots: list[list] = []                 # bot number -> [item key, name, its live auction id or None]
         self._noise: dict[tuple[int, int], float] = {}   # (item key, 8 h block) -> its demand multiplier
+        self._quick: set[int] = set()                    # live auctions a quick cancel will repost
         self._shift_starts = {key: [start for start, _, _ in item.shifts] for key, item in self.items.items()}
         for key, starts in self._shift_starts.items():
             if starts != sorted(starts):
@@ -244,9 +254,14 @@ class Market:
         hours = self.rng.choices([h for h, _ in item.durations], [w for _, w in item.durations])[0]
         cancels = self.rng.random() < item.cancel_share
         cancel_at = self.now_ms + int(self.rng.uniform(0, hours * HOUR_MS)) if cancels else None
+        quick = not cancels and item.quick_cancel > 0 and self.rng.random() < item.quick_cancel
+        if quick:
+            cancel_at = self.now_ms + int(self.rng.uniform(0, QUICK_CANCEL_MS))
         units = 1 if not item.commodity else (
             self.rng.choices([u for u, _ in item.stacks], [w for _, w in item.stacks])[0] if item.stacks else item.stack)
-        self.post(item.key, units, price, hours, self._actor("s"), cancel_at)
+        auction = self.post(item.key, units, price, hours, self._actor("s"), cancel_at)
+        if quick:
+            self._quick.add(auction.id)
 
     def _reference(self, item: Item) -> int:
         """The price a seller prices off: the cheapest other auction, or the fair price on an empty book, held
@@ -296,6 +311,8 @@ class Market:
                 self.take(pick.id, pick.units, self._actor("b"))
             return
         want = self.rng.randint(1, item.max_units or item.stack)
+        if item.tie_order is not None and len(affordable) > 1:
+            affordable = self._tie_ordered(affordable, item.tie_order)
         if len(affordable) > 1 and self.rng.random() < item.miss_cheapest:
             affordable = affordable[1:] + affordable[:1]
         buyer = self._actor("b") if affordable else ""
@@ -305,6 +322,21 @@ class Market:
             want -= units
             if want == 0:
                 break
+
+    def _tie_ordered(self, affordable: list[Live], newest_share: float) -> list[Live]:
+        """Affordable auctions by price, equal prices newest first with chance `newest_share`, else at random.
+
+        Args:
+            affordable: The auctions a buyer can afford, by (price, id).
+            newest_share: Item.tie_order.
+
+        Returns:
+            The same auctions, cheapest first, ties in the buyer's order.
+        """
+        if self.rng.random() < newest_share:
+            return sorted(affordable, key=lambda a: (a.price, -a.id))
+        drawn = [(a.price, self.rng.random(), a.id, a) for a in affordable]
+        return [a for *_, a in sorted(drawn, key=lambda t: t[:3])]
 
     def _end(self, auction_id: int, kind: str, may_relist: bool = True) -> None:
         """An auction expires or is cancelled, if it is still up; a cancelling seller may relist (relist_share).
@@ -320,7 +352,10 @@ class Market:
                 actor = auction.seller if kind == "cancel" else ""
                 self.truth.add(Event(self.now_ms, kind, auction_id, key, auction.units, auction.price, 0, actor))
                 item = self.items[key]
-                if kind == "cancel" and may_relist and item.relist_share > 0 and self.rng.random() < item.relist_share:
+                if kind == "cancel" and auction_id in self._quick:
+                    self._quick.discard(auction_id)
+                    self._relist(item, auction)                # a quick cancel always reposts (Item.quick_cancel)
+                elif kind == "cancel" and may_relist and item.relist_share > 0 and self.rng.random() < item.relist_share:
                     self._relist(item, auction)
                 return
 
