@@ -58,7 +58,8 @@
   .frame table { border-collapse: collapse; width: 100%; font-size: 12px; table-layout: fixed; }
   .frame th { text-align: left; font-weight: normal; color: var(--title); font-size: 11px; padding: 3px 4px 1px; white-space: nowrap; }
   .frame th.num { text-align: right; }
-  .frame td { padding: 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 20px; }
+  .frame td { padding: 2px 4px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; line-height: 15px; height: 20px; }
+  .frame td.num, .frame tr.row td:first-child { white-space: nowrap; }
   .frame tr.row td { border-top: 1px solid #222; }
   .frame tr.row td:first-child { overflow: visible; text-overflow: clip; }
   .frame tr.sub td { height: auto; padding-top: 0; color: var(--muted); font-size: 10px; white-space: normal; }
@@ -137,10 +138,10 @@
   <tr><td><b>Controls</b></td><td>Risk tolerance, Min profit and Skip per row (dashboard), Min chance and a <b>Details</b> toggle.</td><td>All kept; Min profit added.</td></tr>
 </table>
 
-<h2>2. Addon: the Portfolio tab (640 × 440)</h2>
-<p class="note">The tab keeps its name and place. It is the logged-in character's share of the plan, re-selected live as you play. Seven columns: action · Item · Qty · Cost · Net · Chance · When / why.</p>
+<h2>2. Addon: the Portfolio tab (640 × 480)</h2>
+<p class="note">The tab keeps its name and place. It is the logged-in character's share of the plan, re-selected live as you play. Seven columns: action · Item · Qty · Cost · Net · Chance · When / why. <b>Nothing is cut off</b>: long text wraps onto a second line, and an extra note (a cheaper hour, the chain a mail is for) gets its own full-width line under its row. Hovering an item shows the game's item tooltip; hovering When shows its text in full, then the item's best times. The window's default size grows to <b>640 × 480</b> (from 440) so 8 rows fit without scrolling; it stays resizable and remembers your size.</p>
 <div class="stage">
-  <div class="frame" style="width:640px;height:440px" id="addon-main"></div>
+  <div class="frame" style="width:640px;height:480px" id="addon-main"></div>
 </div>
 <div id="addon-math" class="note"></div>
 
@@ -205,7 +206,7 @@
 <h2>10. Points to check in this review</h2>
 <div class="review">
   <ol style="margin:0;padding-left:18px">
-    <li><b>Eight rows fit.</b> Section 2 fits 640 × 440 without scrolling, with both group headers and the three bottom lines. With Details on, it scrolls.</li>
+    <li><b>Eight rows fit at 640 × 480.</b> With full text wrapping, section 2 needs about 470 px; the default window grows from 440 to 480 (the user, 2026-11-30). With Details on, it scrolls.</li>
     <li><b>“This list” counts mail as 0.</b> It also counts a position-only action by its own net (Mageweave's +60s, held stock under the minimum). So it can differ from the planner's “funded profit” by what positions add. Do you prefer that, or the planner's funded profit with positions left out?</li>
     <li><b>A position action ranks by its whole expected net</b> (your earlier choice), not just what the action adds. A relist after an undercut can therefore rank above a new buy worth more. Here that is Brugan's Medium Armor Kit.</li>
     <li><b>Timed buys in Now at today's price.</b> Thick Leather now nets 4g 60s instead of the planner's 5g 50s on Tuesday. If you buy it now, the next re-plan treats it as done, so it is never bought twice.</li>
@@ -325,11 +326,12 @@ const sum = rows => rows.reduce((t, r) => t + (r.net || 0), 0);   // mail rows c
 const mine = ROWS.filter(r => r.ch === 'Amaya');
 const titlebar = sub => `<div class="titlebar"><span class="name">AHProfit</span><span class="sub">${sub}</span><span class="refresh">Refresh Plan</span><span class="badge fresh">data 2 h old</span><span class="close">✕</span></div>`;
 const tabs = (details) => `<div class="tabs"><span class="tab on">Portfolio</span><span class="tab">Disenchant</span><span class="tab">Craft</span><span class="tab">Cooldowns</span><span class="tab">Flip</span><span class="tab">Inventory</span><span class="tab">Reservations</span><span class="spacer"></span><span class="dropdown">Min 50% ▾</span><span class="dropdown changed${details ? ' on' : ''}">Details</span></div>`;
-const COLS = '<colgroup><col style="width:46px"><col><col style="width:32px"><col style="width:76px"><col style="width:64px"><col style="width:50px"><col style="width:156px"></colgroup>';
+const COLS = '<colgroup><col style="width:46px"><col><col style="width:32px"><col style="width:76px"><col style="width:64px"><col style="width:50px"><col style="width:190px"></colgroup>';
 const ahead = `<tr><th></th><th>Item</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Net</th><th class="num">Chance</th><th>When / why</th></tr>`;
 const arow = (r, details) => {
-  const why = r.why ? `${r.when} · <span class="amber">${r.why}</span>` : r.when;
-  let h = `<tr class="row"><td>${act(r.a)}</td><td>${item(r.it, r.q)}</td><td class="num">×${r.qty}</td><td class="num">${money(r.cost)}</td><td class="num">${netc(r.net)}</td><td class="num">${chance(r.p)}</td><td title="${why.replace(/<[^>]+>/g, '')}">${why}</td></tr>`;
+  // Nothing is cut: the When cell wraps, and an extra note (a cheaper hour, a chain) gets its own full-width line.
+  let h = `<tr class="row"><td>${act(r.a)}</td><td title="hover: the game's item tooltip">${item(r.it, r.q)}</td><td class="num">×${r.qty}</td><td class="num">${money(r.cost)}</td><td class="num">${netc(r.net)}</td><td class="num">${chance(r.p)}</td><td title="hover: this text in full, then the item's best times">${r.when}</td></tr>`;
+  if (r.why) h += `<tr class="sub changed"><td></td><td colspan="6"><span class="amber">${r.why}</span></td></tr>`;
   if (details) {
     const pr = premium100(r.sale);
     const adjTxt = pr === 0 ? `adjusted ${money(r.adj)} · within 8 h, no premium` : `adjusted ${money(r.adj)} · ${(wait100(r.sale) / 100).toFixed(2)} d · ${(pr / 100).toFixed(2)}% premium`;

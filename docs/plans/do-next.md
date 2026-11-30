@@ -40,6 +40,7 @@ Answered while planning (the user, 2026-11-29):
 17. **An early purchase of a funded timed buy opens a position** (§6 Q3). Tracking matches it at any time before its slot, so tied up stays and the re-plan never buys twice (SPEC §3.4.1 planned note, §3.4D.11, A113).
 18. **Partial cover in the dedupe: any overlap shows the funded row only** (§6 Q4), so the same gold is never counted twice.
 19. **Three PRs**: M1–M3, M4–M5, M6–M7, after the design PR.
+20. **Nothing is cut off in the addon** (2026-11-30). Rows wrap long item names and When onto a second line, and an extra note gets its own line. Hovers show the item tooltip and the full When text. The window's default size grows to 640 × 480 so 8 rows fit. This goes in M4, with the goldens of every tab that the new default size moves.
 
 Taken while planning, from the code. Opus confirms each in the milestone named and appends the outcome here:
 
@@ -139,7 +140,7 @@ Taken while planning, from the code. Opus confirms each in the milestone named a
 | Details, kept in `AHProfitDB`: the capital line, the per-row sub-line, all rows, the positions list (A108) | Opus · state kept across /reload |
 | Hovers: not funded, to decide (Blacklist or Keep), waiting (A109); best times from the decoded `sellWindows` and `buyWindows` in a plain tooltip (A110) | Opus · tooltip code at the Adapter boundary |
 | `UI/DoNextTab.lua` for the frames (P4); `MainWindow` only routes to it | Opus · size limit and one painter |
-| Visual scenario and goldens for UI32 and the revised UI16 and UI19 (`tools/visual.py --update`), reviewed against mockup §2; any departure updates the mockup | Sonnet regenerates · mechanical; Opus reviews the diff |
+| The default window size 640 × 480 (`MainWindow`, §1 20); wrapping rows (no "…") with the extra-note line; goldens for UI32, the revised UI16 and UI19, and every other tab whose golden the new size moves (`tools/visual.py --update`), reviewed against mockup §2; any departure updates the mockup | Sonnet regenerates · mechanical; Opus reviews the diff |
 | Revise A77–A79, A81, A84, UI16, UI19; remove the section code they no longer exercise; SPEC §4.3 Portfolio cell → built | Opus · rows whose meaning changes |
 
 - **Leaves pending**: A107–A110, UI32.

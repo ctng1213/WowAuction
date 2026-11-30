@@ -1226,6 +1226,7 @@ A recommendation is never made up to fill the list. **Built (M10)** as `selectio
 - **Totals** (DN10). A row adds its shown net, half up; a mail adds 0, because its chain's net is on the row that sells. "This list" is the sum over every row, shown or cut, of both groups. It can differ from the planner's funded profit by what positions add.
 - **Header** (DN11): **free** (gold in hand: the addon's is the character's live gold; the dashboard's is every character's, per character under it), **tied up** (committed capital: the addon's is this character's positions' cost left, local positions included, A81), and **this list**. The capital base, risk limit, capacity and unallocated gold move to Details.
 - **Columns**: action badge · Item · Qty · Cost (gold needed, "—" when none) · Net (expected net, "—" for mail) · Chance (with its dot) · When / why. The dashboard adds Character and Skip.
+- **Nothing is cut off** (the user, 2026-11-30; UI32). Long item names and When text wrap onto a second line, and the row grows. An extra note, such as a cheaper hour ("or buy Tue 20:00, when cheaper, for +90s extra profit") or the chain a mail is for, gets its own full-width line under its row. Hovering an item shows the game's item tooltip (UI27). Hovering When shows its text in full, then the item's best times. So that 8 rows fit without scrolling, the addon window's default size grows from 640 × 440 to **640 × 480**. Its minimum (560 × 360), resizing and remembered size are unchanged.
 - **When / why, and the best times** (DN12, A110). A Now row names its step and its sale ("sell Thu 19:00", "collect: 2g 56s 50c waiting", "relist: undercut by 40c"). A Later row adds its **path to profit** under it: "craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12% over its average price)". The post time is `post_lead_hours` before the best hour of its selling window (§3.4D.4, §3.3.4). The percentage is that window's `how_avg` − 1, a whole percent half up. Hovering any row's When shows the item's **best times**, the windows the intelligence already keeps (§3.3.4, §3.3.6; `top_sell_windows`, `top_buy_windows`):
   - its top 3 **selling** windows, best first: day and hours, the best hour, the price over its average and the chance it sells in 24 h ("1. Thu 17:00–22:00 · best 19:00 · +9% · 84% sells");
   - its top 3 **buying** windows: day and hours, the best hour, the price under its average and the weeks seen ("1. Tue 18:00–22:00 · best 20:00 · −6% · 5 wk");
@@ -2248,7 +2249,7 @@ The window's tabs, each shown in the mockup:
 
 Right-clicking a row opens a menu: Search the AH, Mark as skipped, Blacklist: don't buy or craft, Blacklist: ignore completely, and Keep (start fresh) on a "not selling" item.
 
-**Main window** (`/ahp`), default 640 × 440 px, minimum 560 × 360:
+**Main window** (`/ahp`), default 640 × 440 px (**planned**, Do next batch, §3.4D.11: 640 × 480), minimum 560 × 360:
 
 ```
 ┌ AHProfit ── Grommash · Horde PvP ───────────────────────── data 2 h old ── [x] ┐
