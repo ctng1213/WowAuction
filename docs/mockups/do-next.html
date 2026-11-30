@@ -124,7 +124,7 @@
 <table class="plain">
   <tr><th>Rule</th><th>What it does</th><th>Your decision</th></tr>
   <tr><td><b>Now</b></td><td>Every action you can take <b>this moment</b>: a buy that is on the AH at a profitable price, a craft whose mats and cooldown are ready, a post, mail to send or collect. It counts even when the profit lands days later, such as buying mats today to craft and post later in the week. It is recalculated live, with no time window.</td><td>You may not be online later, so show what can be done now.</td></tr>
-  <tr><td><b>Later</b></td><td>Actions that cannot be done yet: a cooldown not ready, mail still in transit, or mats from an earlier step not yet in hand. Each row says what it is waiting for, then <b>its path to profit</b>: when it can start, when to post, and the hour it sells best, with how much above its average price that hour pays (“craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12%)”). Hover any row's When for the item's <b>best times to sell</b> across the week. These are numbers the engine already makes (the hourly sell score, §3.3.4); nothing new is estimated.</td><td>Show when it is best to post and sell.</td></tr>
+  <tr><td><b>Later</b></td><td>Actions that cannot be done yet: a cooldown not ready, mail still in transit, or mats from an earlier step not yet in hand. Each row says what it is waiting for, then <b>its path to profit</b>: when it can start, when to post, and the hour it sells best, with how much above its average price that hour pays (“craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12%)”). Hover any row's When for the item's <b>best times</b>: its top 3 selling windows (price over its average, chance it sells) and top 3 buying windows (price under its average, weeks seen). The market file already carries these for every shortlisted item, so nothing new is estimated or exported.</td><td>Show when it is best to post and sell.</td></tr>
   <tr><td><b>Timed buys</b></td><td>When the planner timed a buy for a cheaper hour, but buying now still makes a profit, the row is in <b>Now at today's price</b>. Its note says how much more buying at the planned hour would make: “or buy Tue 20:00, when cheaper, for +90s extra profit” (5g 50s then against 4g 60s now).</td><td>Show it now at today's price.</td></tr>
   <tr><td><b>Order</b></td><td>Ranked by <b>adjusted profit</b>, the planner's existing time-weighted number. Profit within 8 h counts in full; later profit is divided by (1 + 15% + 5% per day of waiting). A later row needs more profit to rank as high. The row still <b>shows expected net</b>. Ties go to the sooner sale, then the higher chance, then the item name, character and row id.</td><td>Reuse adjusted; with equal profit, sooner wins.</td></tr>
   <tr><td><b>How many</b></td><td>The top <b>8</b> in the addon and the top <b>10</b> on the dashboard, cut from the merged ranking. Each group then ends with “+ n more · +X” for its hidden rows. <b>Details</b> removes the cut.</td><td>Top 8–10.</td></tr>
@@ -155,7 +155,7 @@
     <div class="tooltip" id="addon-unfunded-tt"></div>
   </div>
   <div>
-    <h3 class="changed">Hovering a row's When: the item's best times to sell (any row; here Runed Copper Rod)</h3>
+    <h3 class="changed">Hovering a row's When: the item's best times, its top 3 selling and buying windows (any row; here Thick Leather)</h3>
     <div class="tooltip" id="addon-besttimes-tt"></div>
   </div>
   <div>
@@ -402,18 +402,15 @@ document.getElementById('addon-empty').innerHTML = titlebar('Grommash · Horde P
    <div class="line">${unfLine(UNFUNDED.filter(u => u.ch === 'Amaya' || u.room))}</div></div>
    <div class="footer"><span>0 hidden by Min chance 50%</span><span>Today = the Now group</span></div>`;
 
-{ // best times to sell: the engine's three selling answers (SPEC §3.3.4) and its 7×24 sell score as a heat strip
-  const b = ROWS.find(r => r.it === 'Runed Copper Rod').best;
-  // Illustrative sell score: evenings beat mornings, Sunday evening is best, weekdays before noon are worst.
-  const score = (d, h) => Math.max(0, Math.min(1, (h >= 17 && h <= 22 ? 0.55 + 0.08 * (h === 18 || h === 19) : h >= 12 ? 0.35 : h >= 7 ? 0.18 : 0.06) + (d === 6 ? 0.3 : d === 5 ? 0.12 : 0)));
-  const cell = v => `<span style="display:inline-block;width:7px;height:9px;margin-right:1px;background:rgba(255,209,0,${(0.08 + 0.9 * v).toFixed(2)})"></span>`;
-  const strip = DAYS.map((dn, d) => `<div style="display:flex;align-items:center;gap:6px;line-height:11px"><span style="width:26px;color:#8f8a7c;font-size:10px">${dn}</span><span>${Array.from({ length: 24 }, (_, h) => cell(score(d, h))).join('')}</span></div>`).join('');
-  document.getElementById('addon-besttimes-tt').innerHTML = `<div class="h">Best times to sell · ${b.it}</div>
-    <div class="l"><span>Plan sells it</span><span>${b.hour}</span></div>
-    <div class="l"><span>Highest price</span><span>${b.priciest} · +${b.priceHow}%</span></div>
-    <div class="l"><span>Most buyers</span><span>${b.busiest}</span></div>
-    <div class="l"><span>Worst</span><span>${b.cheap}</span></div><hr>
-    ${strip}<div class="d" style="margin:4px 0 0">brighter = sells better (price × buyers), 00:00 → 23:00 · post 8 h before the best hour so the listing is up when buyers come</div>`;
+{ // best times: the item's top 3 selling and buying windows, already in MarketIntelligence.lua (start:hours:best:how1000:weeks:pct1000)
+  const win = (rows, kind) => rows.map((w, i) => `<div class="l"><span>${i + 1}. ${w.when} · best ${w.best}</span><span>${kind === 'sell' ? '+' : '−'}${w.pct}% · ${w.extra}</span></div>`).join('');
+  const TL = { it: 'Thick Leather',
+    sell: [{ when: 'Thu 17:00–22:00', best: '19:00', pct: 9, extra: '84% sells' }, { when: 'Sun 17:00–21:00', best: '18:00', pct: 7, extra: '80% sells' }, { when: 'Sat 18:00–22:00', best: '19:00', pct: 5, extra: '78% sells' }],
+    buy: [{ when: 'Tue 18:00–22:00', best: '20:00', pct: 6, extra: '5 wk' }, { when: 'Wed 03:00–07:00', best: '05:00', pct: 4, extra: '4 wk' }, { when: 'Mon 02:00–06:00', best: '04:00', pct: 3, extra: '3 wk' }] };
+  document.getElementById('addon-besttimes-tt').innerHTML = `<div class="h">Best times · ${TL.it}</div>
+    <div class="d" style="margin:0 0 2px">to sell (price over its average · chance it sells)</div>${win(TL.sell, 'sell')}
+    <hr><div class="d" style="margin:0 0 2px">to buy (price under its average · weeks seen)</div>${win(TL.buy, 'buy')}
+    <hr><div class="d" style="margin:0">The plan buys Tue 20:00 and sells Thu 19:00 (windows 1). Post 8 h before the best hour, so the listing is up when buyers come.</div>`;
 }
 // ---------- dashboard ----------
 const NAV = ['Portfolio', 'Today', 'Week', 'On the AH', 'Disenchant', 'Craft', 'Flip', 'Gathering', 'Inventory', 'History', 'Rules', 'Characters', 'Status'];
