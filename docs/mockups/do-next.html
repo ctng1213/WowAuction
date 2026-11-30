@@ -404,12 +404,15 @@ document.getElementById('addon-empty').innerHTML = titlebar('Grommash · Horde P
    <div class="footer"><span>0 hidden by Min chance 50%</span><span>Today = the Now group</span></div>`;
 
 { // best times: the item's top 3 selling and buying windows, already in MarketIntelligence.lua (start:hours:best:how1000:weeks:pct1000)
-  const win = (rows, kind) => rows.map((w, i) => `<div class="l"><span>${i + 1}. ${w.when} · best ${w.best}</span><span>${kind === 'sell' ? '+' : '−'}${w.pct}% · ${w.extra}</span></div>`).join('');
+  // A sell window shows its price each: med30 × the window's how_avg, floor(x + 0.5) (the Gathering rule, §3.4E); a buy window keeps its % under the average.
+  const MED30 = 6950;   // Thick Leather's 30-day median, 69s 50c
+  const sellEach = w => Math.floor(MED30 * (100 + w.pct) / 100 + 0.5);
+  const win = (rows, kind) => rows.map((w, i) => `<div class="l"><span>${i + 1}. ${w.when} · best ${w.best}</span><span>${kind === 'sell' ? money(sellEach(w)) + ' each' : '−' + w.pct + '%'} · ${w.extra}</span></div>`).join('');
   const TL = { it: 'Thick Leather',
     sell: [{ when: 'Thu 17:00–22:00', best: '19:00', pct: 9, extra: '84% sells' }, { when: 'Sun 17:00–21:00', best: '18:00', pct: 7, extra: '80% sells' }, { when: 'Sat 18:00–22:00', best: '19:00', pct: 5, extra: '78% sells' }],
     buy: [{ when: 'Tue 18:00–22:00', best: '20:00', pct: 6, extra: '5 wk' }, { when: 'Wed 03:00–07:00', best: '05:00', pct: 4, extra: '4 wk' }, { when: 'Mon 02:00–06:00', best: '04:00', pct: 3, extra: '3 wk' }] };
   document.getElementById('addon-besttimes-tt').innerHTML = `<div class="h">Best times · ${TL.it}</div>
-    <div class="d" style="margin:0 0 2px">to sell (price over its average · chance it sells)</div>${win(TL.sell, 'sell')}
+    <div class="d" style="margin:0 0 2px">to sell (expected price each · chance it sells)</div>${win(TL.sell, 'sell')}
     <hr><div class="d" style="margin:0 0 2px">to buy (price under its average · weeks seen)</div>${win(TL.buy, 'buy')}
     <hr><div class="d" style="margin:0">The plan buys Tue 20:00 and sells Thu 19:00 (windows 1). Post 8 h before the best hour, so the listing is up when buyers come.</div>`;
 }
