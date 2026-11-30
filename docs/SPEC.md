@@ -1239,7 +1239,7 @@ A recommendation is never made up to fill the list. **Built (M10)** as `selectio
   "Best" is the first row in the existing excluded order (§3.5). Its short reason is "needs <x> more room" for the risk tolerance or gold, "under the 1g minimum", or the D.6 reason's short form.
 - **Details** (D111, A108). A toggle, kept in `AHProfitDB` in the addon and by the page on the dashboard. The addon adds:
   - the capital line ("portfolio 355g 80s · 30% risk → limit 106g 74s · capacity 64g 94s · 13g 76s unallocated");
-  - a sub-line per row: the plan note → "adjusted · wait · premium";
+  - a short sub-line per row: the plan note ("buy now at today's price · post Thu 19:00 (+4g 60s)"), then for a sale more than 8 h away "· ranks as <adjusted> (sells in <wait, 1 decimal> days)"; a sale within 8 h ranks as its net, so nothing is added;
   - the full position list;
   - no cut.
   The dashboard adds:

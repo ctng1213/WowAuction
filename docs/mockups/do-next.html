@@ -146,7 +146,7 @@
 <div id="addon-math" class="note"></div>
 
 <h2>3. Addon: Details on</h2>
-<p class="note">The Details toggle is remembered per account. It brings back today's capital line, the full position list, and one sub-line per row with the plan note and the adjusted profit, its wait and its premium. It also removes the 8-row cut. No columns are added, because the window is too narrow. Unclipped here; in game it scrolls.</p>
+<p class="note">The Details toggle is remembered per account. It brings back today's capital line, the full position list, and one short sub-line per row: the plan note, and for a later sale what it ranks as (“ranks as 3g 49s 15c (sells in 3.4 days)”). It also removes the 8-row cut. No columns are added, because the window is too narrow. Unclipped here; in game it scrolls.</p>
 <div class="stage"><div class="frame" style="width:640px" id="addon-details"></div></div>
 
 <h2>4. Addon states</h2>
@@ -256,7 +256,7 @@ const saleText = ([d, h]) => (d === 0 ? 'today' : DAYS[d]) + ' ' + String(h).pad
 // net: expected net, copper (null for mail); rankNet: what ranks it (the chain's net for mail); sale: [day after Mon, hour] of the expected sale.
 const ROWS = [
   { id: 1,  ch: 'Amaya',  a: 'buy',   it: 'Thick Leather', q: 1, qty: 30, cost: 169800, net: 46000, p: 85, sale: [3, 19], now: true,
-    when: 'sell Thu 19:00', why: 'or buy Tue 20:00, when cheaper, for +90s extra profit', note: 'buy now at today\'s price · the planner timed it for Tue 20:00 (+5g 50s)', strat: 'Flip', each: 5660, vol: 140, sup: 320, risk: 5 },
+    when: 'sell Thu 19:00', why: 'or buy Tue 20:00, when cheaper, for +90s extra profit', note: 'buy now at today\'s price · post Thu 19:00 (+4g 60s)', strat: 'Flip', each: 5660, vol: 140, sup: 320, risk: 5 },
   { id: 2,  ch: 'Amaya',  a: 'mail',  it: 'Mithril Bar', q: 1, qty: 4, cost: null, net: null, rankNet: 24000, p: null, sale: [2, 19], now: true,
     when: 'to Brugan', why: 'for Mithril Spurs +2g 40s Wed', note: 'chain: Amaya mails 4 Mithril Bar · Brugan crafts Mithril Spurs ×2 · sells Wed 19:00', strat: 'Craft', each: null, vol: null, sup: null, risk: 0 },
   { id: 3,  ch: 'Amaya',  a: 'craft', it: 'Elixir of the Mongoose', q: 1, qty: 5, cost: 30000, net: 18000, p: 88, sale: [0, 18], now: true,
@@ -334,8 +334,9 @@ const arow = (r, details) => {
   if (r.why) h += `<tr class="sub changed"><td></td><td colspan="6"><span class="amber">${r.why}</span></td></tr>`;
   if (details) {
     const pr = premium100(r.sale);
-    const adjTxt = pr === 0 ? `adjusted ${money(r.adj)} · within 8 h, no premium` : `adjusted ${money(r.adj)} · ${(wait100(r.sale) / 100).toFixed(2)} d · ${(pr / 100).toFixed(2)}% premium`;
-    h += `<tr class="sub"><td></td><td colspan="6">${r.note} → ${adjTxt}</td></tr>`;
+    // Short: a later sale shows only what it ranks as; a sale within 8 h ranks as its net, so nothing is added.
+    const adjTxt = pr === 0 ? '' : ` · ranks as ${money(r.adj)} (sells in ${(wait100(r.sale) / 100).toFixed(1)} days)`;
+    h += `<tr class="sub"><td></td><td colspan="6">${r.note}${adjTxt}</td></tr>`;
   }
   if (r.path) h += `<tr class="sub changed"><td></td><td colspan="6">${r.path} <span class="amber">(+${r.best.how}% over its average price)</span></td></tr>`;
   return h;
