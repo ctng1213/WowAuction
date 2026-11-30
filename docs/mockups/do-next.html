@@ -272,12 +272,12 @@ const ROWS = [
     when: 'sell Sat 19:00', note: 'buy now · sell Sat 19:00', strat: 'Flip', each: 12000, vol: 30, sup: 45, risk: 2 },
   { id: 9,  ch: 'Amaya',  a: 'craft', it: 'Runed Copper Rod', q: 2, qty: 1, cost: 37000, net: 16300, p: 82, sale: [6, 18], now: false,
     when: 'Copper Bar in the mail, 11:38', note: 'waiting: Brugan\'s Copper Bar arrives 11:38 · then craft · sell Sun 18:00', strat: 'Craft', each: 37000, vol: 12, sup: 6, risk: 1,
-    path: 'craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00', best: { it: 'Runed Copper Rod', hour: 'Sun 18:00', how: 12, busiest: 'Sun 20:00', priciest: 'Sun 17:00', cheap: 'weekday mornings' } },
+    path: 'craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00', best: { it: 'Runed Copper Rod', hour: 'Sun 18:00', how: 12, busiest: 'Sun 20:00', priciest: 'Sun 17:00', priceHow: 15, cheap: 'weekday mornings' } },
   { id: 10, ch: 'Brugan', a: 'craft', it: 'Silver Rod', q: 1, qty: 1, cost: 12000, net: 40000, p: 90, sale: [0, 18], now: true,
     when: 'sell today 18:00', note: 'craft now · post for the 18:00 peak tonight', strat: 'Craft', each: 12000, vol: 25, sup: 8, risk: 0 },
   { id: 11, ch: 'Brugan', a: 'craft', it: 'Mithril Spurs', q: 2, qty: 2, cost: 36000, net: 24000, p: 78, sale: [2, 19], now: false,
     when: 'Mithril Bar from Amaya', note: 'waiting: Amaya mails 4 Mithril Bar · then craft · sell Wed 19:00', strat: 'Craft', each: 18000, vol: 8, sup: 5, risk: 1,
-    path: 'craft when the Mithril Bar from Amaya arrives → post Wed 11:00 → sells best Wed 19:00', best: { it: 'Mithril Spurs', hour: 'Wed 19:00', how: 8, busiest: 'Wed 20:00', priciest: 'Wed 19:00', cheap: 'Sat and Sun' } },
+    path: 'craft when the Mithril Bar from Amaya arrives → post Wed 11:00 → sells best Wed 19:00', best: { it: 'Mithril Spurs', hour: 'Wed 19:00', how: 8, busiest: 'Wed 20:00', priciest: 'Wed 19:00', priceHow: 8, cheap: 'Sat and Sun' } },
   { id: 12, ch: 'Brugan', a: 'post',  it: 'Medium Armor Kit', q: 1, qty: 10, cost: null, net: 9000, p: 76, sale: [0, 18], now: true, pos: true,
     when: 'relist: undercut by 40c', note: 'your stock, already in the plan: one row, not two (relist at 14s 60c) · held stock is never cut by the minimum', strat: 'Position', each: null, vol: 60, sup: 140, risk: 0 },
 ];
@@ -410,7 +410,7 @@ document.getElementById('addon-empty').innerHTML = titlebar('Grommash · Horde P
   const strip = DAYS.map((dn, d) => `<div style="display:flex;align-items:center;gap:6px;line-height:11px"><span style="width:26px;color:#8f8a7c;font-size:10px">${dn}</span><span>${Array.from({ length: 24 }, (_, h) => cell(score(d, h))).join('')}</span></div>`).join('');
   document.getElementById('addon-besttimes-tt').innerHTML = `<div class="h">Best times to sell · ${b.it}</div>
     <div class="l"><span>Plan sells it</span><span>${b.hour}</span></div>
-    <div class="l"><span>Highest price</span><span>${b.priciest} · +${b.how}%</span></div>
+    <div class="l"><span>Highest price</span><span>${b.priciest} · +${b.priceHow}%</span></div>
     <div class="l"><span>Most buyers</span><span>${b.busiest}</span></div>
     <div class="l"><span>Worst</span><span>${b.cheap}</span></div><hr>
     ${strip}<div class="d" style="margin:4px 0 0">brighter = sells better (price × buyers), 00:00 → 23:00 · post 8 h before the best hour so the listing is up when buyers come</div>`;
