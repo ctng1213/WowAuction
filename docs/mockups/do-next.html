@@ -410,7 +410,7 @@ document.getElementById('addon-empty').innerHTML = titlebar('Grommash · Horde P
   const win = (rows, kind) => rows.map((w, i) => `<div class="l"><span>${i + 1}. ${w.when} · best ${w.best}</span><span>${money(each(w, kind))} each · ${w.extra}</span></div>`).join('');
   const TL = { it: 'Thick Leather',
     sell: [{ when: 'Thu 17:00–22:00', best: '19:00', pct: 9, extra: '84% sells' }, { when: 'Sun 17:00–21:00', best: '18:00', pct: 7, extra: '80% sells' }, { when: 'Sat 18:00–22:00', best: '19:00', pct: 5, extra: '78% sells' }],
-    buy: [{ when: 'Tue 18:00–22:00', best: '20:00', pct: 6, extra: '5 wk' }, { when: 'Wed 03:00–07:00', best: '05:00', pct: 4, extra: '4 wk' }, { when: 'Mon 02:00–06:00', best: '04:00', pct: 3, extra: '3 wk' }] };
+    buy: [{ when: 'Tue 18:00–22:00', best: '20:00', pct: 6, extra: 'seen 5/6 wk' }, { when: 'Wed 03:00–07:00', best: '05:00', pct: 4, extra: 'seen 4/6 wk' }, { when: 'Mon 02:00–06:00', best: '04:00', pct: 3, extra: 'seen 3/6 wk' }] };
   document.getElementById('addon-besttimes-tt').innerHTML = `<div class="h">Best times · ${TL.it}</div>
     <div class="d" style="margin:0 0 2px">to sell (expected price each · chance it sells)</div>${win(TL.sell, 'sell')}
     <hr><div class="d" style="margin:0 0 2px">to buy (typical price each · weeks seen)</div>${win(TL.buy, 'buy')}
