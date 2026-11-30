@@ -41,7 +41,7 @@ Answered while planning (the user, 2026-11-29):
 18. **Partial cover in the dedupe: any overlap shows the funded row only** (§6 Q4), so the same gold is never counted twice.
 19. **Three PRs**: M1–M3, M4–M5, M6–M7, after the design PR.
 20. **Nothing is cut off in the addon** (2026-11-30). Rows wrap long item names and When onto a second line, and an extra note gets its own line. Hovers show the item tooltip and the full When text. The window's default size grows to 640 × 480 so 8 rows fit. This goes in M4, with the goldens of every tab that the new default size moves.
-21. **Best times show prices and "seen 5/6 wk"** (2026-11-30). Every sell and buy window shows its price each (`med30` × `how_avg`, half up, the Gathering rule); a buy window ends "seen <weeks>/<weeks of data> wk". The adjusted profit is never shown (decision 3). The weeks of data is a new trailing field on the `I` line, built in M3.
+21. **Best times show prices and "5/6 wk"** (2026-11-30). Every sell and buy window shows its price each (`med30` × `how_avg`, half up, the Gathering rule); a buy window ends "<weeks seen>/<weeks of data> wk". The adjusted profit is never shown (decision 3). The weeks of data is a new trailing field on the `I` line, built in M3.
 
 Taken while planning, from the code. Opus confirms each in the milestone named and appends the outcome here:
 
@@ -124,7 +124,7 @@ Taken while planning, from the code. Opus confirms each in the milestone named a
 | `Plan.DecodePosition` reads the tenth field. Today it splits on ";" and ignores extra fields, so the trailing field is tolerated. Confirm no `nextAction` text can hold ";" | Opus · export contract |
 | `cost_now` for a timed buy: units cheapest first from the run's book (`flips.auctions` over the facts), None when the book lacks them; exported trailing on the candidate; staged for the dashboard (P3). The addon uses the live scan when it is newer than the market file (`WindowLines.LevelsOf`, `Reselect`'s book cost), else the exported value | Opus · a displayed number with two sources |
 | The dedupe's data: Python has `Candidate.owned_claims` (character, key, units); the addon has the `K` inputs' `own` source and the position's key and `unitsLeft`. Confirm both sides decide DN6 the same way, including whether sell stock is ever generated for **listed** units (§5) and partial cover (§6 Q4) | Opus · a cross-side rule |
-| The item's weeks of price data, trailing on its `I` line (decision 21): the weeks the item's hour pattern was built from; `Market.Decode` reads it, absent → nil ("seen 5 wk") | Opus · export contract |
+| The item's weeks of price data, trailing on its `I` line (decision 21): the weeks the item's hour pattern was built from; `Market.Decode` reads it, absent → nil ("5 wk") | Opus · export contract |
 | EX26's test; the parsers' absent-field tests (P1) | Sonnet · parsers of a documented format |
 | SPEC §3.5 formats built; ARCHITECTURE's export contract and change log | Sonnet for the marks; Opus if a format departs from the spec |
 
