@@ -127,7 +127,7 @@
   <tr><td><b>Now</b></td><td>Every action you can take <b>this moment</b>: a buy that is on the AH at a profitable price, a craft whose mats and cooldown are ready, a post, mail to send or collect. It counts even when the profit lands days later, such as buying mats today to craft and post later in the week. It is recalculated live, with no time window.</td><td>You may not be online later, so show what can be done now.</td></tr>
   <tr><td><b>Later</b></td><td>Actions that cannot be done yet: a cooldown not ready, mail still in transit, or mats from an earlier step not yet in hand. Each row says what it is waiting for, then <b>its path to profit</b>: when it can start, when to post, and the hour it sells best, with how much above its average price that hour pays (“craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12%)”). Hover any row's When for the item's <b>best times</b>: its top 3 selling windows (price over its average, chance it sells) and top 3 buying windows (price under its average, weeks seen). The market file already carries these for every shortlisted item, so nothing new is estimated or exported.</td><td>Show when it is best to post and sell.</td></tr>
   <tr><td><b>Timed buys</b></td><td>When the planner timed a buy for a cheaper hour, but buying now still makes a profit, the row is in <b>Now at today's price</b>. Its note says how much more buying at the planned hour would make: “or buy Tue 20:00, when cheaper, for +90s extra profit” (5g 50s then against 4g 60s now).</td><td>Show it now at today's price.</td></tr>
-  <tr><td><b>Order</b></td><td>Ranked by <b>adjusted profit</b>, the planner's existing time-weighted number. Profit within 8 h counts in full; later profit is divided by (1 + 15% + 5% per day of waiting). A later row needs more profit to rank as high. The row still <b>shows expected net</b>. Ties go to the sooner sale, then the higher chance, then the item name, character and row id.</td><td>Reuse adjusted; with equal profit, sooner wins.</td></tr>
+  <tr><td><b>Order</b></td><td>Ranked by <b>adjusted profit</b>, the planner's existing time-weighted number. Profit within 8 h counts in full; later profit is divided by (1 + 15% + 5% per day of waiting). A later row needs more profit to rank as high. The row still <b>shows expected net</b>; the adjusted value is never shown, even with Details on. Ties go to the sooner sale, then the higher chance, then the item name, character and row id.</td><td>Reuse adjusted; with equal profit, sooner wins.</td></tr>
   <tr><td><b>How many</b></td><td>The top <b>8</b> in the addon and the top <b>10</b> on the dashboard, cut from the merged ranking. Each group then ends with “+ n more · +X” for its hidden rows. <b>Details</b> removes the cut.</td><td>Top 8–10.</td></tr>
   <tr><td><b>Hidden still counts</b></td><td>A row hidden by the cut or by Min chance <b>stays funded</b> and still counts in every total (as A84 does today). The cut changes what you see, never what the plan spends.</td><td></td></tr>
   <tr><td><b>Positions</b></td><td>Stock you already hold joins the list only when it needs an action (collect mail, post, relist after an undercut), ranked by its expected net. When a plan row already covers the same units, you see one row. Positions that only wait become a count; ones that need checking join “need a decision”.</td><td>Merge the actionable ones.</td></tr>
@@ -146,7 +146,7 @@
 <div id="addon-math" class="note"></div>
 
 <h2>3. Addon: Details on</h2>
-<p class="note">The Details toggle is remembered per account. It brings back today's capital line, the full position list, and one short sub-line per row: the plan note, and for a later sale what it ranks as (“ranks as 3g 49s 15c (sells in 3.4 days)”). It also removes the 8-row cut. No columns are added, because the window is too narrow. Unclipped here; in game it scrolls.</p>
+<p class="note">The Details toggle is remembered per account. It brings back today's capital line, the full position list, and one short sub-line per row with the plan note. The adjusted profit that orders the list is never shown; every number on screen is the expected net. It also removes the 8-row cut. No columns are added, because the window is too narrow. Unclipped here; in game it scrolls.</p>
 <div class="stage"><div class="frame" style="width:640px" id="addon-details"></div></div>
 
 <h2>4. Addon states</h2>
@@ -184,7 +184,7 @@
 <div id="dash-math" class="note"></div>
 
 <h2>6. Dashboard: Details on</h2>
-<p class="note">The same page with Details on. It adds back the three capital tiles and the columns Strategy · Each · Adjusted (wait · premium) · Sales/day · Supply · Risk, and lists every row (no cut). The full Active positions card and “How the pool was funded” follow, unchanged from today. They are not redrawn here.</p>
+<p class="note">The same page with Details on. It adds back the three capital tiles and the columns Strategy · Each · Sales/day · Supply · Risk (no Adjusted column: the adjusted profit only orders the list), and lists every row (no cut). The full Active positions card and “How the pool was funded” follow, unchanged from today. They are not redrawn here.</p>
 <div class="dash" id="dash-details"></div>
 
 <h2>7. Dashboard: the Today page = the Now slice</h2>
@@ -333,10 +333,8 @@ const arow = (r, details) => {
   let h = `<tr class="row"><td>${act(r.a)}</td><td title="hover: the game's item tooltip">${item(r.it, r.q)}</td><td class="num">×${r.qty}</td><td class="num">${money(r.cost)}</td><td class="num">${netc(r.net)}</td><td class="num">${chance(r.p)}</td><td title="hover: this text in full, then the item's best times">${r.when}</td></tr>`;
   if (r.why) h += `<tr class="sub changed"><td></td><td colspan="6"><span class="amber">${r.why}</span></td></tr>`;
   if (details) {
-    const pr = premium100(r.sale);
-    // Short: a later sale shows only what it ranks as; a sale within 8 h ranks as its net, so nothing is added.
-    const adjTxt = pr === 0 ? '' : ` · ranks as ${money(r.adj)} (sells in ${(wait100(r.sale) / 100).toFixed(1)} days)`;
-    h += `<tr class="sub"><td></td><td colspan="6">${r.note}${adjTxt}</td></tr>`;
+    // The plan note only. The adjusted value orders the list and is never shown: the player sees the expected net.
+    h += `<tr class="sub"><td></td><td colspan="6">${r.note}</td></tr>`;
   }
   if (r.path) h += `<tr class="sub changed"><td></td><td colspan="6">${r.path} <span class="amber">(+${r.best.how}% over its average price)</span></td></tr>`;
   return h;
@@ -423,16 +421,14 @@ const strip = (L, label) => `<div class="strip changed">
   <div><div class="k">Free</div><div class="v">${dmoney(totalGold)}</div><div class="d">Amaya ${dmoney(GOLD.Amaya)} · Brugan ${dmoney(GOLD.Brugan)}</div></div>
   <div><div class="k">Tied up</div><div class="v">${dmoney(totalTied)}</div><div class="d">in open positions</div></div>
   <div><div class="k">${label}</div><div class="v pos">${dmoney(L.total, true)}</div><div class="d">${L.ranked.length} actions</div></div></div>`;
-const dhead = details => `<tr><th></th><th>Item</th><th class="num">Qty</th><th>Character</th>${details ? '<th>Strategy</th><th class="num">Each</th>' : ''}<th class="num">Cost</th><th class="num">Expected net</th>${details ? '<th class="num">Adjusted</th>' : ''}<th class="num">Chance</th>${details ? '<th class="num">Sales/day</th><th class="num">Supply</th><th class="num">Risk</th>' : ''}<th>When / why</th><th></th></tr>`;
-const NCOL = details => details ? 15 : 9;
+const dhead = details => `<tr><th></th><th>Item</th><th class="num">Qty</th><th>Character</th>${details ? '<th>Strategy</th><th class="num">Each</th>' : ''}<th class="num">Cost</th><th class="num">Expected net</th><th class="num">Chance</th>${details ? '<th class="num">Sales/day</th><th class="num">Supply</th><th class="num">Risk</th>' : ''}<th>When / why</th><th></th></tr>`;
+const NCOL = details => details ? 14 : 9;
 const drow = (r, details) => {
   const why = (r.why ? `${r.when}<span class="sub amber">${r.why}</span>` : r.when)
     + (r.path ? `<span class="sub changed">${r.path} · <span class="amber">+${r.best.how}% over its average price</span></span>` : '');
-  const pr = premium100(r.sale);
-  const adjCell = `${dmoney(r.adj)}<span class="sub">${pr === 0 ? 'no premium' : (wait100(r.sale) / 100).toFixed(2) + ' d · ' + (pr / 100).toFixed(2) + '%'}</span>`;
   return `<tr><td>${act2(r.a)}</td><td>${item(r.it, r.q)}${details ? `<span class="sub">${r.note}</span>` : ''}</td><td class="num">${r.qty}</td><td>${r.ch}</td>
     ${details ? `<td>${r.strat}</td><td class="num">${dmoney(r.each)}</td>` : ''}<td class="num">${dmoney(r.cost)}</td><td class="num">${netc(r.net, dmoney)}</td>
-    ${details ? `<td class="num">${adjCell}</td>` : ''}<td class="num">${chance(r.p)}</td>
+    <td class="num">${chance(r.p)}</td>
     ${details ? `<td class="num">${r.vol ?? '—'}</td><td class="num">${r.sup ?? '—'}</td><td class="num">${r.risk}%</td>` : ''}<td>${why}</td><td><span class="skip">Skip</span></td></tr>`;
 };
 const dgroup = (name, g, details) => !g ? '' : `<tr class="grprow changed"><td colspan="${NCOL(details)}">${name}<span class="gt">${g.all.length} actions · ${netc(g.total, dmoney)}</span></td></tr>`
@@ -445,7 +441,7 @@ function dashPortfolio(details) {
   const tiles = details ? `<div class="tiles"><div class="tile"><div class="k">Capital base</div><div class="v">${dmoney(CAPITAL.base)}</div></div><div class="tile"><div class="k">Risk limit · ${CAPITAL.riskPct}%</div><div class="v">${dmoney(CAPITAL.limit)}</div></div><div class="tile"><div class="k">Remaining capacity</div><div class="v">${dmoney(CAPITAL.capacity)}</div></div></div>` : '';
   return nav('Portfolio') + `<h4>Portfolio</h4>` + strip(L, 'This list') + tiles +
     `<div class="ctrls"><span class="sel">Risk tolerance 30% ▾</span><span class="sel changed">Min profit 1g ▾</span><span class="sel">Min chance 0% ▾</span><span class="sel changed${details ? ' on' : ''}">Details ${details ? 'on' : 'off'}</span><span class="grow"></span><span class="muted">portfolio snapshot Mon 10:38</span></div>
-     <div class="card"><div class="card-h"><b>Do next</b><span class="muted">biggest gain first · adjusted profit, shown as expected net</span></div>
+     <div class="card"><div class="card-h"><b>Do next</b><span class="muted">biggest gain first</span></div>
      <div style="overflow-x:auto"><table>${dhead(details)}${dgroup('Now', L.now, details)}${dgroup('Later', L.later, details)}</table></div>${dfoot}</div>`
     + (details ? `<div class="card"><div class="card-h"><b>Active positions</b><span class="muted">unchanged from today's page</span></div><div class="foot">… today's 9 columns and foot …</div></div>
        <div class="card"><div class="card-h"><b>How the pool was funded</b><span class="muted">unchanged from today's page</span></div><div class="foot">… today's 9 columns, cut line and first row left out …</div></div>` : '');

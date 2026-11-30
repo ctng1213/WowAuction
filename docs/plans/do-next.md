@@ -20,7 +20,7 @@ The user, 2026-11-29:
 
 1. **One list.** One ranked Do next list replaces the Portfolio tab's sections and the dashboard Portfolio page's tiles and cards. Dashboard Today is its Now group. The addon has no Today tab: Now is Today. The Week page is unchanged in this batch.
 2. **Now and Later.** Now is every action doable at this moment, with no time window, recomputed live. Later is what is not doable yet, and it shows what it waits for.
-3. **Ranking.** By adjusted profit (D.2). Rows show the expected net. Ties: the sooner sale, the higher chance, item name, character, row id.
+3. **Ranking.** By adjusted profit (D.2). Rows show the expected net; the adjusted value is never shown, in the addon or on the dashboard (user, 2026-11-30). Ties: the sooner sale, the higher chance, item name, character, row id.
 4. **The cut.** Top 8 rows in the addon, 10 on the dashboard. Each group ends "+ n more · +X". Details removes the cut. Hidden rows stay funded and counted (A84).
 5. **Not funded.** One line with a hover. The full list is a dashboard sub-page with 3 groups.
 6. **Positions.** Those needing an action merge into the list, ranked by est. net now and deduped against funded rows. Waiting ones are a count. Reconcile ones join "to decide".
