@@ -214,6 +214,10 @@ describe("TooltipView", function()
     assert_eq({ TW.Texts(buy), buy[2].valueColor, buy[3].valueColor },
               { { "Best Buy Time  pattern", "   1. Tue 18:00–22:00 · 5s 26c · −10c · 5/6 wk",
                   "   2. Wed 03:00–07:00 · 5s 38c · +2c · 4/6 wk" }, "amber", nil })          -- 50 % amber; unknown plain
+    -- the change in its own colour by its sign: green above now, red below, none at 0 or without a price
+    local flat = TV.BestLines("sell", { W(0, 536, 2, 900) }, 536, 6, 0)
+    assert_eq({ sell[2].spans, buy[2].spans, buy[3].spans, flat[2].spans, flat[2].value },
+              { { { "+74c", "pos" } }, { { "−10c", "neg" } }, { { "+2c", "pos" } }, {}, "1. Mon 00:00–04:00 · 5s 36c · 0c" })
     assert_eq(TW.Texts(TV.BestLines("buy", { W(0, nil, 2, nil) }, 536, nil, 0)), { "Best Buy Time  early", "   1. Mon 00:00–04:00 · — · 2 wk" })
     local none = TV.BestLines("buy", {}, 536, 6, 0)
     assert_eq({ TW.Texts(none), none[1].muted, TW.Texts(TV.BestLines("sell", {}, 536, 6, 0)) },

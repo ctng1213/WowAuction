@@ -242,7 +242,8 @@ local TONE_COLOUR = { good = "pos", fair = "amber", poor = "neg" }   -- DoNext.W
 
 --- One window under Best Buy / Best Sell Time (TT38): its place, its local time block, its expected price, the change
 --- against the price now, for a buying window the weeks it was seen, and "now" while it holds; coloured by its
---- percentage (DoNext.WindowTone: green 80 % or more, amber 50 % or more, red under), plain without one.
+--- percentage (DoNext.WindowTone: green 80 % or more, amber 50 % or more, red under), plain without one. The change
+--- has its own colour by its sign (the user, 2026-12-01): green above now, red below, plain when it rounds to 0.
 ---@param side string           "buy" | "sell"
 ---@param n number              Its place, from 1
 ---@param w table               { start, hours, price (copper or nil), weeks, now, pct1000 or nil }
@@ -252,10 +253,16 @@ local TONE_COLOUR = { good = "pos", fair = "amber", poor = "neg" }   -- DoNext.W
 ---@return table                An indented line
 local function WindowLine(side, n, w, cur, dataWeeks, offsetMs)
   local text = n .. ". " .. AHProfit.DoNextLines.WindowText(w, offsetMs) .. " · " .. ViewModel.Money(w.price)
-  if w.price and cur then text = text .. " · " .. ViewModel.SignedMoney(w.price - cur) end
+  local spans = {}
+  if w.price and cur then
+    local delta = ViewModel.SignedMoney(w.price - cur)
+    text = text .. " · " .. delta
+    local sign = ViewModel.RoundHalfUp(w.price - cur)
+    if sign ~= 0 then spans[1] = { delta, sign > 0 and "pos" or "neg" } end
+  end
   if side == "buy" then text = text .. " · " .. w.weeks .. (dataWeeks and ("/" .. dataWeeks) or "") .. " wk" end
   if w.now then text = text .. " · now" end
-  local line = Under(Line("", text))
+  local line = Under(Line("", text, spans))
   line.valueColor = TONE_COLOUR[AHProfit.DoNext.WindowTone(w.pct1000)]
   return line
 end
