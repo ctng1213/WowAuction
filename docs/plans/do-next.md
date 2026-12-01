@@ -118,6 +118,7 @@ Decided in M4 (2026-11-30):
 - **The list height is derived from the window's height** (480 − 82 − 34 = 364 px) for the Do next list only; the other tabs keep their 12 pooled rows, so their goldens moved only by the window's new height and the Details button.
 - **Event redraws wait for combat to end** (`MainWindow.RefreshShown`, `Events.RunWhenSafe("window.refresh")`) for a finished scan, a rule change and a bag change.
 - **The wow-adapter review of M4** (2026-11-30): no crash in normal use. Fixed: the Do next drawing runs inside pcall (a failure is the footer line "couldn't draw: …", A5) and so does the best-times hover; a scroll closes the tooltip; the hit frames anchor to the line alone; the bottom line's parts take `GetStringWidth`; the palette table is made once. Left for the in-game check: a row whose real font wraps once more than `WrapCount` estimates overlaps the next line.
+- **Details is on by default** (the user, 2026-12-01, after trying M4 in game): `MainWindow.Details()` is on unless `AHProfitDB.doNextDetails` is false; the compact-view tests (A109, A110, UI19, UI32) turn it off. The dashboard's Details (M6, D111) follows the same default.
 - **Open for the user**: the window is still neither resizable nor remembered (SPEC §3.4D.11 and §4.3 say otherwise); M4 left that sentence alone until the user decides.
 
 ## 2. Working rules

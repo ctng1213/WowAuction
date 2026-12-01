@@ -1237,7 +1237,7 @@ A recommendation is never made up to fill the list. **Built (M10)** as `selectio
   - **to decide**: the not-selling items (Blacklist or Keep) and the positions that need reconciliation;
   - **not funded**: up to 10 excluded rows, best first, each with its reason and detail.
   "Best" is the first row in the existing excluded order (§3.5). Its short reason is "needs <x> more room" for the risk tolerance or gold, "under the 1g minimum", or the D.6 reason's short form.
-- **Details** (D111, A108). A toggle, kept in `AHProfitDB` in the addon and by the page on the dashboard. The addon adds:
+- **Details** (D111, A108). A toggle, **on by default** (the user, 2026-12-01), kept in `AHProfitDB` in the addon and by the page on the dashboard once turned off. The addon adds:
   - the capital line ("portfolio 355g 80s · 30% risk → limit 106g 74s · capacity 64g 94s · 13g 76s unallocated");
   - a short sub-line per row: the plan note only ("buy now at today's price · post Thu 19:00 (+4g 60s)");
   - the full position list;

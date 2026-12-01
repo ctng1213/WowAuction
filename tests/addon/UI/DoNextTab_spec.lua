@@ -5,12 +5,14 @@
 local Stubs = require("wow_stubs")
 local World = require("portfolio_world")
 
---- Boot the Do next world and open the window on the Portfolio tab.
----@param opts table|nil  World.Install's, default World.DoNext()
+--- Boot the Do next world and open the window on the Portfolio tab, Details off (the compact list) unless asked.
+---@param opts table|nil     World.Install's, default World.DoNext()
+---@param details boolean|nil true keeps Details at its default, on
 ---@return table  The window's frames
-local function Open(opts)
+local function Open(opts, details)
   World.Name(Stubs)
   World.Boot(Stubs, opts or World.DoNext())
+  if not details then AHProfitDB.doNextDetails = false end
   AHProfit.MainWindow.Reset()
   Stubs.Slash("/ahp")
   return AHProfit.MainWindow.Frames()
@@ -65,6 +67,7 @@ describe("DoNextTab", function()
     World.Name(Stubs)
     World.Boot(Stubs, World.DoNext())
     AHProfitPlan.records = { [4234] = "1;Your record (30 d): 0 of 3 sold · expired 3× while cheapest" }
+    AHProfitDB.doNextDetails = false                                 -- the compact list: the bottom line is last
     AHProfit.MainWindow.Reset()
     Stubs.Slash("/ahp")
     local ui = AHProfit.MainWindow.Frames()
@@ -80,20 +83,20 @@ describe("DoNextTab", function()
     World.Unname(Stubs)
   end)
 
-  it("A108 Details is kept in AHProfitDB across /reload: the capital line and every row", function()
-    local ui = Open()
-    assert_eq(AHProfit.MainWindow.Details(), false)
-    ui.details:Click()
-    assert_eq({ AHProfitDB.doNextDetails, Shown(ui)[1].body:GetText() }, { true,
+  it("A108 Details is on by default and kept in AHProfitDB across /reload: the capital line and every row", function()
+    local ui = Open(nil, true)
+    assert_eq({ AHProfitDB.doNextDetails, AHProfit.MainWindow.Details(), Shown(ui)[1].body:GetText() }, { nil, true,
       AHProfit.ViewModel.WithCoins("portfolio 35g 58s · 30% risk → limit 10g 67s 40c · capacity 6g 49s 40c · 24s 40c unallocated") })
+    ui.details:Click()
+    assert_eq({ AHProfitDB.doNextDetails, AHProfit.MainWindow.Details() }, { false, false })
     local o = World.DoNext()
     o.keepSaved = true
     World.Boot(Stubs, o)                                             -- /reload: the saved variables stay
     AHProfit.MainWindow.Reset()
     Stubs.Slash("/ahp")
-    assert_eq({ AHProfit.MainWindow.Details(), AHProfit.MainWindow.Frames().doNext ~= nil }, { true, true })
+    assert_eq({ AHProfit.MainWindow.Details(), AHProfit.MainWindow.Frames().doNext ~= nil }, { false, true })
     AHProfit.MainWindow.Frames().details:Click()
-    assert_eq(AHProfitDB.doNextDetails, false)
+    assert_eq({ AHProfitDB.doNextDetails, AHProfit.MainWindow.Details() }, { true, true })
     World.Unname(Stubs)
   end)
 

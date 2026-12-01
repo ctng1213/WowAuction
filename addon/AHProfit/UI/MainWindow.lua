@@ -793,11 +793,11 @@ function MainWindow.MinChance()
   return view.minChance
 end
 
---- Whether Details is on (D.11, A108): kept in AHProfitDB across /reload.
+--- Whether Details is on (D.11, A108): on until the player turns it off, kept in AHProfitDB across /reload.
 ---@return boolean
 function MainWindow.Details()
   local db = DB.Get()
-  return db ~= nil and db.doNextDetails == true
+  return db == nil or db.doNextDetails ~= false
 end
 
 --- Details on or off, kept in AHProfitDB, then redraw from the top.
