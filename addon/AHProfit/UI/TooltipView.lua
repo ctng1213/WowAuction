@@ -243,7 +243,8 @@ local TONE_COLOUR = { good = "pos", fair = "amber", poor = "neg" }   -- DoNext.W
 --- One window under Best Buy / Best Sell Time (TT38): its place, its local time block, its expected price, the change
 --- against the price now, for a buying window the weeks it was seen, and "now" while it holds; coloured by its
 --- percentage (DoNext.WindowTone: green 80 % or more, amber 50 % or more, red under), plain without one. The change
---- has its own colour by its sign (the user, 2026-12-01): green above now, red below, plain when it rounds to 0.
+--- has its own colour (the user, 2026-12-01): green when it is the better side (selling above now, buying below),
+--- red when it is the worse, plain when it rounds to 0.
 ---@param side string           "buy" | "sell"
 ---@param n number              Its place, from 1
 ---@param w table               { start, hours, price (copper or nil), weeks, now, pct1000 or nil }
@@ -258,6 +259,7 @@ local function WindowLine(side, n, w, cur, dataWeeks, offsetMs)
     local delta = ViewModel.SignedMoney(w.price - cur)
     text = text .. " · " .. delta
     local sign = ViewModel.RoundHalfUp(w.price - cur)
+    if side == "buy" then sign = -sign end                  -- buying: cheaper than now is the good side
     if sign ~= 0 then spans[1] = { delta, sign > 0 and "pos" or "neg" } end
   end
   if side == "buy" then text = text .. " · " .. w.weeks .. (dataWeeks and ("/" .. dataWeeks) or "") .. " wk" end
