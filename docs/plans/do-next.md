@@ -95,6 +95,16 @@ Found by the independent review of M1–M3 (2026-11-30), fixed in M3:
 - **`book_cost` priced gear by the unit**; gear is bought by the whole auction (`flips.buyable`, R30), so it now takes whole auctions.
 - **Open for M4**: the addon's empty block still says "every candidate is excluded" where the dashboard shows 6a; the new tab's empty state (DN14) uses `eligibility.empty_state`'s reasons, so M4 ports 6a to the addon.
 
+From the wow-adapter consult before M4 (2026-11-30), to apply in M4–M5:
+
+- **The list height is hard-coded** (`MainWindow.lua`: `list:SetHeight(ROWS*ROW_HEIGHT)` and the page budget): a 640 × 480 window alone shows nothing more. Derive the list height from the window height (minus the header and footer).
+- **The window is neither resizable nor remembered today**: there is no resize grip, no `OnSizeChanged` and nothing saved in `AHProfitDB`; `SetResizable` and the min bounds do nothing without a grip. SPEC §3.4D.11 ("its minimum, resizing and remembered size are unchanged") and §4.3 claim otherwise. **Open for the user:** correct the spec (a fixed 640 × 480 window) or add a grip and a saved size.
+- **Pool**: the tab has 12 pooled lines; the Do next list needs about 24 (rows, notes, group heads, more lines, path and bottom lines). `UI/DoNextTab.lua` gets its own pool, built on first show, with cells for its set only.
+- **Wrapping**: copy `AnchorTall` (word wrap, top-aligned, height from `ViewModel.WrapCount`) for Item and When, with a few px of margin; the extra note is its own pooled line (`PlaceNote`-style). An under-estimated height cuts text, which breaks UI32, so the in-game check matters.
+- **Hovers**: `Adapter.ShowItemTooltip`, `Adapter.ShowTooltipLines` (`{text, rgb, wrap}` or `{left, right}`), one hit button per cell as `CooldownsTab` does; no new Adapter call or UNVERIFIED mark. The `GameTooltip` stub records only text; extend it if A110 asserts colour or wrap.
+- **Combat**: the window's event-driven refresh is not gated on combat today; route it through `Events.RunWhenSafe("window.refresh", …)`. Keep the engine call inside `Compute`'s pcall; scrolling only re-pages.
+- **M4's in-game check** is the 640 × 480 window (not 440): two-line rows not cut off at the real font, `/ahp perf` during a full scan, and whether the size comes back after /reload.
+
 ## 2. Working rules
 
 - **Scenario first.** Each test is named after its ID. Its ID leaves `tests/pending_scenarios.txt` in the same commit.
@@ -181,7 +191,7 @@ Found by the independent review of M1–M3 (2026-11-30), fixed in M3:
 - **Leaves pending**: A107–A110, UI32.
 - **Files**: `addon/AHProfit/UI/{PortfolioView,WindowLines,MainWindow,DoNextTab,Tooltip}.lua`, the `.toc`, `tests/addon/UI/*`, `tests/visual/`, the goldens, `docs/mockups/do-next.html` only if departed from, the docs.
 - **Verify**: `tools/verify.ps1`. Snapshot **byte-identical**. Goldens move for the Portfolio tab only.
-- **In game (the user, before the PR merges)**: `/ahp perf` at the AH with the tab open and during a full scan; the 640 × 440 window; the hovers.
+- **In game (the user, before the PR merges)**: `/ahp perf` at the AH with the tab open and during a full scan; the 640 × 480 window; the hovers.
 - **Commit**: `Do next M4: the addon's Portfolio tab is the Do next list (A107-A110, UI32)`
 
 ### M5. The addon without a plan, the minimap, the early buy
