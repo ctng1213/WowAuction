@@ -39,10 +39,9 @@ end
 ---@param weeks number
 ---@param now boolean|nil
 ---@param pct1000 number|nil  The window's percentage in thousandths (TT38)
----@return table        { slot, price, weeks, now, pct1000, est }
----@param est boolean|nil     A selling window of an item that is no commodity (TT38)
-local function Win(day, hour, price, weeks, now, pct1000, est)
-  return { slot = day * 24 + hour, price = price, weeks = weeks, now = now, pct1000 = pct1000, est = est }
+---@return table        TooltipView.BestLines' window { start, hours (4), price, weeks, now, pct1000 }
+local function Win(day, hour, price, weeks, now, pct1000)
+  return { start = day * 24 + hour, hours = 4, price = price, weeks = weeks, now = now, pct1000 = pct1000 }
 end
 
 --- Units held in bags.
@@ -68,7 +67,7 @@ local function Facts(TV, doCtx, body, age)
                       med30 = body.med30, listed = body.listed, supply7 = supply[1], supply14 = supply[2],
                       supply30 = supply[3], chance1000 = body.chance, chancePrice = body.cur, commodity = body.commodity,
                       st = body.st or {}, stHow = body.stHow },
-           sell = body.sell, buy = body.buy, mats = body.mats, vendor = body.vendor, holdings = body.holdings }
+           sellWindows = body.sell and { body.sell } or {}, buyWindows = body.buy and { body.buy } or {}, mats = body.mats, vendor = body.vendor, holdings = body.holdings }
 end
 
 --- Copper Rod in Brugan's bags, posting 5 now at 41 s (variants 1, 12 and 14).
@@ -128,7 +127,7 @@ function TW.Variants(TV, VM)
     { "6 disenchant", Facts(TV, TW.Ctx({ key = 7005, held = 1, deValue = 1425, actions = { { id = "d", kind = "de",
         key = 7005, qty = 1, at = TW.NOW, net = 625, chance = 100 } } }),
       { cur = 800, med7 = 1000, med14 = 1050, med30 = 1100, listed = 400, supply = { 420, 430, 450 }, chance = 50,
-        commodity = 0, st = { 62, 62, 62 }, stHow = "eee", sell = Win(5, 17, 1230, 2, nil, 90, true),
+        commodity = 0, st = { 62, 62, 62 }, stHow = "eee", sell = Win(5, 17, 1230, 2, nil, 90),
         buy = Win(0, 3, 710, 2), mats = gloveMats, vendor = 24, holdings = Bags(1) }) },
     { "7 AH listing on your Shopping list", Facts(TV, TW.Ctx({ key = TW.BAR, listing = true,
         shopping = { qty = 6, price = 1000, purpose = "for Copper Rod" } }),

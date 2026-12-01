@@ -20,7 +20,6 @@ TooltipView.JOIN = "  "          -- between a joined line's title and its value 
 TooltipView.INDENT = "   "       -- before a line under a title (TT42)
 -- UNVERIFIED: that a tooltip font string draws leading spaces rather than trimming them, as on Classic.
 TooltipView.WEEKDAYS = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
-TooltipView.DAYS = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" }
 -- The Do verb's badge colour (SPEC §4.3): POST gold, BUY blue, CRAFT orange, DISENCHANT purple, VENDOR and HOLD grey,
 -- MAIL light blue, KEPT and UNFUNDED muted.
 TooltipView.VERB_COLOR = { POST = "post", BUY = "buy", CRAFT = "craft", DISENCHANT = "de", VENDOR = "grey",
@@ -238,34 +237,50 @@ function TooltipView.SellChanceLines(m)
 end
 
 
---- A local hour of the week in words (SPEC §4.3): Morning 06-12, Afternoon 12-18, Evening 18-23, Night 23-06, an
---- hour after midnight belonging to the evening before (Tue 02:00 is "Monday Night").
----@param slot number      UTC hour of the week, 0 = Monday 00:00
----@param offsetMs number  Local time minus UTC
----@return string          e.g. "Saturday Evening"
-function TooltipView.DayPart(slot, offsetMs)
-  local local_ = (slot + math.floor(offsetMs / HOUR_MS)) % 168
-  local day, hour = math.floor(local_ / 24), local_ % 24
-  if hour < 6 then return TooltipView.DAYS[(day + 6) % 7 + 1] .. " Night" end
-  local part = hour < 12 and "Morning" or hour < 18 and "Afternoon" or hour < 23 and "Evening" or "Night"
-  return TooltipView.DAYS[day + 1] .. " " .. part
+TooltipView.NO_WINDOW = { sell = "no hour sells better than another", buy = "no hour is reliably cheaper" }
+local TONE_COLOUR = { good = "pos", fair = "amber", poor = "neg" }   -- DoNext.WindowTone -> the tooltip's palette
+
+--- One window under Best Buy / Best Sell Time (TT38): its place, its local time block, its expected price, the change
+--- against the price now, for a buying window the weeks it was seen, and "now" while it holds; coloured by its
+--- percentage (DoNext.WindowTone: green 80 % or more, amber 50 % or more, red under), plain without one.
+---@param side string           "buy" | "sell"
+---@param n number              Its place, from 1
+---@param w table               { start, hours, price (copper or nil), weeks, now, pct1000 or nil }
+---@param cur number|nil        The price now, copper; nil when not listed
+---@param dataWeeks number|nil  The item's weeks of data; nil from an older market file
+---@param offsetMs number       Local time minus UTC
+---@return table                An indented line
+local function WindowLine(side, n, w, cur, dataWeeks, offsetMs)
+  local text = n .. ". " .. AHProfit.DoNextLines.WindowText(w, offsetMs) .. " · " .. ViewModel.Money(w.price)
+  if w.price and cur then text = text .. " · " .. ViewModel.SignedMoney(w.price - cur) end
+  if side == "buy" then text = text .. " · " .. w.weeks .. (dataWeeks and ("/" .. dataWeeks) or "") .. " wk" end
+  if w.now then text = text .. " · now" end
+  local line = Under(Line("", text))
+  line.valueColor = TONE_COLOUR[AHProfit.DoNext.WindowTone(w.pct1000)]
+  return line
 end
 
---- Best Buy / Best Sell Time (TT38): the window's strength after the title (early in orange), then its expected price,
---- its best hour in words ("now" while it holds) and its percentage ("—" without one), "est." for a selling window of
---- an item that is no commodity.
----@param label string     "Best Buy Time" | "Best Sell Time"
----@param w table          { price, slot (the best hour), weeks, now, pct1000 or nil, est }
+--- Best Buy / Best Sell Time (TT38; the user, 2026-12-01): the best window's strength after the title (early in
+--- orange), then a line per window shown, best first; with none, the title says why ("no hour is reliably cheaper").
+---@param side string           "buy" | "sell"
+---@param windows table[]       The windows shown (Tooltip.lua keeps the top 3 seen in 2 weeks or more), WindowLine's
+---@param cur number|nil        The price now, copper; nil when not listed
+---@param dataWeeks number|nil  The item's weeks of data
 ---@param offsetMs number
----@return table[]         Two lines
-function TooltipView.BestLines(label, w, offsetMs)
-  local strength = TooltipView.Strength(w.weeks)
+---@return table[]              The title, then one line per window
+function TooltipView.BestLines(side, windows, cur, dataWeeks, offsetMs)
+  local label = side == "buy" and "Best Buy Time" or "Best Sell Time"
+  if #windows == 0 then
+    local none = Section(Line(label, TooltipView.NO_WINDOW[side]), "time")
+    none.muted = true
+    return { none }
+  end
+  local strength = TooltipView.Strength(windows[1].weeks)
   local title = Section(Line(label, strength), "time")
   if strength == "early" then title.tail = { strength, "amber" } end
-  local pct = w.pct1000 and TooltipView.Percent(w.pct1000) or "—"
-  local value = ViewModel.Money(w.price) .. " · " .. (w.now and "now" or TooltipView.DayPart(w.slot, offsetMs)) .. " · "
-    .. pct .. (w.est and " est." or "")
-  return { title, Under(Line("", value)) }
+  local lines = { title }
+  for i, w in ipairs(windows) do lines[#lines + 1] = WindowLine(side, i, w, cur, dataWeeks, offsetMs) end
+  return lines
 end
 
 --- An average quantity: whole when it is, else one decimal ("1.5", "3.5", "1").
@@ -524,16 +539,16 @@ function TooltipView.DoLines(d, cur)
 end
 
 --- The whole block (SPEC §4.3 Tooltip, TT31, TT34-TT42): the header with the data age and the market's coverage, the
---- Do line first, then Market Price, Market Inventory, Sell Chance Now, Best Buy and Best Sell Time (none without
---- windows), Disenchant Value (when one of your characters can, or the item is Bind on Equip and not soulbound,
+--- Do line first, then Market Price, Market Inventory, Sell Chance Now, Best Buy and Best Sell Time (each says why
+--- when it has no window), Disenchant Value (when one of your characters can, or the item is Bind on Equip and not soulbound,
 --- TT43; Tooltip.lua decides), Vendor Price (when known) and Inventory (only
 --- when you hold some), with a divider before each section: Do, the market lines, the best times, Disenchant Value,
 --- and Vendor Price with Inventory (TT42). Without market data: the header and "no market data yet" (TT18), then
 --- Disenchant Value when it would show (TT44).
 ---@param f table  { age = { text, amber }, coverage (hours or nil), noData, doing (DoOf's), market = { cur, ageText,
 ---                med7, med14, med30, listed, supply7, supply14, supply30, chance1000, chancePrice, commodity, st,
----                stHow }, offsetMs, buy = { price, slot, weeks, now, pct1000 } or nil, sell = (the same, est) or
----                nil, mats = DisenchantLines' mats or nil, vendor (copper or nil), holdings = { total, places } or nil }
+---                stHow }, offsetMs, buyWindows, sellWindows (BestLines' windows; none: the reason), dataWeeks,
+---                mats = DisenchantLines' mats or nil, vendor (copper or nil), holdings = { total, places } or nil }
 ---@return table[] Lines { label, value, spans, tail, muted, header, amber, coverage, isDo, verb, rest, verbColor,
 ---                valueColor, labelMuted, joined, joiner, indent, section } and dividers { divider = true }
 function TooltipView.Lines(f)
@@ -568,8 +583,8 @@ function TooltipView.Lines(f)
   Add(TooltipView.MarketPriceLines(m), TooltipView.MarketInventoryLines(m),
       TooltipView.SellChanceLines({ chance1000 = m.chance1000, price = m.chancePrice, commodity = m.commodity,
                                     st = m.st, stHow = m.stHow }))
-  Add(f.buy and TooltipView.BestLines("Best Buy Time", f.buy, f.offsetMs or 0) or {},
-      f.sell and TooltipView.BestLines("Best Sell Time", f.sell, f.offsetMs or 0) or {})
+  Add(TooltipView.BestLines("buy", f.buyWindows or {}, m.cur, f.dataWeeks, f.offsetMs or 0),
+      TooltipView.BestLines("sell", f.sellWindows or {}, m.cur, f.dataWeeks, f.offsetMs or 0))
   if f.mats then Add(TooltipView.DisenchantLines(f.mats, m.cur)) end
   local held = f.holdings and f.holdings.total or 0
   local vendor = TooltipView.VendorLine(f.vendor, held)

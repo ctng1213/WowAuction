@@ -97,19 +97,17 @@ local function WindowPrice(item, w, nowMs)
                           item.high)
 end
 
---- The best sell and buy windows' facts for TooltipView.
+--- The best sell and buy windows' facts for the Do line (TT21, TT14); the Best Time lines are ShownWindows'.
 ---@param item table
 ---@param cur number|nil
 ---@param nowMs number
----@return table|nil, table|nil  sell, buy: { slot (the best hour), price, weeks, now, pct1000 }, the sell with est
----                               (no commodity, TT38), the buy with cheaperNow
+---@return table|nil, table|nil  sell, buy: { slot (the best hour), price, weeks, now }, the buy with cheaperNow
 local function Windows(item, cur, nowMs)
   local sell, buy = nil, nil
   local s = item.sellWindows[1]
   local sp = s and WindowPrice(item, s, nowMs)
   if sp then
-    sell = { slot = s.best, price = sp, weeks = s.weeks, now = TV.InWindow(s, nowMs), pct1000 = s.pct,
-             est = item.commodity == 0 }
+    sell = { slot = s.best, price = sp, weeks = s.weeks, now = TV.InWindow(s, nowMs) }
   end
   local b = item.buyWindows[1]
   local bp = b and WindowPrice(item, b, nowMs)
@@ -119,10 +117,26 @@ local function Windows(item, cur, nowMs)
       local p = WindowPrice(item, w, nowMs)
       if not p or cur == nil or cur >= p then cheaper = false end
     end
-    buy = { slot = b.best, price = bp, weeks = b.weeks, now = TV.InWindow(b, nowMs), cheaperNow = cheaper,
-            pct1000 = b.pct }
+    buy = { slot = b.best, price = bp, weeks = b.weeks, now = TV.InWindow(b, nowMs), cheaperNow = cheaper }
   end
   return sell, buy
+end
+
+--- One side's windows as the tooltip shows them (TT38): the top 3 seen in 2 weeks or more (DoNext.WindowShown, as the
+--- Do next hover), best first, each priced as the plan prices it.
+---@param item table
+---@param windows table[]  The market item's sellWindows or buyWindows, best first
+---@param nowMs number
+---@return table[]         TooltipView.BestLines' windows { start, hours, price, weeks, now, pct1000 }
+local function ShownWindows(item, windows, nowMs)
+  local out = {}
+  for _, w in ipairs(windows) do
+    if #out < 3 and AHProfit.DoNext.WindowShown(w.weeks) then
+      out[#out + 1] = { start = w.start, hours = w.hours, price = WindowPrice(item, w, nowMs), weeks = w.weeks,
+                        now = TV.InWindow(w, nowMs), pct1000 = w.pct }
+    end
+  end
+  return out
 end
 
 --- The price now, its age text and the units listed: a newer in-game scan's book wins over the file's (A21).
@@ -332,7 +346,8 @@ function Tooltip.Lines(key, nowMs, bound)
   local vendor = VendorOf(key)
   local facts = { atAH = atAH, deValue = deValue, sell = sell, buy = buy, vendor = vendor }
   return TV.Lines({ age = age, coverage = Market.Coverage30(), doing = DoFor(key, item, nowMs, facts),
-    offsetMs = offsetMs, sell = sell, buy = buy, vendor = vendor,
+    offsetMs = offsetMs, sellWindows = ShownWindows(item, item.sellWindows, nowMs),
+    buyWindows = ShownWindows(item, item.buyWindows, nowMs), dataWeeks = item.dataWeeks, vendor = vendor,
     market = { cur = cur, ageText = ageText, med7 = item.med7, med14 = item.med14, med30 = item.med30, listed = listed,
               supply7 = item.supply7, supply14 = item.supply14, supply30 = item.typicalSupply,
               chance1000 = item.sellChance1000, chancePrice = item.cur, commodity = item.commodity,
