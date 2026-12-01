@@ -200,29 +200,49 @@ function DoNextLines.WindowText(w, offsetMs)
   return day .. " " .. clock .. "–" .. ends
 end
 
+--- The windows the best-times hover shows: the top 3 seen in enough weeks (DoNext.WindowShown), best first.
+---@param windows table[]|nil  The market file's windows, best first
+---@return table[]
+local function Shown(windows)
+  local out = {}
+  for _, w in ipairs(windows or {}) do
+    if #out < 3 and DoNext.WindowShown(w.weeks) then out[#out + 1] = w end
+  end
+  return out
+end
+
+local TONE_COLOUR = { good = "pos", fair = "amber", poor = "neg" }   -- DoNext.WindowTone -> the tooltip's palette
+
+--- A window line's colour: green, amber or red by its chance (DoNext.WindowTone), plain when unknown.
+---@param w table  A decoded window
+---@return string
+local function Tone(w)
+  return TONE_COLOUR[DoNext.WindowTone(w.pct)] or "text"
+end
+
 --- Hovering a row's When (A110, DN12): its text in full, then the item's best times: its top 3 selling windows
---- with the expected price each and the chance it sells, its top 3 buying windows with the typical price each and the
---- weeks seen, and the windows the plan uses. From the market file's windows only.
+--- with the expected price each and its change against the current price, its top 3 buying windows the same way
+--- with the weeks seen, each coloured by its chance (DoNext.WindowTone), a heading saying why when a side has no
+--- window, and the windows the plan uses. From the market file's windows seen in 2 weeks or more only.
 ---@param p table        DoNext.Place's
----@param item table|nil Market.Item of its item
+---@param item table|nil WindowLines.LiveItem of its item (cur re-priced by a newer scan)
 ---@param ctx table      { nowMs, offsetMs }
 ---@return table         { title, lines }
 function DoNextLines.BestTimesTip(p, item, ctx)
   local r, lines = p.row, {}
   lines[#lines + 1] = { text = "Best times · " .. r.item, colour = "title" }
-  local sell, buy = item and item.sellWindows or {}, item and item.buyWindows or {}
-  if #sell > 0 then lines[#lines + 1] = { text = "to sell (expected price each · chance it sells)", colour = "muted" } end
+  local now = item and item.cur
+  local sell, buy = Shown(item and item.sellWindows), Shown(item and item.buyWindows)
+  lines[#lines + 1] = { text = DoNext.WindowsHeading("sell", now, #sell), colour = "muted" }
   for i, w in ipairs(sell) do
-    if i > 3 then break end
     lines[#lines + 1] = { text = DoNext.SellWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs), item.med30,
-                                                       math.floor(w.how * 1000 + 0.5), w.pct), colour = "text" }
+                                                       math.floor(w.how * 1000 + 0.5), now), colour = Tone(w) }
   end
-  if #buy > 0 then lines[#lines + 1] = { text = "to buy (typical price each · weeks seen)", colour = "muted" } end
+  lines[#lines + 1] = { text = DoNext.WindowsHeading("buy", now, #buy), colour = "muted" }
   for i, w in ipairs(buy) do
-    if i > 3 then break end
     lines[#lines + 1] = { text = DoNext.BuyWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs), item.med30,
-                                                      math.floor(w.how * 1000 + 0.5), w.weeks, item.dataWeeks),
-                          colour = "text" }
+                                                      math.floor(w.how * 1000 + 0.5), w.weeks, item.dataWeeks, now),
+                          colour = Tone(w) }
   end
   if r.saleMs and r.saleMs > ctx.nowMs and r.saleText then
     local _, sellN = PortfolioView.WindowAt(sell, r.saleMs)

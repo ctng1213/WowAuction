@@ -23,6 +23,7 @@ from dataclasses import dataclass, replace
 from ahsync.engine.timing import adjusted_profit
 from ahsync.engine.views import money, round_half_up, signed_money
 
+MIN_WINDOW_WEEKS = 2                               # a best-times window seen fewer weeks is not shown (DN12)
 NO_SALE = 2 ** 53                                  # sorts a row without a sale hour after every dated one
 
 
@@ -426,40 +427,104 @@ def window_price(med30: int | None, how1000: int) -> int | None:
     return None if med30 is None else math.floor(med30 * how1000 / 1000 + 0.5)
 
 
-def sell_window_line(n: int, window: str, med30: int | None, how1000: int, pct1000: int | None) -> str:
+def window_shown(weeks: int) -> bool:
+    """Whether a window has the sample to be shown in the best-times hover (DN12): seen in at least 2 weeks.
+
+    Args:
+        weeks: The weeks it was seen.
+
+    Returns:
+        True at MIN_WINDOW_WEEKS or more.
+    """
+    return weeks >= MIN_WINDOW_WEEKS
+
+
+def window_tone(pct1000: int | None) -> str | None:
+    """A window's colour in the best-times hover (DN12): a selling window's chance it sells in 24 h, a buying
+    window's share of weeks it offered its price.
+
+    Args:
+        pct1000: The percentage in thousandths; None when unknown.
+
+    Returns:
+        "good" at 80 % or more, "fair" at 50 % or more, "poor" under it; None when unknown (plain text).
+    """
+    if pct1000 is None:
+        return None
+    return "good" if pct1000 >= 800 else ("fair" if pct1000 >= 500 else "poor")
+
+
+def _versus_now(price: int | None, now_copper: int | None) -> str:
+    """A window line's change against the current market.
+
+    Args:
+        price: The window's price each, copper; None without a median.
+        now_copper: The current market price each, copper; None when not listed.
+
+    Returns:
+        " · +6s 26c" (price - now), or "" when either is unknown.
+    """
+    return "" if price is None or now_copper is None else f" · {signed_money(price - now_copper)}"
+
+
+def sell_window_line(n: int, window: str, med30: int | None, how1000: int, now_copper: int | None) -> str:
     """One selling window in the best-times hover (DN12).
 
     Args:
-        n: Its place, from 1.
+        n: Its place among the shown windows, from 1.
         window: Its day and hours, e.g. "Thu 17:00–22:00".
         med30: The item's 30-day median, copper; None when unavailable.
         how1000: Its how_avg in thousandths.
-        pct1000: The chance it sells in 24 h, thousandths; None when unknown.
+        now_copper: The current market price each (the live scan's when newer, else the export's), copper; None
+            when not listed.
 
     Returns:
-        "1. Thu 17:00–22:00 · 75s 76c · 84% sells" ("—" for the price without a median; no chance part
-        when it is unknown).
+        "1. Thu 17:00–22:00 · 75s 76c · +6s 26c": its price each, then what it gets over (or under) selling at
+        the current price; "—" for the price without a median, and no change part when either is unknown.
     """
-    chance = "" if pct1000 is None else f" · {math.floor(pct1000 / 10 + 0.5)}% sells"
-    return f"{n}. {window} · {money(window_price(med30, how1000))}{chance}"
+    price = window_price(med30, how1000)
+    return f"{n}. {window} · {money(price)}{_versus_now(price, now_copper)}"
 
 
-def buy_window_line(n: int, window: str, med30: int | None, how1000: int, weeks: int, data_weeks: int | None) -> str:
+def buy_window_line(n: int, window: str, med30: int | None, how1000: int, weeks: int, data_weeks: int | None,
+                    now_copper: int | None) -> str:
     """One buying window in the best-times hover (DN12).
 
     Args:
-        n: Its place, from 1.
+        n: Its place among the shown windows, from 1.
         window: Its day and hours, e.g. "Tue 18:00–22:00".
         med30: The item's 30-day median, copper; None when unavailable.
         how1000: Its how_avg in thousandths.
         weeks: The weeks it was seen.
         data_weeks: The item's weeks of data; None when the market file doesn't carry them.
+        now_copper: The current market price each, copper; None when not listed.
 
     Returns:
-        "1. Tue 18:00–22:00 · 65s 33c · 5/6 wk"; "5 wk" without the total.
+        "1. Tue 18:00–22:00 · 65s 33c · −4s 17c · 5/6 wk": its typical price each, what it saves (−) against
+        buying at the current price, and the weeks seen ("5 wk" without the total).
     """
+    price = window_price(med30, how1000)
     seen = f"{weeks} wk" if data_weeks is None else f"{weeks}/{data_weeks} wk"
-    return f"{n}. {window} · {money(window_price(med30, how1000))} · {seen}"
+    return f"{n}. {window} · {money(price)}{_versus_now(price, now_copper)} · {seen}"
+
+
+def windows_heading(side: str, now_copper: int | None, shown: int) -> str:
+    """The heading over one side of the best-times hover (DN12).
+
+    Args:
+        side: "sell" or "buy".
+        now_copper: The current market price each, copper; None when not listed.
+        shown: How many windows of that side are shown.
+
+    Returns:
+        "to sell (price each · vs now 69s 50c)", "to buy (price each · vs now 69s 50c · weeks seen)"; without a
+        current price the "vs now" part is left out; with no window shown, "to sell: no hour sells better than
+        another" or "to buy: no hour is reliably cheaper".
+    """
+    if shown == 0:
+        return "to sell: no hour sells better than another" if side == "sell" else "to buy: no hour is reliably cheaper"
+    now = "" if now_copper is None else f" · vs now {money(now_copper)}"
+    return f"to {side} (price each{now}{' · weeks seen' if side == 'buy' else ''})"
 
 
 def plan_windows_line(buy: str | None, buy_n: int | None, sell: str, sell_n: int | None) -> str:

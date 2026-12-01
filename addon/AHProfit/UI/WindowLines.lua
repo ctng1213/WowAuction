@@ -57,6 +57,13 @@ local function LiveItem(key)
   return Options.Reprice(item, levels, Market.Curve(key), VendorOf(key) or 0, Adapter.NowMs())
 end
 
+--- An item's market data, re-priced from a newer scan's listings (LiveItem), for a hover (A110).
+---@param key number  Item key
+---@return table|nil
+function WindowLines.LiveItem(key)
+  return LiveItem(key)
+end
+
 --- The live scan's book the kept results were worked out from: false when no scan is newer than the market file.
 ---@return table|boolean
 local function CurrentBook()

@@ -124,15 +124,21 @@ describe("DoNextLines", function()
     local tip = AHProfit.DoNextLines.BestTimesTip(row.placed, AHProfit.Market.Item(World.THICK),
                                                   { nowMs = World.NOW, offsetMs = 0 })
     assert_eq(tip.title, "sell Thu 19:00")
-    assert_eq(TipTexts(tip), { "Best times · Thick Leather", "to sell (expected price each · chance it sells)",
-      "1. Thu 17:00–22:00 · 75s 76c · 84% sells", "2. Sun 17:00–21:00 · 74s 37c · 80% sells",
-      "3. Sat 17:00–21:00 · 72s 98c · 78% sells", "to buy (typical price each · weeks seen)",
-      "1. Tue 18:00–22:00 · 65s 33c · 5/6 wk", "2. Wed 03:00–07:00 · 66s 72c · 4/6 wk",
-      "3. Mon 02:00–06:00 · 67s 42c · 3/6 wk", "The plan buys Tue 20:00 and sells Thu 19:00 (windows 1)" },
-      "69s 50c × 1.09 = 75s 75.5c → 75s 76c; × 0.94 = 65s 33c; Tue 20:00 and Thu 19:00 are in the first windows")
-    local silk = AHProfit.DoNextLines.BestTimesTip({ row = { item = "Wool Cloth" }, when = "hold" }, nil,
+    assert_eq(TipTexts(tip), { "Best times · Thick Leather", "to sell (price each · vs now 5s 36c)",
+      "1. Thu 17:00–22:00 · 6s 10c · +74c", "2. Sun 17:00–21:00 · 5s 99c · +63c",
+      "3. Sat 17:00–21:00 · 5s 88c · +52c", "to buy (price each · vs now 5s 36c · weeks seen)",
+      "1. Tue 18:00–22:00 · 5s 26c · −10c · 5/6 wk", "2. Wed 03:00–07:00 · 5s 38c · +2c · 4/6 wk",
+      "3. Mon 02:00–06:00 · 5s 43c · +7c · 3/6 wk", "The plan buys Tue 20:00 and sells Thu 19:00 (windows 1)" },
+      "5s 60c × 1.09 = 6s 10.4c → 6s 10c, − 5s 36c now = +74c; × 0.94 = 5s 26.4c → 5s 26c, −10c; the Fri window "
+      .. "seen 1 week is skipped; Tue 20:00 and Thu 19:00 are in the first windows")
+    local colours = {}
+    for i, line in ipairs(tip.lines) do colours[i] = line.colour end
+    assert_eq(colours, { "title", "muted", "pos", "pos", "amber", "muted", "pos", "amber", "neg", "muted" },
+              "84 % and 80 % green, 78 % amber; bought at the price 90 % of weeks green, 60 % amber, 30 % red")
+    local wool = AHProfit.DoNextLines.BestTimesTip({ row = { item = "Wool Cloth" }, when = "hold" }, nil,
                                                    { nowMs = World.NOW, offsetMs = 0 })
-    assert_eq({ silk.title, TipTexts(silk) }, { "hold", { "Best times · Wool Cloth" } }, "no windows: the title only")
+    assert_eq({ wool.title, TipTexts(wool) }, { "hold", { "Best times · Wool Cloth",
+      "to sell: no hour sells better than another", "to buy: no hour is reliably cheaper" } }, "no windows: says so")
     World.Unname(Stubs)
   end)
 

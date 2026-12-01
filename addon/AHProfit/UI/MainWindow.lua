@@ -674,7 +674,7 @@ local function OnDoNextEnter(hit)
   if not data then return end
   if hit.field == "item" then return Adapter.ShowItemTooltip(hit, data.key) end
   local nowMs = Adapter.NowMs()
-  local ok, tip = pcall(AHProfit.DoNextLines.BestTimesTip, data.placed, Market.Item(data.key),
+  local ok, tip = pcall(AHProfit.DoNextLines.BestTimesTip, data.placed, AHProfit.WindowLines.LiveItem(data.key),
                         { nowMs = nowMs, offsetMs = Adapter.LocalOffsetMs(nowMs) })
   if ok then MainWindow.ShowTip(hit, tip) end                    -- a failure shows no tooltip, never a popup (A5)
 end
