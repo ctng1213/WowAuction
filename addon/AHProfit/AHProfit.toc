@@ -45,6 +45,7 @@ Recommend\Reserves.lua
 Recommend\Reselect.lua
 Recommend\Adapt.lua
 UI\ViewModel.lua
+UI\DoNext.lua
 UI\PlanView.lua
 UI\PortfolioView.lua
 UI\CraftView.lua

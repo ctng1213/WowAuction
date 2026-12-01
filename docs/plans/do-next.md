@@ -73,6 +73,12 @@ Confirmed or decided in M1 (2026-11-30):
 - **A113, the fix:** `tracking.OpenAction.now_price`, the most an early purchase pays each. A buy with it set also matches any time before its 24 h window, at or below that price; inside the window the planned price rules as before. Its source is today's unit price from `cost_now`, which M3 builds: M3 fills `now_price` in `recommend/tracking_pass.py`. Until then it is None and nothing changes.
 - **The w1 snapshot moved as predicted:** `exportVersion` 11; every `K` line ends in `oppNet`; the portfolio string ends in `;10000` with the new `configVersion` (310486434); one opportunity left, the 4239 disenchant netting 18s 25c (now `min_profit`), so `allocated` fell by its 24s and the portfolio, today and week views changed only for it.
 
+Decided in M2 (2026-11-30):
+
+- **DN5's last number was wrong.** At 21g 40s the net now is 5g 50s − (21g 40s − 16g 8s) = 18s, not 16s. The row is corrected; the rule and the outcome (under 1g, so Later) are unchanged.
+- **The rule's inputs are plain records** (`do_next.Row`, `Timed`, `Settings`): every text that needs the clock (slot, post and window times) comes in already written, so the twin needs no clock formatting. The best-times lines take `med30`, the window's `how1000`, its chance or weeks and the item's weeks of data.
+- **A bottom-line short reason** is made from the D.6 status text (`short_reason`), with the risk and gold reasons' "more room" passed in; an unknown status shows as itself.
+
 ## 2. Working rules
 
 - **Scenario first.** Each test is named after its ID. Its ID leaves `tests/pending_scenarios.txt` in the same commit.

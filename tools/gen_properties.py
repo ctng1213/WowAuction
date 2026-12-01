@@ -15,11 +15,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from ahsync.engine import craft, disenchant, sellprob  # noqa: E402
+from dataclasses import asdict  # noqa: E402
+
+from ahsync.engine import craft, disenchant, do_next, sellprob  # noqa: E402
 from ahsync.engine.de_table import DE_TABLE  # noqa: E402
 from tests.support.gen import save  # noqa: E402
 
-SEEDS = {"sellprob": 7_402_026, "disenchant": 3_302_026, "craft": 1_102_026}
+SEEDS = {"sellprob": 7_402_026, "disenchant": 3_302_026, "craft": 1_102_026, "do_next": 3_011_2026}
 PER_CALL = 200
 
 
@@ -111,6 +113,65 @@ def craft_cases(seed: int) -> list[dict]:
     return out
 
 
+def do_next_row(rng: random.Random, i: int, now: int) -> do_next.Row:
+    """One random Do next row: ties in value, sale hour and chance are common on purpose (DN2).
+
+    Args:
+        rng: The generator.
+        i: Its index (its id).
+        now: Now, UTC ms.
+
+    Returns:
+        The Row.
+    """
+    hour = 3_600_000
+    net = rng.choice([None, 600.0, 5000.0, 5000.0, 12_345.5, 24_000.0, rng.uniform(-500, 60_000)])
+    timed = None
+    if net is not None and rng.random() < 0.2:
+        planned = rng.randrange(1000, 200_000)
+        timed = do_next.Timed("Tue 20:00", planned, rng.choice([None, planned, planned + rng.randrange(0, 30_000)]))
+    return do_next.Row(f"r{i:02d}", rng.choice(["A-R", "B-R"]), rng.choice(["buy", "craft", "post", "mail"]),
+                       rng.choice(["Linen Cloth", "Silk Cloth", "Iron Bar"]), rng.choice([2589, 4306, 3575]),
+                       rng.randrange(1, 40), rng.choice([None, rng.randrange(0, 100_000)]), net,
+                       rng.choice([5000.0, 24_000.0, rng.uniform(0, 60_000)]) if net is None else net,
+                       rng.choice([None, now + 2 * hour, now + 57 * hour, now + rng.randrange(0, 160) * hour]),
+                       rng.choice([None, 0.5, 0.78, 0.8, rng.random()]),
+                       rng.choice([now, now + 30 * hour, now - hour]),
+                       rng.choice([None, None, None, "Copper Bar in the mail, 11:38"]), "sell Thu 19:00",
+                       timed=timed, stock=rng.random() < 0.2)
+
+
+def do_next_cases(seed: int) -> list[dict]:
+    """Seeded lists with Python's order, cut, groups and totals (SPEC §8.7 LP1, DN1-DN10).
+
+    Args:
+        seed: The seed.
+
+    Returns:
+        [{"call": "build", "args", "result"}, ...], PER_CALL lists.
+    """
+    rng = random.Random(seed)
+    now = 1_728_297_480_000
+    out = []
+    for _ in range(PER_CALL):
+        rows = [do_next_row(rng, i, now) for i in range(rng.randrange(1, 14))]
+        positions = [do_next.Row(f"p{i}", rng.choice(["A-R", "B-R"]), "relist", "Linen Cloth", 2589, 5, None, 900.0,
+                                 900.0, now, None, now, None, "relist: undercut by 40c", position=True)
+                     for i in range(rng.randrange(0, 3))]
+        s = do_next.Settings(now, rng.choice([0, 10_000]), 0.15, 0.05, rng.choice([8, 24]))
+        cut, min_chance = rng.choice([None, 1, 3, 8, 10]), rng.choice([0.0, 0.5, 0.8])
+        d = do_next.build(do_next.merge_positions(rows, positions), s, cut, min_chance)
+        ranked = sorted(d.now.rows + d.later.rows, key=do_next.order_key)
+        result = {"order": [p.row.row_id for p in ranked], "now": [p.row.row_id for p in d.now.shown],
+                  "later": [p.row.row_id for p in d.later.shown], "total": d.total, "hidden": d.hidden,
+                  "now_more": do_next.more_line(d.now), "later_more": do_next.more_line(d.later),
+                  "whens": [p.when for p in ranked]}
+        out.append({"call": "build", "args": {"rows": [asdict(r) for r in rows], "positions": [asdict(p) for p in positions],
+                                              "settings": asdict(s), "cut": cut, "min_chance": min_chance},
+                    "result": result})
+    return out
+
+
 def build() -> dict[str, tuple[int, list[dict]]]:
     """All property files' contents.
 
@@ -121,6 +182,7 @@ def build() -> dict[str, tuple[int, list[dict]]]:
         "sellprob": (SEEDS["sellprob"], sellprob_cases(SEEDS["sellprob"])),
         "disenchant": (SEEDS["disenchant"], disenchant_cases(SEEDS["disenchant"])),
         "craft": (SEEDS["craft"], craft_cases(SEEDS["craft"])),
+        "do_next": (SEEDS["do_next"], do_next_cases(SEEDS["do_next"])),
     }
 
 
