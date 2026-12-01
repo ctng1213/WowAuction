@@ -509,3 +509,14 @@ function Portfolio.StaticReason(e, horizonDays)
   if e.missingUnits ~= nil then return "Missing materials: " .. e.missingUnits .. " " .. e.missingName end
   return nil
 end
+
+--- The minimum profit check, after Missing materials (eligibility.min_profit_reason, SPEC §3.4D.11, PF31).
+---@param oppNet number      The whole opportunity's expected net, copper (float or the exported whole copper)
+---@param minProfit number   Config min_profit, copper; 0 turns the check off
+---@param sellStock boolean  It sells stock you hold (exempt: its gold is already spent)
+---@return string|nil        "Under the minimum profit (73s net, minimum 1g)"; nil when it clears the minimum
+function Portfolio.MinProfitReason(oppNet, minProfit, sellStock)
+  local net = math.floor(oppNet + 0.5)
+  if sellStock or minProfit <= 0 or net >= minProfit then return nil end
+  return "Under the minimum profit (" .. Portfolio.Money(net) .. " net, minimum " .. Portfolio.Money(minProfit) .. ")"
+end

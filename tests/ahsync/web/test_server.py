@@ -642,6 +642,47 @@ def test_SEC11_a_config_that_cannot_be_written_keeps_the_setting_and_says_so_on_
     assert app.handle("POST", "/api/risk_tolerance", write_headers(), b'{"risk_tolerance": 0.2}').status == 500
 
 
+MIN_TOML = ('markets = ["forever.pvp.horde.us", "forever.pvp.alliance.us"]\n# my own note\n'
+            'min_profit = 10000                            # copper (§3.4D.11)\nrisk_tolerance = 0.30\n\n[realms]\n"R" = "pvp"\n')
+
+
+def test_SEC23_the_minimum_profit_rewrites_its_line_re_plans_and_is_checked_like_every_write(db, refreshes, tmp_path,
+                                                                                            monkeypatch):
+    from ahsync.web import server as server_module
+    path = tmp_path / "config.toml"
+    path.write_text(MIN_TOML, encoding="utf-8")
+    replans, exports, told = [], [], []
+    monkeypatch.setattr(server_module, "replan_all", lambda *a: replans.append(a) or [M])
+    monkeypatch.setattr(server_module, "export_plan", lambda *a: exports.append(a) or True)
+    app = DashboardApp(db, Config(markets=(M, OTHER)), FakeClock(), refreshes, token="tok-123", port=8765,
+                       config_path=path, config_changed=told.append)
+    reply = app.handle("POST", "/api/min_profit", write_headers(), b'{"min_profit": 5000}')
+    assert reply.status == 200 and json.loads(reply.body) == {"set": True}
+    assert path.read_text(encoding="utf-8") == MIN_TOML.replace("= 10000 ", "= 5000 ")        # only that line
+    assert not (tmp_path / "config.toml.tmp").exists()
+    assert app.config.min_profit == 5000 and told == [app.config]                     # the running app follows
+    assert len(replans) == 1 and replans[0][2].min_profit == 5000 and len(exports) == 1   # re-planned, no history
+    for bad in (b'{"min_profit": 12345}', b'{"min_profit": "1g"}', b'{"min_profit": true}', b'{"min_profit": 5000.0}',
+                b"[]", b"nope"):
+        refused = app.handle("POST", "/api/min_profit", write_headers(), bad)
+        assert refused.status == 400 and "one of 0, 1000, 5000" in json.loads(refused.body)["message"], bad
+    foreign = app.handle("POST", "/api/min_profit", write_headers(origin="https://evil.example"), b'{"min_profit": 0}')
+    assert foreign.status == 403 and path.read_text(encoding="utf-8") == MIN_TOML.replace("= 10000 ", "= 5000 ")
+    assert app.handle("GET", "/api/min_profit", GOOD).status == 405                   # GET never changes state
+    assert len(replans) == 1 and app.config.min_profit == 5000
+
+
+def test_SEC23_a_config_that_cannot_be_written_keeps_the_minimum_and_says_so_on_status(app, db, monkeypatch):
+    from ahsync.web import server as server_module
+    replans = []
+    monkeypatch.setattr(server_module, "replan_all", lambda *a: replans.append(a) or [])
+    reply = app.handle("POST", "/api/min_profit", write_headers(), b'{"min_profit": 0}')   # no config.toml
+    assert reply.status == 500 and json.loads(reply.body) == {"error": "config_not_written"}
+    assert app.config.min_profit == 10000 and replans == []
+    [line] = [s for s in db.statuses() if s.topic == "min_profit"]
+    assert (line.level, line.kind, line.data) == ("error", "min_profit_not_saved", {"error": "OSError"})
+
+
 def test_portfolio_is_served_like_every_page(app, db):
     publish(db, "portfolio", M, {"tiles": [], "empty": None})
     reply = app.handle("GET", f"/api/views/portfolio?market={M}", GOOD)

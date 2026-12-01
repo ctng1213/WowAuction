@@ -137,7 +137,7 @@ describe("Plan", function()
   end)
 
   it("FM35 a plan from a newer AHSync says to deploy the addon", function()
-    local Plan = LoginWithRows(function(plan) plan.exportVersion = 11 end)
+    local Plan = LoginWithRows(function(plan) plan.exportVersion = 12 end)
     assert_eq({ Plan.Actions(A), #AHProfitDB.scans }, { {}, 3 })
     assert_eq(Plan.Problem(), "This addon is older than AHSync's files: run tools/deploy.py, then /reload")
   end)
@@ -174,6 +174,9 @@ describe("Plan", function()
                 p.weekLimit, p.horizonDays }, { 300, 0.3, 0.15, 0.05, 8, 20, 20, 7 })
     assert_eq({ p.capitalBase, p.committed, p.capacity, p.allocated, p.configVersion > 0 },
               { 355800, 41800, 64940, 62500, true })
+    assert_eq(p.minProfit, 0, "the mockup world plans with no minimum (PF31)")
+    assert_eq(Plan.DecodePortfolio("1;300;150;50;8;20;20;7;9;355800;41800;64940;62500").minProfit, nil, "an older file")
+    assert_eq(Plan.DecodePortfolio("1;300;150;50;8;20;20;7;9;355800;41800;64940;62500;10000").minProfit, 10000)
     assert_eq(Plan.Portfolio("forever.pve.horde.us"), nil)
     local MON10 = 1728259200000 + 10 * HOUR
     assert_eq({ Plan.Gold(A) }, { 210000, MON10 })

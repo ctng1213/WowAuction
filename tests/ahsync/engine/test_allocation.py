@@ -7,12 +7,12 @@ import pytest
 
 from ahsync.engine import allocation, craft, selection
 from ahsync.engine.allocation import generate
-from ahsync.engine.candidates import DeInfo, GenInputs, Run
+from ahsync.engine.candidates import Batch, DeInfo, GenInputs, Opportunity, Run, Universe
 from ahsync.engine.craft_plan import CraftWorld
 from ahsync.engine.flips import FlipSettings
 from ahsync.engine.plan import Lot, PlanAction, PlanSettings, PlanWindow, SellFacts
-from ahsync.engine.portfolio import OpenPosition, PortfolioSettings
-from ahsync.engine.selection import profession_detail, static_reason
+from ahsync.engine.portfolio import Candidate, OpenPosition, PortfolioSettings
+from ahsync.engine.eligibility import Eligibility, profession_detail, static_reason
 from ahsync.engine.week import WeekInputs, prepare
 from tests.support import plans
 
@@ -141,3 +141,38 @@ def test_a_run_keeps_every_batch_its_actions_per_opportunity_and_each_alternativ
     assert set(result.action_cands[start:end]) == {funded} and set(result.action_cands[end:]) <= {None}
     [gloves] = [a for a in result.alternatives if a.candidate.key == BRACERS]
     assert profession_detail(gloves.eligibility) == "Amaya has Enchanting 142"
+
+
+def _opportunity(opp: str, name: str, nets: list[float], strategy: str = "flip",
+                 eligibility: Eligibility | None = None) -> Opportunity:
+    """An opportunity of one batch per net, selling tonight (PF31).
+
+    Args:
+        opp: Its opportunity id.
+        name: Its row's label.
+        nets: Each batch's expected net, copper.
+        strategy: Its strategy code.
+        eligibility: What every batch's static checks read; none fail when None.
+
+    Returns:
+        The Opportunity.
+    """
+    batches = tuple(Batch(Candidate(strategy, LINEN, AMAYA, opp, n + 1, 10, gold_buys=1000, expected_net=net,
+                                    sale_ms=NOW + HOUR), eligibility or Eligibility(), ()) for n, net in enumerate(nets))
+    return Opportunity(opp, name, batches, lambda n: [])
+
+
+def test_PF31_the_minimum_profit_judges_the_whole_opportunity_after_missing_materials():
+    u = Universe([_opportunity("silk", "Silk Cloth", [4500, 2800]), _opportunity("rugged", "Rugged Leather", [8000, 6000]),
+                  _opportunity("wool", "Wool Cloth", [4720], "sell_stock"),
+                  _opportunity("spurs", "Mithril Spurs", [24000, 0], "multistage"),
+                  _opportunity("iron", "Iron Bar", [500], eligibility=Eligibility(missing=(2, "Iron Ore")))], {})
+    run = Run(NOW, PlanSettings(), FlipSettings(), PortfolioSettings(min_profit=10000), 3)
+    reasons = {p.cand_id: p.reason for p in allocation.picks(u, run)}
+    silk = [r for i, r in reasons.items() if ":silk:" in i]
+    assert silk == ["Under the minimum profit (73s net, minimum 1g)"] * 2           # 45s + 28s, both batches
+    assert all(r is None for i, r in reasons.items() if ":rugged:" in i or ":wool:" in i or ":spurs:" in i)
+    assert [r for i, r in reasons.items() if ":iron:" in i] == ["Missing materials: 2 Iron Ore"]   # the earlier check wins
+    assert {p.opp_net for p in allocation.picks(u, run) if ":silk:" in p.cand_id} == {7300}
+    off = Run(NOW, PlanSettings(), FlipSettings(), PortfolioSettings(min_profit=0), 3)
+    assert all(p.reason is None for p in allocation.picks(u, off) if ":silk:" in p.cand_id)

@@ -13,7 +13,7 @@ AHProfit.Market = Market
 Market.SCHEMA_VERSION = 1          -- must equal ahsync/export/market_lua.py MARKET_SCHEMA_VERSION (FM17)
 -- The build of both generated files' format; must equal ahsync/export/market_lua.py EXPORT_VERSION. A file of
 -- another build says which side is stale (FM34, FM35). Core/Plan.lua, which loads after this file, reads it too.
-AHProfit.EXPORT_VERSION = 10           -- 10: the CD rows' third field is Profit / day (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
+AHProfit.EXPORT_VERSION = 11           -- 11: K lines end in oppNet, the portfolio string in minProfit (Do next M1); 10: the CD rows' third field is Profit / day (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
                                        -- paid (EX22); 6: the tooltip's market lines (M33b); 5: market items end in salesDays (EX21); 4: K, G and the portfolio
                                        -- snapshot (EX17, EX18); 3: closes30 (TT23, PP4); 2: a mail's recipient (C22)
 Market.CACHE_LIMIT = 500           -- decoded items kept before the cache starts again
@@ -329,7 +329,8 @@ function Market.DecodeCandidate(text)
            gold = tonumber(f[7]), cashBasis = tonumber(f[8]), net = tonumber(f[9]),
            chance = tonumber(f[10]) and tonumber(f[10]) / 1000, sale = tonumber(f[11]), windowEnd = tonumber(f[12]),
            conf = tonumber(f[13]), needs = profession and { profession = profession, skill = tonumber(skill) } or nil,
-           status = status ~= "" and status or nil, funded = status == "" }
+           status = status ~= "" and status or nil, funded = status == "",
+           oppNet = tonumber(f[16]) }
 end
 
 --- How many candidates the market exports (EX17).

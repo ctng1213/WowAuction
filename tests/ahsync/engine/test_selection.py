@@ -10,7 +10,8 @@ import pytest
 
 from ahsync.engine import selection as sel
 from ahsync.engine.portfolio import CharacterGold, OpenPosition, accounting
-from ahsync.engine.selection import Budget, Eligibility, Pick, Resource
+from ahsync.engine.eligibility import Eligibility, empty_state, static_reason
+from ahsync.engine.selection import Budget, Pick, Resource
 from ahsync.engine.timing import adjusted_profit
 from tests.support.gen import cases
 
@@ -67,20 +68,20 @@ def mockup(bracers_skill: int = 142) -> list[Pick]:
     Returns:
         Its 16 candidate batches.
     """
-    bracers = sel.static_reason(Eligibility("Enchanting", 150, bracers_skill, (AMAYA, bracers_skill)), 7)
+    bracers = static_reason(Eligibility("Enchanting", 150, bracers_skill, (AMAYA, bracers_skill)), 7)
     return [
         pick("Copper Rod", BRUGAN, 100, 6306), pick("Silver Rod", BRUGAN, 3000, 4000),
         pick("Scouting Gloves of the Monkey", AMAYA, 800, 625), pick("Embossed Leather Gloves", AMAYA, 500, 380),
         pick("Linen Cloth", AMAYA, 760, 203), pick("Lesser Mana Potion", BRUGAN, 4500, 80),
         pick("Grunt's Bracers of Defense", AMAYA, 1500, 600, reason=bracers),
         pick("Elixir of Fortitude", AMAYA, 12000, 900,
-             reason=sel.static_reason(Eligibility(sold_per_day=3.0, planned_units=40), 7)),
+             reason=static_reason(Eligibility(sold_per_day=3.0, planned_units=40), 7)),
         pick("Mithril Spurs", BRUGAN, 30000, 7342, at(5, 18)), pick("Thick Leather", AMAYA, 16080, 5500, at(3, 19)),
         pick("Transmute: Iron to Gold", BRUGAN, 4200, 1855, at(3, 19)),
         pick("Runed Copper Rod", AMAYA, 3700, 1630, at(6, 18)), pick("Silk Cloth", AMAYA, 2800, 730, at(5, 19)),
         pick("Bolt of Silk Cloth", AMAYA, 560, 194, at(6, 19)), pick("Heavy Grinding Stone", BRUGAN, 0, 134, at(5, 19)),
         pick("Greater Magic Essence", AMAYA, 3600, 1200, at(6, 19),
-             reason=sel.static_reason(Eligibility(untrusted_weeks=1), 7)),
+             reason=static_reason(Eligibility(untrusted_weeks=1), 7)),
     ]
 
 
@@ -217,14 +218,14 @@ def test_PF14_nothing_funded_is_valid_and_the_first_matching_reason_is_given():
     picks = [p for p in mockup() if p.gold > 0]
     result = run(picks, (), Budget(a.capacity_left, a.spendable))
     assert result.funded == () and result.gold == 0 and result.net == 0.0
-    assert sel.empty_state(2, a.cash_gold, a.committed_capital, a.risk_budget, False, False, True) == \
+    assert empty_state(2, a.cash_gold, a.committed_capital, a.risk_budget, False, False, True) == \
         "No new opportunities: risk budget exhausted (10g 67s 40c limit, 10g 88s committed)"
-    assert sel.empty_state(0, 0, 0, 0, False, False, False) == "No characters yet"
-    assert sel.empty_state(2, 0, 0, 0, False, False, False) == "No new opportunities: no gold in hand"
-    assert sel.empty_state(2, 100, 0, 30, True, True, True) == "No new opportunities: recommendation limit reached"
-    assert sel.empty_state(2, 100, 0, 30, False, True, True) == "No new opportunities: market data too old"
-    assert sel.empty_state(2, 100, 0, 30, False, False, False) == "No new opportunities: nothing pays"
-    assert sel.empty_state(2, 100, 0, 30, False, False, True) == "No new opportunities: every candidate is excluded"
+    assert empty_state(0, 0, 0, 0, False, False, False) == "No characters yet"
+    assert empty_state(2, 0, 0, 0, False, False, False) == "No new opportunities: no gold in hand"
+    assert empty_state(2, 100, 0, 30, True, True, True) == "No new opportunities: recommendation limit reached"
+    assert empty_state(2, 100, 0, 30, False, True, True) == "No new opportunities: market data too old"
+    assert empty_state(2, 100, 0, 30, False, False, False) == "No new opportunities: nothing pays"
+    assert empty_state(2, 100, 0, 30, False, False, True) == "No new opportunities: every candidate is excluded"
 
 
 def test_PF15_amayas_share_funds_the_same_rows_in_the_same_order():
@@ -251,42 +252,12 @@ def test_PF23_brugans_reserved_rows_leave_capacity_not_gold_binding():
     assert result.reason_of("Lesser Mana Potion:1") == "Exceeds risk tolerance (needs 45s, 24s 40c left)"
 
 
-def test_PF24_each_failing_check_has_its_status_in_d6_order():
-    e = Eligibility
-    assert sel.static_reason(e("Enchanting", 1, None, None), 7) == "Required profession unavailable: Enchanting 1"
-    assert sel.profession_detail(e("Enchanting", 1, None, None)) == "no character has Enchanting"
-    bracers = e("Enchanting", 150, 142, (AMAYA, 142))
-    assert sel.static_reason(bracers, 7) == "Required profession unavailable: Enchanting 150"
-    assert sel.profession_detail(bracers) == "Amaya has Enchanting 142" and sel.profession_detail(e()) == ""
-    assert sel.static_reason(e(untrusted_weeks=1), 7) == "Forecast too uncertain (1 week of data)"
-    assert sel.static_reason(e(untrusted_weeks=2), 7) == "Forecast too uncertain (2 weeks of data)"
-    assert sel.static_reason(e(price_age_ms=30 * 3_600_000), 7) == "Forecast too stale (prices 30 h old)"
-    assert sel.static_reason(e(price_age_ms=80 * 3_600_000), 7) == "Forecast too stale (prices 3 days old)"
-    assert sel.static_reason(e(price_age_ms=24 * 3_600_000), 7) is None
-    assert sel.static_reason(e(sold_per_day=3.0, planned_units=40), 7) == "Insufficient liquidity: 3/day, 40 planned"
-    assert sel.static_reason(e(sold_per_day=2.7, planned_units=18), 7) is None and sel.per_day(2.66) == "2.7"
-    assert sel.static_reason(e(missing=(2, "Iron Bar")), 7) == "Missing materials: 2 Iron Bar"
-    both = e("Enchanting", 150, 142, (AMAYA, 142), missing=(2, "Iron Bar"))
-    assert sel.static_reason(both, 7).startswith("Required profession unavailable")   # the first in D.6's order
-    assert sel.static_reason(e("Enchanting", 150, 150), 7) is None
-
-
 def test_PF24_the_dynamic_checks_say_gold_on_the_account_then_on_the_character():
     buy = Pick("buy", "buy", 1, AMAYA, "today", 16_080, 100.0, 100.0, "Thick Leather")
     poor = run([buy], (), Budget(100_000, ((AMAYA, 10_000), (BRUGAN, 5000))))
     assert poor.reason_of("buy") == "Insufficient gold (needs 1g 60s 80c, all characters hold 1g 50s)"
     split = run([buy], (), Budget(100_000, ((AMAYA, 10_000), (BRUGAN, 300_000))))
     assert split.reason_of("buy") == "Insufficient gold on Amaya (needs 1g 60s 80c, has 1g)"
-
-
-@pytest.mark.parametrize("s", [s for s in SHARED if s["call"] == "static_reason"], ids=lambda s: f"{s['id']} {s['name']}")
-def test_shared_static_reasons(s):
-    a = s["args"]
-    missing = (a["missing_units"], a["missing_name"]) if a["missing_units"] is not None else None
-    e = Eligibility(a["profession"], a["skill"], a["actor_skill"], None, a["untrusted_weeks"], a["price_age_ms"],
-                    a["sold_per_day"], a["planned_units"], missing, a.get("window_closes"), a.get("volume_unknown"),
-                    a.get("no_listing", False))
-    assert sel.static_reason(e, a["horizon_days"]) == s["expect"], s["why"]
 
 
 @pytest.mark.parametrize("s", [s for s in SHARED if s["call"] == "select"], ids=lambda s: f"{s['id']} {s['name']}")
@@ -460,19 +431,3 @@ def test_validate_refuses_a_resource_claimed_beyond_its_limit():
     q = Pick("q", "q", 1, AMAYA, "today", 0, 1.0, 1.0, "Q", None, (("own:A:1", 1),))
     with pytest.raises(sel.SelectionError, match="claimed beyond its limit"):
         sel.validate([p, q], [bars], Budget(0, ((AMAYA, 0),)), sel.Selection(("p", "q"), (), 0, (), 2.0, 2.0, 0))
-
-
-def test_EX17_each_status_has_a_short_reason_code_for_the_export():
-    texts = {"Required profession unavailable: Enchanting 150": "profession",
-             "Forecast too uncertain (4 closes in 30 d, needs 24)": "uncertain",
-             "Forecast too stale (prices 30 h old)": "stale", "Sales volume unknown (Strange Dust)": "volume",
-             "No listing left to price against": "no_listing", "Insufficient liquidity: 3/day, 40 planned": "liquidity",
-             "Missing materials: 2 Iron Bar": "missing", "Resources already claimed: 6 Copper Bar (Copper Rod)": "claimed",
-             "Insufficient gold (needs 1g, all characters hold 50s)": "gold_all",
-             "Insufficient gold on Amaya (needs 1g, has 50s)": "gold_char",
-             "Recommendation limit reached (20 of 20 today)": "limit",
-             "Exceeds risk tolerance (needs 45s, 24s 40c left)": "risk"}
-    assert {t: sel.reason_code(t) for t in texts} == texts
-    assert sel.reason_code("") == "" and sel.reason_code(None) == ""
-    with pytest.raises(ValueError, match="not a D.6 status"):
-        sel.reason_code("Something else")

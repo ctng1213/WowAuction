@@ -224,3 +224,17 @@ def test_T25_an_expiry_goes_to_the_post_that_ran_out_and_one_purchases_mails_fil
                                  mail("sold", price=139, qty=10, at=same, event_id="b10"),
                                  mail("expired", qty=22, at=same + DAY, event_id="x22")])
     assert [(r.mail_id, r.post_id, r.outcome) for r in out] == [("b10", "A", "sold"), ("a8", "B", None), ("x22", "B", "expired")]
+
+
+def test_an_early_purchase_of_a_timed_buy_offered_now_matches_before_its_slot_at_todays_price():
+    # A113's tracking half: 30 Thick Leather planned for Tue 20:00 at 53s 60c each, offered now at 56s 60c each.
+    tue = T + 57 * HOUR
+    timed = OpenAction("tl", AMAYA, "buy", LINEN, 30, 0, 5360, tue, None, now_price=5660)
+    matches, status = match([bought(qty=30, price=5660, at=T)], [timed])
+    assert [(m.action_id, m.qty) for m in matches] == [("tl", 30)] and status == {"tl": (30, "done")}
+    as_built = OpenAction("tl", AMAYA, "buy", LINEN, 30, 0, 5360, tue, None)          # no offer: nothing matches
+    assert match([bought(qty=30, price=5660, at=T)], [as_built]) == ([], {})
+    assert match([bought(qty=30, price=5700, at=T)], [timed]) == ([], {})              # above today's price
+    in_window = match([bought(qty=30, price=5660, at=tue - HOUR)], [timed])
+    assert in_window == ([], {})                       # inside 24 h of the slot the planned price rules again
+    assert match([bought(qty=30, price=5300, at=tue - HOUR)], [timed])[1] == {"tl": (30, "done")}

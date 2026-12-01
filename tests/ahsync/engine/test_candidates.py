@@ -7,7 +7,7 @@ from ahsync.engine import candidates as cand, craft, plan
 from ahsync.engine.candidates import DeInfo, Universe
 from ahsync.engine.craft_plan import CraftWorld
 from ahsync.engine.plan import Lot, PlanWindow, SellFacts
-from ahsync.engine.selection import Eligibility, static_reason
+from ahsync.engine.eligibility import Eligibility, static_reason
 from ahsync.engine.timing import adjusted, premium_micro, wait_hundredths
 from ahsync.engine.week import WeekInputs, prepare
 from tests.support import plans

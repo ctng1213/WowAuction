@@ -274,6 +274,10 @@ def message(row: StatusRow, offset_ms: int) -> tuple[str, str]:
                                      f"The dashboard couldn't rewrite config.toml ({d.get('error', '?')}), so the risk "
                                      f"tolerance and the plan are unchanged. Check that the file can be written, then "
                                      f"pick the value again."),
+        "min_profit_not_saved": ("Min profit not saved",
+                                 f"The dashboard couldn't rewrite config.toml ({d.get('error', '?')}), so the minimum "
+                                 f"profit and the plan are unchanged. Check that the file can be written, then pick the "
+                                 f"value again."),
         "api_key_not_saved": ("API key not saved", "Enter it again, or set AUCTIONHOUSE_APIKEY."),   # FM50
         "autostart_not_set": ("Start at login not set", f"The login entry couldn't be written "
                                                         f"({d.get('error', '?')}). Turn it on again here or from "

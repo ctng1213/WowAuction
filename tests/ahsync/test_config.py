@@ -147,15 +147,24 @@ def test_R26_TT7_the_window_margin_and_the_trend_clamp_are_settings(tmp_path):
         assert str(error.value).endswith(message)
 
 
+def test_min_profit_is_whole_copper_from_0_to_1000000(tmp_path):
+    assert parse_config("min_profit = 5000\n", {}, tmp_path).min_profit == 5000
+    assert parse_config("min_profit = 0\n", {}, tmp_path).min_profit == 0
+    for text in ("min_profit = -1\n", "min_profit = 1000001\n", "min_profit = 1.5\n", 'min_profit = "1g"\n'):
+        with pytest.raises(ConfigError, match="min_profit"):
+            parse_config(text, {}, tmp_path)
+
+
 def test_the_portfolio_settings_are_read_with_their_defaults(tmp_path):
-    assert portfolio_settings(Config()) == PortfolioSettings()
+    assert portfolio_settings(Config()) == PortfolioSettings(min_profit=10000)    # 1g; the engine's own default is 0
     assert Config().risk_tolerance == 0.30 and not hasattr(Config(), "max_risk_pct")   # the per-buy cap is gone
     with pytest.raises(ConfigError, match="max_risk_pct was removed: risk_tolerance caps all the gold tied up"):
         parse_config("max_risk_pct = 25\n", {}, tmp_path)
     text = ("risk_tolerance = 0.4\npremium_base = 0\npremium_per_day = 0.1\nimmediate_hours = 24\n"
             "top_buy_windows = 10\ntop_sell_windows = 1\ntoday_limit = 100\nweek_limit = 1\n"
             "candidate_export = 20\nhorizon_days = 7\n")
-    assert portfolio_settings(parse_config(text, {}, tmp_path)) == PortfolioSettings(0.4, 0, 0.1, 24, 10, 1, 100, 1, 20, 7)
+    assert portfolio_settings(parse_config(text, {}, tmp_path)) == PortfolioSettings(0.4, 0, 0.1, 24, 10, 1, 100, 1, 20, 7,
+                                                                                         min_profit=10000)
 
 
 @pytest.mark.parametrize("text, message", [

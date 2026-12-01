@@ -134,7 +134,7 @@ describe("Market", function()
   end)
 
   it("FM35 a file from a newer AHSync says to deploy the addon", function()
-    local Market = Boot(EX2, function(file) file.exportVersion = 11 end)
+    local Market = Boot(EX2, function(file) file.exportVersion = 12 end)
     assert_eq({ Market.Problem(), Market.Item(2589) }, { "This addon is older than AHSync's files: run tools/deploy.py, then /reload", nil })
   end)
 
@@ -158,6 +158,8 @@ describe("Market", function()
                                          .. "3700;0;1630;900;3600000;14400000;80;Enchanting:1;")
     assert_eq({ runed.inputs[2].source, runed.sale, runed.windowEnd, runed.funded }, { "own+ah", 3600000, 14400000, true })
     assert_eq(#Market.DecodeCandidate("flip:1:A:-/now/now:1;flip;A;1;1;;5;0;2;500;;;10;;").inputs, 0)
+    assert_eq(Market.DecodeCandidate("flip:1:A:-/now/now:1;flip;A;1;1;;5;0;2;500;;;10;;;7300").oppNet, 7300)   -- PF31
+    assert_eq(Market.DecodeCandidate("flip:1:A:-/now/now:1;flip;A;1;1;;5;0;2;500;;;10;;").oppNet, nil)        -- older file
   end)
 
   it("EX18 decodes the dependency graph: the copper chain, its reverse index and its order", function()

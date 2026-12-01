@@ -105,6 +105,27 @@ describe("Reselect", function()
       "a skill-up clears it live (PF10)")
   end)
 
+  it("PF31 the addon reads the exported oppNet and decides the minimum profit live", function()
+    World.Boot(Stubs)
+    local R = AHProfit.Reselect
+    local none = function() return nil end
+    local silk = { strategy = "flip", oppNet = 7300, status = "min_profit" }
+    assert_eq({ R.Status(silk, { levelsOf = none, minProfit = 10000 }) },
+      { "Under the minimum profit (73s net, minimum 1g)", "min_profit" }, "45s + 28s, under 1g")
+    assert_eq({ R.Status(silk, { levelsOf = none, minProfit = 0 }) }, { nil, nil }, "lowered to 0 on the dashboard: funded")
+    local rugged = { strategy = "flip", oppNet = 14000 }
+    assert_eq({ R.Status(rugged, { levelsOf = none, minProfit = 10000 }) }, { nil, nil }, "1g 40s together")
+    assert_eq({ R.Status({ strategy = "flip", oppNet = 14000 }, { levelsOf = none, minProfit = 20000 }) },
+      { "Under the minimum profit (1g 40s net, minimum 2g)", "min_profit" }, "raised to 2g: excluded before the refresh")
+    local wool = { strategy = "sell_stock", oppNet = 4720 }
+    assert_eq({ R.Status(wool, { levelsOf = none, minProfit = 10000 }) }, { nil, nil }, "sell stock is exempt")
+    assert_eq({ R.Status({ status = "min_profit" }, { levelsOf = none }) }, { "Under the minimum profit", "min_profit" },
+      "an older file without oppNet or minProfit keeps the exported status")
+    local missing = { strategy = "flip", oppNet = 7300, status = "missing" }
+    assert_eq({ R.Status(missing, { levelsOf = none, minProfit = 10000 }) }, { "Missing materials", "missing" },
+      "the earlier check comes first")
+  end)
+
   it("a sale now is repriced against the live book; a flip relists against the level after the units it buys", function()
     World.Boot(Stubs)
     local R, SellProb, Fees = AHProfit.Reselect, AHProfit.Engine.SellProb, AHProfit.Engine.Fees

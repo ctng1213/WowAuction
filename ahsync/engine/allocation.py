@@ -5,7 +5,7 @@
    engine.craft_candidates).
 3. Each batch becomes a selection `Pick`: its adjusted profit (engine.timing), its list (Today when its
    sale is inside the immediate window, else Next 7 days; an opportunity's row takes its first batch's),
-   its static exclusion reason (engine.selection.static_reason) and its claims.
+   its static exclusion reason (engine.eligibility.static_reason) and its claims.
 4. engine.selection.select funds batches within the remaining capacity, each character's spendable gold
    and the list limits; engine.selection.validate checks the result (D.5) and raises on any violation.
 5. The funded batches' opportunities rebuild their actions (the same PlanAction kinds and chain ids as
@@ -25,7 +25,8 @@ from ahsync.engine.craft_candidates import crafts, disenchants
 from ahsync.engine.flips import auctions
 from ahsync.engine.plan import PlanAction
 from ahsync.engine.portfolio import Accounting, Candidate, CharacterGold, OpenPosition, accounting
-from ahsync.engine.selection import Budget, Eligibility, Pick, Selection, select, static_reason, validate
+from ahsync.engine.eligibility import Eligibility, min_profit_reason, static_reason
+from ahsync.engine.selection import Budget, Pick, Selection, select, validate
 from ahsync.engine.timing import adjusted, immediate, premium_micro, wait_hundredths
 from ahsync.engine.week import PlanWorld, WeekInputs, bought_from, prepare, without_bought
 
@@ -102,20 +103,23 @@ def picks(u: Universe, run: Run) -> list[Pick]:
 
     Returns:
         One Pick per batch: adjusted profit by its sale time, its opportunity's list (its first batch's),
-        its static reason and its claims.
+        its static reason (the minimum profit last, on the whole opportunity's net; sell stock exempt, PF31),
+        its claims and its opportunity's net.
     """
     ps = run.ps
     out = []
     for opp in u.opportunities:
         first = wait_hundredths(run.now_ms, opp.batches[0].candidate.sale_ms)
         lst = "today" if immediate(first, ps.immediate_hours) else "week"
+        opp_net = sum(b.candidate.expected_net for b in opp.batches)
+        under = min_profit_reason(opp_net, ps.min_profit, opp.batches[0].candidate.strategy == "sell_stock")
         for b in opp.batches:
             c = b.candidate
             premium = premium_micro(wait_hundredths(run.now_ms, c.sale_ms), ps.premium_base, ps.premium_per_day,
                                     ps.immediate_hours)
             out.append(Pick(c.cand_id, opp.opp, c.batch, c.char_id, lst, c.gold_needed,
                             adjusted(c.expected_net, premium), c.expected_net, opp.name,
-                            static_reason(b.eligibility, ps.horizon_days), b.claims))
+                            static_reason(b.eligibility, ps.horizon_days) or under, b.claims, opp_net))
     return out
 
 

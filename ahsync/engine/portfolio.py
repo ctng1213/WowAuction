@@ -55,6 +55,8 @@ class PortfolioSettings:
     horizon_days: int = 7              # the plan's horizon
     candidate_pool: int = 400          # buys (flips, buys for later) kept past their first batch (§3.4D.3)
     swap_candidates: int = 50          # excluded batches the swap pass tries (§3.4D.4)
+    min_profit: int = 0                # copper: an opportunity netting less is not funded (§3.4D.11); config's
+                                       # default is 1g, the engine's 0 (off) so built worlds keep their rows (P2)
 
 
 # ---------------------------------------------------------------- candidates (§3.4D.3)
@@ -237,20 +239,36 @@ def route_text(sources: Mapping[int, Iterable[str]], buy: str, sale: str) -> str
     return f"{'+'.join(parts) or '-'}/{buy}/{sale}"
 
 
-def candidate_to_json(c: Candidate) -> str:
+def candidate_to_json(c: Candidate, opp_net: float | None = None) -> str:
     """Serialize a candidate deterministically (sorted keys, no spaces), with its id and schema version.
 
     Args:
         c: The candidate.
+        opp_net: Its opportunity's expected net, float copper, kept beside it for the export's `oppNet` (PF31);
+            None leaves it out.
 
     Returns:
         JSON text; the same candidate always gives the same bytes.
     """
     body = asdict(c)
+    if opp_net is not None:
+        body["opp_net"] = opp_net
     body["cand_id"] = c.cand_id
     body["method_versions"] = dict(c.method_versions)
     body["v"] = CANDIDATE_SCHEMA_VERSION
     return json.dumps(body, sort_keys=True, separators=(",", ":"))
+
+
+def candidate_opp_net(text: str) -> float | None:
+    """The opportunity net stored beside a candidate (candidate_to_json's opp_net, PF31).
+
+    Args:
+        text: From candidate_to_json.
+
+    Returns:
+        Float copper; None when it was stored without one (an older staging).
+    """
+    return json.loads(text).get("opp_net")
 
 
 def candidate_from_json(text: str) -> Candidate:
@@ -273,6 +291,7 @@ def candidate_from_json(text: str) -> Candidate:
         raise CandidateVersionError(f"candidate from a newer AHSync (schema {version}, "
                                     f"this reads up to {CANDIDATE_SCHEMA_VERSION})")
     stored_id = body.pop("cand_id")
+    body.pop("opp_net", None)                  # the export's, not the candidate's (candidate_opp_net)
     body["inputs"] = tuple(tuple(pair) for pair in body["inputs"])
     body["needs"] = Requirements(**body["needs"])
     body["owned_claims"] = tuple(OwnedClaim(**claim) for claim in body["owned_claims"])
@@ -351,7 +370,7 @@ def input_sources(c: Candidate) -> tuple[tuple[int, int, str], ...]:
 # The scoring, eligibility and allocation settings the addon reads from PortfolioPlan.lua (SPEC §3.6 configVersion).
 CONFIG_VERSION_KEYS = ("risk_tolerance", "premium_base", "premium_per_day", "immediate_hours", "top_buy_windows",
                        "top_sell_windows", "today_limit", "week_limit", "candidate_export", "horizon_days",
-                       "candidate_pool", "swap_candidates")
+                       "candidate_pool", "swap_candidates", "min_profit")
 
 
 def config_version(ps: PortfolioSettings) -> int:

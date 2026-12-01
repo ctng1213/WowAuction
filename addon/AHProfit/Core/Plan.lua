@@ -304,12 +304,13 @@ end
 
 --- Decode one market's portfolio snapshot (SPEC §3.5 `portfolio`, EX18).
 ---@param text string  "snapshotMs;riskTolerance1000;premiumBase1000;premiumPerDay1000;immediateHours;todayLimit;
----                    weekLimit;horizonDays;configVersion;capitalBase;committed;capacity;allocated"
----@return table       Those fields by name, numbers; riskTolerance, premiumBase and premiumPerDay also as fractions
+---                    weekLimit;horizonDays;configVersion;capitalBase;committed;capacity;allocated;minProfit"
+---@return table       Those fields by name, numbers (minProfit nil from an older file); riskTolerance, premiumBase and
+---                    premiumPerDay also as fractions
 function Plan.DecodePortfolio(text)
   local names = { "snapshotMs", "riskTolerance1000", "premiumBase1000", "premiumPerDay1000", "immediateHours",
                   "todayLimit", "weekLimit", "horizonDays", "configVersion", "capitalBase", "committed", "capacity",
-                  "allocated" }
+                  "allocated", "minProfit" }
   local out = {}
   for i, field in ipairs(Fields(text)) do
     if names[i] then out[names[i]] = tonumber(field) end

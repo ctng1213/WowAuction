@@ -35,7 +35,8 @@ from ahsync.engine.plan import (DAY_MS, HOUR_MS, Lot, OptionValue, PlanAction, P
                                 stack_choices, stack_fallback, thin, window_id)
 from ahsync.engine.portfolio import (Candidate, CapacityClaim, OwnedClaim, PortfolioSettings,
                                      candidate_id, route_text, timing_tag)
-from ahsync.engine.selection import STALE_MS, Eligibility, Resource
+from ahsync.engine.eligibility import STALE_MS, Eligibility
+from ahsync.engine.selection import Resource
 from ahsync.engine.timing import adjusted, premium_micro, wait_hundredths
 from ahsync.engine.week import PlanWorld
 

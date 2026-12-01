@@ -172,7 +172,7 @@ def test_EX17_each_input_names_its_source_from_the_route():
 def test_EX18_the_config_version_is_stable_and_changes_with_any_portfolio_setting():
     ps = portfolio.PortfolioSettings()
     assert portfolio.config_version(ps) == portfolio.config_version(portfolio.PortfolioSettings())
-    changed = {portfolio.config_version(replace(ps, **{name: getattr(ps, name) * 2}))
+    changed = {portfolio.config_version(replace(ps, **{name: getattr(ps, name) * 2 or 1}))
                for name in portfolio.CONFIG_VERSION_KEYS}
     assert len(changed) == len(portfolio.CONFIG_VERSION_KEYS) and portfolio.config_version(ps) not in changed
     assert 0 <= portfolio.config_version(ps) < 2 ** 32

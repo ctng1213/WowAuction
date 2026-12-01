@@ -7,7 +7,7 @@ from ahsync.engine import craft, craft_candidates as crafting
 from ahsync.engine.candidates import DeInfo, Opportunity, Universe
 from ahsync.engine.craft_plan import CraftWorld
 from ahsync.engine.plan import Lot
-from ahsync.engine.selection import profession_detail, static_reason
+from ahsync.engine.eligibility import profession_detail, static_reason
 from ahsync.engine.week import WeekInputs, prepare
 from tests.support import plans
 from tests.support.portfolio_worlds import (BAR, DUST, GLOVES, NAMES, NOW, ROD, ROD_RECIPE, RUNED, S,

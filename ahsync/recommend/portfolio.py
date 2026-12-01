@@ -172,8 +172,9 @@ def export_rows(plan: PortfolioPlan | None, limit: int) -> list[tuple[str, str, 
         limit: Config candidate_export.
 
     Returns:
-        (cand_id, status = "" funded or the D.6 status, adjusted profit float copper, candidate JSON): the funded
-        in funding order, then the best alternatives by adjusted profit (portfolio.export_subset), `limit` in all.
+        (cand_id, status = "" funded or the D.6 status, adjusted profit float copper, candidate JSON with its
+        opportunity's net, `opp_net` float copper, PF31): the funded in funding order, then the best alternatives by
+        adjusted profit (portfolio.export_subset), `limit` in all.
     """
     if plan is None:
         return []
@@ -183,8 +184,10 @@ def export_rows(plan: PortfolioPlan | None, limit: int) -> list[tuple[str, str, 
     picked = export_subset([*plan.funded, *(a.candidate for a in plan.alternatives)], plan.selection.funded,
                            adjusted, limit)
     funded_adjusted = dict(plan.funded_adjusted)
+    opp_net = {p.cand_id: p.opp_net for p in plan.picks}
     return [(c.cand_id, "" if c.cand_id in funded else alternatives[c.cand_id].reason,
-             funded_adjusted[c.cand_id] if c.cand_id in funded else adjusted[c.cand_id], candidate_to_json(c))
+             funded_adjusted[c.cand_id] if c.cand_id in funded else adjusted[c.cand_id],
+             candidate_to_json(c, opp_net.get(c.cand_id)))
             for c in picked]
 
 
@@ -212,7 +215,7 @@ def snapshot_data(plan: PortfolioPlan, ps: PortfolioSettings, positions: Sequenc
                      ps.horizon_days],
         "config_version": config_version(ps),
         "capital_base": a.capital_base, "committed": a.committed_capital, "capacity": a.remaining_capacity,
-        "allocated": sel.gold, "reserved": {c: n for c, n in sel.reserved if n},
+        "allocated": sel.gold, "reserved": {c: n for c, n in sel.reserved if n}, "min_profit": ps.min_profit,
         "positions": [position_json(v) for v in positions],
     }
 

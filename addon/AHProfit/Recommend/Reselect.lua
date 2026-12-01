@@ -20,7 +20,8 @@ Reselect.SELL_WINDOW_HOURS = 8         -- config sell_window_hours: a post now c
 -- K's static reason codes and the words the addon shows for them (SPEC §3.4D.6; the detail lines come with M13).
 Reselect.CODE_TEXT = { uncertain = "Forecast too uncertain", stale = "Forecast too stale",
                        volume = "Sales volume unknown", no_listing = "No listing left to price against",
-                       liquidity = "Insufficient liquidity", missing = "Missing materials" }
+                       liquidity = "Insufficient liquidity", missing = "Missing materials",
+                       min_profit = "Under the minimum profit" }
 -- Exclusions a price change can clear (DG5): what selection decides, a stale price and an empty book. A missing
 -- profession, a thin forecast, an unknown sales rate, liquidity and missing mats can't clear by price.
 Reselect.PRICE_CLEARS = { claimed = true, gold_all = true, gold_char = true, limit = true, risk = true,
@@ -148,7 +149,7 @@ end
 --- Why a candidate is ineligible now, re-checked live where live state can change it (SPEC §3.4D.6, PF10, A83).
 ---@param c table       The candidate
 ---@param state table   { skills = profession -> { skill } or nil (no live snapshot: trust the export),
----                     levelsOf, horizonDays }
+---                     levelsOf, horizonDays, minProfit (copper from the portfolio string; nil: trust the export) }
 ---@return string|nil   The status; nil when eligible (selection decides the rest)
 ---@return string|nil   The static reason code behind it
 function Reselect.Status(c, state)
@@ -166,7 +167,14 @@ function Reselect.Status(c, state)
   end
   local levels = state.levelsOf(c.key)
   if (code == "stale" and levels) or (code == "no_listing" and levels and levels[1]) then code = nil end
-  if code and Reselect.CODE_TEXT[code] then return Reselect.CODE_TEXT[code], code end
+  if code and code ~= "min_profit" and Reselect.CODE_TEXT[code] then return Reselect.CODE_TEXT[code], code end
+  -- The minimum profit is decided live from oppNet, so a changed threshold applies before the next full refresh (PF31).
+  if state.minProfit and c.oppNet then
+    local text = Portfolio.MinProfitReason(c.oppNet, state.minProfit, c.strategy == "sell_stock")
+    if text then return text, "min_profit" end
+    return nil, nil
+  end
+  if code == "min_profit" then return Reselect.CODE_TEXT[code], code end
   return nil, nil
 end
 
@@ -238,7 +246,7 @@ function Reselect.Run(rcs, ctx)
   kept = Contiguous(kept)
   local cap, mine = Reselect.Cap(ctx.liveGold, s.capacity, ctx.othersReserved)
   local picks, resources, byId, rids, list = {}, {}, {}, {}, {}
-  local state = { skills = ctx.skills, levelsOf = ctx.levelsOf, horizonDays = s.horizonDays }
+  local state = { skills = ctx.skills, levelsOf = ctx.levelsOf, horizonDays = s.horizonDays, minProfit = s.minProfit }
   for i, rc in ipairs(kept) do
     rc.reason, rc.code = Reselect.Status(rc.c, state)
     picks[i] = PickOf(rc, ctx, resources)

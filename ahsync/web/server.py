@@ -37,7 +37,8 @@ from ahsync.clock import Clock
 from ahsync import version
 from ahsync.app.update_check import ManualCheck, read_state, write_meta
 from ahsync.engine.updates import UpdateState
-from ahsync.config import (CHANNELS, Config, ConfigError, is_cloud_market, market_sources, write_risk_tolerance,
+from ahsync.config import (CHANNELS, Config, ConfigError, is_cloud_market, market_sources, write_min_profit,
+                           write_risk_tolerance,
                            write_setting)
 from ahsync.db.sqlite import Database
 from ahsync.intel.store import IntelCache
@@ -68,10 +69,11 @@ PAGES = ("portfolio", "today", "week", "on_ah", "disenchant", "craft", "flip", "
          "history",
          "rules", "characters", "status")
 GET_PATHS = ("/", "/api/markets", "/api/items", "/api/app")
-POST_PATHS = ("/api/refresh", "/api/skip", "/api/rule", "/api/reserve", "/api/risk_tolerance", "/api/manual_rate",
+POST_PATHS = ("/api/refresh", "/api/skip", "/api/rule", "/api/reserve", "/api/risk_tolerance", "/api/min_profit", "/api/manual_rate",
               "/api/autostart", "/api/update/auto", "/api/update/channel", "/api/update/restart", "/api/mcp")
 MANUAL_RATE_MAX = 10_000                           # SPEC §3.4E.5: a whole number 1-10,000 items per hour
 RISK_CHOICES = (0.1, 0.2, 0.3, 0.4, 0.5)          # SPEC §3.5: the Portfolio page's Risk tolerance dropdown
+MIN_PROFIT_CHOICES = (0, 1000, 5000, 10000, 20000, 50000)   # SPEC §3.5: the Min profit dropdown, copper (SEC23)
 RULES = ("no_buy", "ignore", "keep", "none")       # SPEC §3.4.2: what the dashboard may set
 VIEWS_PREFIX = "/api/views/"
 
@@ -392,6 +394,8 @@ class DashboardApp(SettingsEndpoints):
             return self.reserve(body)
         if path == "/api/risk_tolerance":
             return self.risk_tolerance(body)
+        if path == "/api/min_profit":
+            return self.min_profit(body)
         if path == "/api/manual_rate":
             return self.manual_rate(body)
         if path == "/api/autostart":
@@ -539,11 +543,44 @@ class DashboardApp(SettingsEndpoints):
             with self._lock:                      # one writer of config.toml and its temp file at a time
                 write_risk_tolerance(self.config_path, float(value))
         except (OSError, ConfigError) as error:
-            return self._config_not_written(error)
+            return self._config_not_written(error, "risk_tolerance")
         self.config = replace(self.config, risk_tolerance=float(value))
         self.config_changed(self.config)
         log.info("risk tolerance set to %s from the dashboard", value)
         return self._store_and_replan(lambda _now: self.db.clear_status("risk_tolerance") or True, "the risk tolerance")
+
+    def min_profit(self, body: bytes) -> Response:
+        """Set the minimum profit from the Portfolio page, then re-plan and rewrite the plan file (SPEC §3.5, SEC23).
+
+        Only config.toml's `min_profit` line changes (temp file + rename); the running settings follow, and the
+        allocation re-runs from the published intelligence without reading history (§3.1.1).
+
+        Args:
+            body: JSON {"min_profit": one of 0, 1000, 5000, 10000, 20000, 50000} (copper).
+
+        Returns:
+            200 {"set": true}; 400 with the reason for any other value or a bad body; 500 {"error":
+            "config_not_written"} (and a Status line) when config.toml can't be rewritten, the setting unchanged;
+            503 when the database is busy.
+        """
+        try:
+            value = json.loads(body.decode("utf-8")).get("min_profit")
+        except (ValueError, AttributeError):
+            value = None
+        if isinstance(value, bool) or not isinstance(value, int) or value not in MIN_PROFIT_CHOICES:
+            return json_response(400, {"error": "bad_request",
+                                       "message": "min_profit must be one of 0, 1000, 5000, 10000, 20000 or 50000"})
+        try:
+            if self.config_path is None:
+                raise OSError("this run has no config.toml to write")
+            with self._lock:                      # one writer of config.toml and its temp file at a time
+                write_min_profit(self.config_path, value)
+        except (OSError, ConfigError) as error:
+            return self._config_not_written(error, "min_profit")
+        self.config = replace(self.config, min_profit=value)
+        self.config_changed(self.config)
+        log.info("minimum profit set to %s from the dashboard", value)
+        return self._store_and_replan(lambda _now: self.db.clear_status("min_profit") or True, "the minimum profit")
 
     def tray_facts(self) -> tuple[UpdateState, int | None] | None:
         """The update state and the last sync, without waiting: the tray asks every second and must not stall on a
@@ -563,20 +600,21 @@ class DashboardApp(SettingsEndpoints):
         finally:
             self._lock.release()
 
-    def _config_not_written(self, error: Exception) -> Response:
-        """Report a config.toml that couldn't be rewritten: a log line and a Status line, never its path (SEC11).
+    def _config_not_written(self, error: Exception, setting: str) -> Response:
+        """Report a config.toml that couldn't be rewritten: a log line and a Status line, never its path (SEC11, SEC23).
 
         Args:
             error: What failed.
+            setting: The setting: "risk_tolerance" or "min_profit" (the Status topic; its kind adds "_not_saved").
 
         Returns:
             500 {"error": "config_not_written"}.
         """
-        log.warning("risk tolerance not saved: %s", type(error).__name__)
+        log.warning("%s not saved: %s", setting.replace("_", " "), type(error).__name__)
         try:
             with self._lock:
                 with self.db.transaction():
-                    self.db.set_status("risk_tolerance", "error", "risk_tolerance_not_saved",
+                    self.db.set_status(setting, "error", f"{setting}_not_saved",
                                        {"error": type(error).__name__}, self.clock.now_ms())
         except sqlite3.Error:
             log.warning("could not record the failure on Status")
