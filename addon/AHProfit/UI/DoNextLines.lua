@@ -102,27 +102,9 @@ function DoNextLines.BottomParts(view, ctx)
   return parts
 end
 
---- Details' Positions list: every position with its stage and next action (A108).
----@param view table
----@param ctx table   { lookOf, nowMs, offsetMs }
----@param add function
-local function PositionLines(view, ctx, add)
-  add({ lineKind = "group", label = "Positions", right = "this character · tied up " .. Money(view.tied),
-        height = DoNextLines.ROW_H })
-  for _, p in ipairs(view.positions) do
-    local look = ctx.lookOf(p.key)
-    local left, units = p.unitsLeft or 0, p.units or p.unitsLeft or 0
-    local text = p.state .. " · " .. PortfolioView.NextAction(p, ctx.nowMs, ctx.offsetMs)
-    add({ lineKind = "pos", item = look.name, quality = look.quality, key = p.key,
-          qty = "×" .. left .. (left ~= units and (" of " .. units) or ""), cost = Money(p.costLeft or 0),
-          net = p.netNow and SignedMoney(p.netNow) or "—", netColor = p.netNow and (p.netNow > 0 and "pos" or "neg")
-          or "muted", when = text, reconcile = PortfolioView.PositionKind(p) == "reconcile",
-          height = DoNextLines.Height({ look.name, text }, { ctx.itemWidth, ctx.whenWidth }) })
-  end
-end
-
 --- The Portfolio tab as list lines (SPEC §3.4D.11, §4.3; A107, A108, UI32): Details' capital line, Now and Later (or
---- the empty block after the rows held stock still has), the bottom line, and with Details the positions.
+--- the empty block after the rows held stock still has) and the bottom line. Positions are never listed: the ones with
+--- an action now are rows, the rest are the bottom line's counts (A108, the user 2026-12-01).
 ---@param view table  PortfolioView.Build's
 ---@param opts table  { details, itemWidth, whenWidth, noteWidth (px), lookOf, nowMs, offsetMs }
 ---@return table[]
@@ -141,7 +123,6 @@ function DoNextLines.Lines(view, opts)
   GroupLines("Later", view.list.later, opts, Add)
   local parts = DoNextLines.BottomParts(view, opts)
   if #parts > 0 then Add({ lineKind = "bottom", parts = parts, height = DoNextLines.ROW_H }) end
-  if opts.details and #view.positions > 0 then PositionLines(view, opts, Add) end
   return lines
 end
 

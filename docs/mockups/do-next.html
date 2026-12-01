@@ -146,7 +146,7 @@
 <div id="addon-math" class="note"></div>
 
 <h2>3. Addon: Details on</h2>
-<p class="note">The Details toggle is remembered per account. It brings back today's capital line, the full position list, and one short sub-line per row with the plan note. The adjusted profit that orders the list is never shown; every number on screen is the expected net. It also removes the 8-row cut. No columns are added, because the window is too narrow. Unclipped here; in game it scrolls.</p>
+<p class="note">The Details toggle is remembered per account. It brings back today's capital line and one short sub-line per row with the plan note. The adjusted profit that orders the list is never shown; every number on screen is the expected net. It also removes the 8-row cut. No columns are added, because the window is too narrow. Unclipped here; in game it scrolls.</p>
 <div class="stage"><div class="frame" style="width:640px" id="addon-details"></div></div>
 
 <h2>4. Addon states</h2>
@@ -349,13 +349,7 @@ function addonView(details) {
   const hdr = `<div class="hdr changed"><span><b>free</b> ${money(GOLD.Amaya)}</span>·<span><b>tied up</b> ${money(TIED.Amaya)}</span>·<span><b>this list</b> ${netc(L.total)}</span><span class="grow"></span><span class="muted" title="Cross-character numbers are a cached copy of AHSync's snapshot">snapshot 10:38</span></div>`;
   const capLine = details ? `<div class="line">portfolio ${money(CAPITAL.base)} · ${CAPITAL.riskPct}% risk → limit ${money(CAPITAL.limit)} · capacity ${money(CAPITAL.capacity)} · ${money(CAPITAL.unallocated)} unallocated</div>` : '';
   const tbl = g => `<table>${COLS}${ahead}${g.vis.map(r => arow(r, details)).join('')}</table>`;
-  const posLines = details
-    ? `<div class="grp"><span>Positions</span><span class="muted">this character · tied up ${money(TIED.Amaya)}</span></div>
-       <table>${COLS}<tr><th></th><th>Item</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Net</th><th></th><th>Stage · next</th></tr>
-       <tr class="row"><td></td><td>${item('Mageweave Cloth', 1)}</td><td class="num">25</td><td class="num">${money(30000)}</td><td class="num">${netc(6000)}</td><td></td><td>Partially sold · collect mail</td></tr>
-       <tr class="row"><td></td><td>${item('Wool Cloth', 1)}</td><td class="num">20</td><td class="num">${money(0)}</td><td class="num">${netc(4720)}</td><td></td><td>Holding · post Tue 19:00</td></tr>
-       <tr class="row"><td></td><td>${item('Medium Leather', 1)}</td><td class="num">20</td><td class="num">${money(40000)}</td><td class="num">${money(null)}</td><td></td><td class="amber">Needs reconciliation</td></tr></table>`
-    : '';
+  const posLines = '';                                     // Details lists no positions (2026-12-01)
   return titlebar('Grommash · Horde PvP · plan 14:32') + tabs(details) + `<div class="body">${hdr}${capLine}
     ${grp('Now', L.now)}${tbl(L.now)}${more(L.now)}
     ${grp('Later', L.later)}${tbl(L.later)}${more(L.later)}

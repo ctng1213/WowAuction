@@ -162,16 +162,16 @@ end
 ---@param line table
 ---@param kind string
 local function ShowParts(line, kind)
-  local cells = kind == "row" or kind == "pos" or kind == "colhead"
+  local cells = kind == "row" or kind == "colhead"
   for _, cell in pairs(line.cells) do cell:SetShown(cells) end
   line.badge:SetShown(kind == "row")
   line.badgeText:SetShown(kind == "row")
-  line.itemHit:SetShown(kind == "row" or kind == "pos")
+  line.itemHit:SetShown(kind == "row")
   line.whenHit:SetShown(kind == "row")
   line.body:SetShown(kind == "note" or kind == "more" or kind == "capital" or kind == "empty")
   line.label:SetShown(kind == "group" or kind == "empty")
   line.right:SetShown(kind == "group")
-  line.rule:SetShown(kind == "row" or kind == "pos" or kind == "group")
+  line.rule:SetShown(kind == "row" or kind == "group")
   for _, part in ipairs(line.parts) do part:Hide() end
 end
 
@@ -210,10 +210,6 @@ local function FillCells(line, data, paint)
   paint.tint(line.cells.item, paint.quality[data.quality] or paint.quality[1])
   paint.tint(line.cells.net, paint.colors[data.netColor] or paint.colors.muted)
   if data.dot then line.cells.chance:SetText(data.chance .. paint.dot(data.dot)) end
-  if data.lineKind == "pos" then
-    paint.tint(line.cells.when, data.reconcile and paint.colors.amber or paint.colors.muted)
-    return
-  end
   local badge = paint.badges[data.kind] or paint.colors.muted
   line.badge:SetColorTexture(badge[1], badge[2], badge[3])
   line.badgeText:SetText(data.action)
@@ -260,7 +256,7 @@ local function Fill(line, data, paint)
   local kind = data.lineKind
   ShowParts(line, kind)
   PlaceText(line, kind)
-  if kind == "row" or kind == "pos" then
+  if kind == "row" then
     FillCells(line, data, paint)
   elseif kind == "colhead" then
     FillHeadings(line, paint)

@@ -40,7 +40,7 @@ Frame AHProfitWindow 640,300 640x480
     Frame AHProfitWindowRow11 650,582 606x20 (hidden)
     Frame AHProfitWindowRow12 650,602 606x20 (hidden)
     Texture - 1262,382 8x364
-    Texture - 1263,382 6x281
+    Texture - 1263,382 6x344
     Frame AHProfitDoNextLine1 650,382 606x20
       Button - 697,382 130x20 (hidden)
       Button - 1064,382 190x20 (hidden)

@@ -20,8 +20,6 @@ local function Texts(lines)
   for i, l in ipairs(lines) do
     if l.lineKind == "row" then
       out[i] = table.concat({ "row", l.action, l.item, l.qty, l.cost, l.net, l.chance, l.when }, " ")
-    elseif l.lineKind == "pos" then
-      out[i] = table.concat({ "pos", l.item, l.qty, l.cost, l.net, l.when }, " ")
     elseif l.lineKind == "group" then
       out[i] = "group " .. l.label .. " · " .. l.right
     elseif l.lineKind == "bottom" then
@@ -72,7 +70,7 @@ describe("DoNextLines", function()
     World.Unname(Stubs)
   end)
 
-  it("A108 Details: the capital line, each row's plan note, every row, then the positions", function()
+  it("A108 Details: the capital line, each row's plan note, every row, and no position list", function()
     World.Name(Stubs)
     World.Boot(Stubs, World.DoNext())
     local texts = Texts(Tab(true).lines)
@@ -86,11 +84,8 @@ describe("DoNextLines", function()
       if t:sub(1, 6) == "more +" then cut = true end
     end
     assert_eq({ rows, cut }, { 9, false }, "no cut")
-    assert_eq({ texts[#texts - 3], texts[#texts - 2], texts[#texts - 1], texts[#texts] }, {
-      "group Positions · this character · tied up 70s",
-      "pos Mageweave Cloth ×10 of 25 30s +6s Partially sold · collect mail: 15 sold, 25s 65c waiting",
-      "pos Wool Cloth ×20 0c +4s 72c Holding · hold · found, uses no capital",
-      "pos Medium Leather ×20 40s — Needs reconciliation · —" })
+    assert_eq(texts[#texts]:sub(1, 7), "bottom ", "the bottom line is last: no Positions group")
+    for _, t in ipairs(texts) do assert_eq(t:find("Positions", 1, true), nil, t) end
     World.Unname(Stubs)
   end)
 
