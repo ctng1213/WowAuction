@@ -56,9 +56,13 @@ describe("Reselect", function()
     assert_eq({ VM.Money(rc.gold), VM.SignedMoney(rc.net) }, { "1g 53s", "+62s 80c" })
     assert_eq(PV.BuyTime(rc, 3, 0), "now · cheaper than Tue 20–23 (5s 36c)")
     local result = AHProfit.Adapt.Current()
-    local row = AHProfit.PortfolioView.Build(result, AHProfit.Adapt.Snapshot(), {}, { nowMs = World.MON + 11 * World.HOUR,
-      offsetMs = 0, nameOf = AHProfit.Adapt.NameOf, windowHoursOf = function() return 3 end }).week.rows[1]
-    assert_eq({ row.id, row.note, row.buyTime }, { rc.c.id, "buy now · sell Thu 19:00", "now · cheaper than Tue 20–23 (5s 36c)" })
+    local view = AHProfit.PortfolioView.Build(result, AHProfit.Adapt.Snapshot(), {}, { nowMs = World.MON + 11 * World.HOUR,
+      offsetMs = 0, lookOf = AHProfit.WindowLines.LookOf, itemOf = AHProfit.Market.Item, levelsOf = function() return nil end,
+      liveGold = 210000, charId = World.AMAYA, details = true })
+    local p = nil
+    for _, x in ipairs(view.list.now.rows) do if x.row.rowId == rc.c.id then p = x end end
+    assert_eq({ p.now, p.cost, AHProfit.PortfolioView.PlanNote(p) }, { true, 15300, "buy now · sell Thu 19:00" },
+              "the Do next list shows it in Now at the live price")
   end)
 
   it("A76 a live price above the window's expected price keeps the buy in its window", function()

@@ -25,11 +25,12 @@ end
 
 --- One K string (SPEC §3.5).
 ---@param c table  { id, strategy, char, key, qty, inputs (string), gold, net, chance1000 (default 900), sale, windowEnd,
----                needs, status }
+---                needs, status, oppNet, costNow (EX26) }
 ---@return string
 function World.K(c)
   return table.concat({ c.id, c.strategy, c.char, c.key, c.qty or 1, c.inputs or "", c.gold, c.cashBasis or 0, c.net,
-                        c.chance1000 or 900, c.sale, c.windowEnd or "", 80, c.needs or "", c.status or "" }, ";")
+                        c.chance1000 or 900, c.sale, c.windowEnd or "", 80, c.needs or "", c.status or "",
+                        c.oppNet or "", c.costNow or "" }, ";")
 end
 
 --- The candidates, Amaya's first (PF15's rows), then two of Brugan's.
@@ -70,14 +71,14 @@ end
 ---@param cur number|nil  Its current price, copper
 ---@param extra table|nil { postPrice, sellValue, chance1000, supply, refStack, closes30, level, low, high (the price
 ---                       level and its bounds, EX25), sold10 (units sold in 10 days, default 10), sell (its sell
----                       windows, "start:hours:best:how1000:weeks/...") }
+---                       windows, "start:hours:best:how1000:weeks/..."), buy (its buy windows), med30, dataWeeks (EX26) }
 ---@return string
 function World.Item(cur, extra)
   local e = extra or {}
-  local fields = { cur or "", 100, 60, "", "", "", "", 0, e.sold10 or 10, 10, e.supply or "", 80, "",
+  local fields = { cur or "", 100, 60, "", e.med30 or "", "", "", 0, e.sold10 or 10, 10, e.supply or "", 80, "",
                    e.postPrice or "", e.refStack or 1, e.sellValue or "", 0, e.chance1000 or "", "", 0, e.closes30 or 100,
-                   "", "", "", "", "", "", "", "", "", "", e.level or "", e.low or "", e.high or "" }
-  return table.concat(fields, ",") .. ";" .. (e.sell or "") .. ";"
+                   "", "", "", "", "", "", "", "", "", "", e.level or "", e.low or "", e.high or "", e.dataWeeks or "" }
+  return table.concat(fields, ",") .. ";" .. (e.sell or "") .. ";" .. (e.buy or "")
 end
 
 -- The mockup's item names (docs/mockups/addon.html), set by World.Name and cleared by World.Unname.
@@ -112,6 +113,30 @@ function World.Mockup()
            positions = { "pos:" .. A .. ":4338;4338;Partially sold;25;10;3000;600;;post",
                          "stock:" .. A .. ":2592;2592;Holding;20;20;0;472;;hold",
                          "pos:" .. A .. ":2319;2319;Needs reconciliation;20;20;4000;;;" } }
+end
+
+--- The Do next world (A107-A110, UI32): the mockup's tab with Thick Leather's buy timed for Tue 20:00 (30 cost 1g 71s
+--- now, 10s 20c more than planned), Silk Cloth's for Wed 18:00 with no units on the book, Amaya's Copper Bar mail
+--- for Brugan's Copper Rod (+24s tonight), and the positions' kinds (Mageweave to collect, Wool waiting, Medium
+--- Leather to reconcile).
+---@return table  World.Install's options
+function World.DoNext()
+  local o = World.Mockup()
+  local A, B, H = World.AMAYA, World.BRUGAN, World.HOUR
+  local c = o.candidates
+  c[6].id = "buy_later:4304:" .. A .. ":-/h" .. World.At(1, 20) / H .. "/h" .. World.At(3, 19) / H .. ":1"
+  c[6].costNow = 17100
+  c[8].id = "buy_later:4306:" .. A .. ":-/h" .. World.At(2, 18) / H .. "/h" .. World.At(5, 19) / H .. ":1"
+  o.items[World.SILK] = World.Item(140, { sell = "137:5:139:1120:4:840" })
+  o.items[World.THICK] = World.Item(536, { med30 = 6950, dataWeeks = 6,
+    sell = "89:5:91:1090:5:840/161:4:162:1070:4:800/137:4:139:1050:4:780", buy = "42:4:44:940:5/51:4:53:960:4/2:4:4:970:3" })
+  o.positions = { "pos:" .. A .. ":4338;4338;Partially sold;25;10;3000;600;;collect mail: 15 sold, 25s 65c waiting;now",
+                  "stock:" .. A .. ":2592;2592;Holding;20;20;0;472;;hold;waiting",
+                  "pos:" .. A .. ":2319;2319;Needs reconciliation;20;20;4000;;;;reconcile" }
+  o.actions = { "r:1;mail;2840;2;;" .. World.NOW .. ";0;;;pending;;;;;" .. B .. ";" }
+  o.brugan = { "r:2;craft;6217;1;;" .. (World.NOW + 2 * H) .. ";0;r:1;;pending;;;;;;",
+               "r:3;post;6217;1;1200;" .. World.TONIGHT .. ";2400;r:1;;pending;900;;;;;" }
+  return o
 end
 
 --- The graph: the copper chain (a rod is two bars) and Bolt of Silk Cloth, in the exported format.
@@ -156,7 +181,7 @@ end
 --- Install both addon files as globals.
 ---@param opts table|nil  { candidates (World.Candidates() changed), items = key -> I string, G, snapshot (string),
 ---                       positions (Amaya's position strings), reserved = charId -> copper, actions (Amaya's action
----                       strings) }
+---                       strings), brugan (Brugan's action strings) }
 function World.Install(opts)
   local o = opts or {}
   local K = {}
@@ -168,7 +193,7 @@ function World.Install(opts)
                         charMarkets = { [World.AMAYA] = World.M, [World.BRUGAN] = World.M }, markets = markets,
                         checksum = MarketChecksum(markets) }
   local plan = { schemaVersion = 1, exportVersion = 11, generatedAt = World.NOW, basedOnUntil = World.NOW,
-                 ingestedUntil = { [World.AMAYA] = World.NOW }, actions = { [World.AMAYA] = o.actions }, rules = {},
+                 ingestedUntil = { [World.AMAYA] = World.NOW }, actions = { [World.AMAYA] = o.actions, [World.BRUGAN] = o.brugan }, rules = {},
                  portfolio = { [World.M] = o.snapshot or (World.NOW .. ";300;150;50;8;20;20;7;1;355800;41800;64940;62500") },
                  gold = { [World.AMAYA] = "210000," .. World.NOW, [World.BRUGAN] = "104000," .. World.NOW },
                  reserved = o.reserved or { [World.AMAYA] = 25200, [World.BRUGAN] = 37300 },

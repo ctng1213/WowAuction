@@ -16,6 +16,7 @@ Frame AHProfitWindow 680,360 560x360
   Button AHProfitWindowTabReservations 1017,396 76x22 "Reservations"
   Texture - 682,418 556x1
   Button AHProfitWindowMinChance 1100,396 130x20 "Min chance: 50%   "
+  Button AHProfitWindowDetails 1040,396 56x20 "Details" (hidden)
   Frame AHProfitWindowHeadertoday 690,420 526x20
     FontString - 694,420 52x20
     Button - 694,420 52x20
@@ -283,9 +284,6 @@ Frame AHProfitWindow 680,360 560x360
       Button - 1024,658 56x28 (hidden)
       Button - 1083,658 66x28 (hidden)
       Button - 1152,658 60x28 (hidden)
-    Frame AHProfitWindowHeaderpfPositions 690,442 526x20 (hidden)
-    Frame AHProfitWindowHeaderpfToday 690,442 526x20 (hidden)
-    Frame AHProfitWindowHeaderpfWeek 690,442 526x20 (hidden)
   Button AHProfitWindowCdChar1 690,422 84x20 (hidden)
   Button AHProfitWindowCdChar2 776,422 84x20 (hidden)
   Button AHProfitWindowCdChar3 862,422 84x20 (hidden)

@@ -1,0 +1,266 @@
+Frame AHProfitWindow 640,300 640x480
+  Texture - 642,302 636x28
+  Texture - 642,330 636x1
+  FontString - 652,310 53x12 "AHProfit"
+  FontString - 715,311 339x10 "Grommash · Horde"
+  Button AHProfitWindowClose 1252,304 24x24
+  Frame AHProfitWindowAge 1150,307 96x18
+    FontString - 1165,311 66x10 "data 1 h old"
+  Button AHProfitWindowRefresh 1060,306 84x20 "Refresh Plan"
+  Button AHProfitWindowTabPortfolio 650,336 60x22 "Portfolio"
+  Button AHProfitWindowTabDisenchant 712,336 65x22 "Disenchant"
+  Button AHProfitWindowTabCraft 779,336 38x22 "Craft"
+  Button AHProfitWindowTabCooldowns 819,336 60x22 "Cooldowns"
+  Button AHProfitWindowTabFlip 881,336 32x22 "Flip"
+  Button AHProfitWindowTabInventory 915,336 60x22 "Inventory"
+  Button AHProfitWindowTabReservations 977,336 76x22 "Reservations"
+  Texture - 642,358 636x1
+  Button AHProfitWindowMinChance 1140,336 130x20 "Min chance: 50%   "
+  Button AHProfitWindowDetails 1080,336 56x20 "Details"
+  Frame AHProfitWindowHeadertoday 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeaderdisenchant 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeadercraft 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeaderflip 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeaderinventory 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeaderreservations 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeadercooldowns 650,360 606x20 (hidden)
+  Button AHProfitWindowTop 650,360 606x20
+    FontString - 654,365 352x10 "free 21   · tied up 70   · this list +88   42   · snapshot 10:38"
+  Frame AHProfitWindowList 650,382 620x364
+    Frame AHProfitWindowRow1 650,382 606x20 (hidden)
+    Frame AHProfitWindowRow2 650,402 606x20 (hidden)
+    Frame AHProfitWindowRow3 650,422 606x20 (hidden)
+    Frame AHProfitWindowRow4 650,442 606x20 (hidden)
+    Frame AHProfitWindowRow5 650,462 606x20 (hidden)
+    Frame AHProfitWindowRow6 650,482 606x20 (hidden)
+    Frame AHProfitWindowRow7 650,502 606x20 (hidden)
+    Frame AHProfitWindowRow8 650,522 606x20 (hidden)
+    Frame AHProfitWindowRow9 650,542 606x20 (hidden)
+    Frame AHProfitWindowRow10 650,562 606x20 (hidden)
+    Frame AHProfitWindowRow11 650,582 606x20 (hidden)
+    Frame AHProfitWindowRow12 650,602 606x20 (hidden)
+    Frame AHProfitDoNextLine1 650,382 606x20
+      Texture - 650,401 606x1
+      Button - 697,382 130x20 (hidden)
+      Button - 1064,382 190x20 (hidden)
+      FontString - 654,385 20x12 "Now"
+      FontString - 1131,386 121x10 "8 actions · +81   12  "
+      Button - 654,382 0x20 (hidden)
+      Button - 654,382 0x20 (hidden)
+      Button - 654,382 0x20 (hidden)
+    Frame AHProfitDoNextLine2 650,402 606x18
+      FontString - 1064,406 190x10 "When / why"
+      FontString - 1011,406 50x10 "Chance"
+      FontString - 944,406 64x10 "Net"
+      FontString - 865,406 76x10 "Cost"
+      FontString - 830,406 32x10 "Qty"
+      FontString - 697,406 130x10 "Item"
+      Button - 697,402 130x18 (hidden)
+      Button - 1064,402 190x18 (hidden)
+      Button - 654,401 0x20 (hidden)
+      Button - 654,401 0x20 (hidden)
+      Button - 654,401 0x20 (hidden)
+    Frame AHProfitDoNextLine3 650,420 606x20
+      Texture - 650,439 606x1
+      Texture - 652,423 42x14
+      FontString - 652,423 42x14 "BUY"
+      FontString - 1064,424 190x10 "sell Thu 19:00"
+      FontString - 1011,424 50x10 "90%   "
+      FontString - 944,424 64x10 "+44   80  "
+      FontString - 865,424 76x10 "1   71  "
+      FontString - 830,424 32x10 "×30"
+      FontString - 697,424 130x10 "Thick Leather"
+      Button - 697,420 130x20
+      Button - 1064,420 190x20
+      Button - 654,420 0x20 (hidden)
+      Button - 654,420 0x20 (hidden)
+      Button - 654,420 0x20 (hidden)
+    Frame AHProfitDoNextLine4 650,440 606x20
+      Button - 697,440 130x20 (hidden)
+      Button - 1064,440 190x20 (hidden)
+      FontString - 697,442 555x18 "or buy Tue 20:00, when cheaper, for +10   20   extra profit"
+      Button - 654,440 0x20 (hidden)
+      Button - 654,440 0x20 (hidden)
+      Button - 654,440 0x20 (hidden)
+    Frame AHProfitDoNextLine5 650,460 606x20
+      Texture - 650,479 606x1
+      Texture - 652,463 42x14
+      FontString - 652,463 42x14 "MAIL"
+      FontString - 1064,464 190x10 "to Brugan"
+      FontString - 1011,464 50x10 "—"
+      FontString - 944,464 64x10 "—"
+      FontString - 865,464 76x10 "—"
+      FontString - 830,464 32x10 "×2"
+      FontString - 697,464 130x10 "Copper Bar"
+      Button - 697,460 130x20
+      Button - 1064,460 190x20
+      Button - 654,460 0x20 (hidden)
+      Button - 654,460 0x20 (hidden)
+      Button - 654,460 0x20 (hidden)
+    Frame AHProfitDoNextLine6 650,480 606x20
+      Button - 697,480 130x20 (hidden)
+      Button - 1064,480 190x20 (hidden)
+      FontString - 697,482 555x18 "for Copper Rod +24   today 18:00"
+      Button - 654,480 0x20 (hidden)
+      Button - 654,480 0x20 (hidden)
+      Button - 654,480 0x20 (hidden)
+    Frame AHProfitDoNextLine7 650,500 606x20
+      Texture - 650,519 606x1
+      Texture - 652,503 42x14
+      FontString - 652,503 42x14 "CRAFT"
+      FontString - 1064,504 190x10 "sell Sun 18:00"
+      FontString - 1011,504 50x10 "90%   "
+      FontString - 944,504 64x10 "+16   30  "
+      FontString - 865,504 76x10 "37  "
+      FontString - 830,504 32x10 "×1"
+      FontString - 697,504 130x10 "Runed Copper Rod"
+      Button - 697,500 130x20
+      Button - 1064,500 190x20
+      Button - 654,500 0x20 (hidden)
+      Button - 654,500 0x20 (hidden)
+      Button - 654,500 0x20 (hidden)
+    Frame AHProfitDoNextLine8 650,520 606x32
+      Texture - 650,551 606x1
+      Texture - 652,523 42x14
+      FontString - 652,523 42x14 "DE"
+      FontString - 1064,524 190x10 "sell today 18:00"
+      FontString - 1011,524 50x10 "90%   "
+      FontString - 944,524 64x10 "+6   25  "
+      FontString - 865,524 76x10 "8  "
+      FontString - 830,524 32x10 "×1"
+      FontString - 697,524 130x10 "Scouting Gloves of the Monkey"
+      Button - 697,520 130x32
+      Button - 1064,520 190x32
+      Button - 654,526 0x20 (hidden)
+      Button - 654,526 0x20 (hidden)
+      Button - 654,526 0x20 (hidden)
+    Frame AHProfitDoNextLine9 650,552 606x32
+      Texture - 650,583 606x1
+      Texture - 652,555 42x14
+      FontString - 652,555 42x14 "MAIL"
+      FontString - 1064,556 190x10 "collect mail: 15 sold, 25   65   waiting"
+      FontString - 1011,556 50x10 "—"
+      FontString - 944,556 64x10 "+6  "
+      FontString - 865,556 76x10 "—"
+      FontString - 830,556 32x10 "×10"
+      FontString - 697,556 130x10 "Mageweave Cloth"
+      Button - 697,552 130x32
+      Button - 1064,552 190x32
+      Button - 654,558 0x20 (hidden)
+      Button - 654,558 0x20 (hidden)
+      Button - 654,558 0x20 (hidden)
+    Frame AHProfitDoNextLine10 650,584 606x20
+      Texture - 650,603 606x1
+      Texture - 652,587 42x14
+      FontString - 652,587 42x14 "DE"
+      FontString - 1064,588 190x10 "sell today 18:00"
+      FontString - 1011,588 50x10 "90%   "
+      FontString - 944,588 64x10 "+3   80  "
+      FontString - 865,588 76x10 "5  "
+      FontString - 830,588 32x10 "×1"
+      FontString - 697,588 130x10 "Embossed Leather Gloves"
+      Button - 697,584 130x20
+      Button - 1064,584 190x20
+      Button - 654,584 0x20 (hidden)
+      Button - 654,584 0x20 (hidden)
+      Button - 654,584 0x20 (hidden)
+    Frame AHProfitDoNextLine11 650,604 606x20
+      Texture - 650,623 606x1
+      Texture - 652,607 42x14
+      FontString - 652,607 42x14 "BUY"
+      FontString - 1064,608 190x10 "sell today 18:00"
+      FontString - 1011,608 50x10 "90%   "
+      FontString - 944,608 64x10 "+2   3  "
+      FontString - 865,608 76x10 "7   60  "
+      FontString - 830,608 32x10 "×20"
+      FontString - 697,608 130x10 "Linen Cloth"
+      Button - 697,604 130x20
+      Button - 1064,604 190x20
+      Button - 654,604 0x20 (hidden)
+      Button - 654,604 0x20 (hidden)
+      Button - 654,604 0x20 (hidden)
+    Frame AHProfitDoNextLine12 650,624 606x20
+      Button - 697,624 130x20 (hidden)
+      Button - 1064,624 190x20 (hidden)
+      FontString - 697,630 555x14 "+ 1 more · +1   94  "
+      Button - 654,624 0x20 (hidden)
+      Button - 654,624 0x20 (hidden)
+      Button - 654,624 0x20 (hidden)
+    Frame AHProfitDoNextLine13 650,644 606x20
+      Texture - 650,663 606x1
+      Button - 697,644 130x20 (hidden)
+      Button - 1064,644 190x20 (hidden)
+      FontString - 654,647 33x12 "Later"
+      FontString - 1142,648 110x10 "1 action · +7   30  "
+      Button - 654,644 0x20 (hidden)
+      Button - 654,644 0x20 (hidden)
+      Button - 654,644 0x20 (hidden)
+    Frame AHProfitDoNextLine14 650,664 606x18
+      FontString - 1064,668 190x10 "When / why"
+      FontString - 1011,668 50x10 "Chance"
+      FontString - 944,668 64x10 "Net"
+      FontString - 865,668 76x10 "Cost"
+      FontString - 830,668 32x10 "Qty"
+      FontString - 697,668 130x10 "Item"
+      Button - 697,664 130x18 (hidden)
+      Button - 1064,664 190x18 (hidden)
+      Button - 654,663 0x20 (hidden)
+      Button - 654,663 0x20 (hidden)
+      Button - 654,663 0x20 (hidden)
+    Frame AHProfitDoNextLine15 650,682 606x20
+      Texture - 650,701 606x1
+      Texture - 652,685 42x14
+      FontString - 652,685 42x14 "BUY"
+      FontString - 1064,686 190x10 "buy Wed 18:00"
+      FontString - 1011,686 50x10 "90%   "
+      FontString - 944,686 64x10 "+7   30  "
+      FontString - 865,686 76x10 "28  "
+      FontString - 830,686 32x10 "×20"
+      FontString - 697,686 130x10 "Silk Cloth"
+      Button - 697,682 130x20
+      Button - 1064,682 190x20
+      Button - 654,682 0x20 (hidden)
+      Button - 654,682 0x20 (hidden)
+      Button - 654,682 0x20 (hidden)
+    Frame AHProfitDoNextLine16 650,702 606x20
+      Button - 697,702 130x20 (hidden)
+      Button - 1064,702 190x20 (hidden)
+      FontString - 697,704 555x18 "buy Wed 18:00 → post Sat 11:00 → sells best Sat 19:00 (+12% over its average price)"
+      Button - 654,702 0x20 (hidden)
+      Button - 654,702 0x20 (hidden)
+      Button - 654,702 0x20 (hidden)
+    Frame AHProfitDoNextLine17 650,722 606x20
+      Button - 697,722 130x20 (hidden)
+      Button - 1064,722 190x20 (hidden)
+      Button - 654,722 72x20
+        FontString - 654,727 66x10 "1 waiting · "
+      Button - 726,722 83x20
+        FontString - 726,727 77x10 "1 to decide · "
+      Button - 809,722 386x20
+        FontString - 809,727 380x10 "3 not funded · best: Grunt's Bracers of Defense, needs Enchanting 150"
+    Frame AHProfitDoNextLine18 650,742 606x20 (hidden)
+    Frame AHProfitDoNextLine19 650,742 606x20 (hidden)
+    Frame AHProfitDoNextLine20 650,742 606x20 (hidden)
+    Frame AHProfitDoNextLine21 650,742 606x20 (hidden)
+    Frame AHProfitDoNextLine22 650,742 606x20 (hidden)
+    Frame AHProfitDoNextLine23 650,742 606x20 (hidden)
+    Frame AHProfitDoNextLine24 650,742 606x20 (hidden)
+    Frame AHProfitDoNextLine25 650,742 606x20 (hidden)
+    Frame AHProfitDoNextLine26 650,742 606x20 (hidden)
+    Frame AHProfitDoNextLine27 650,742 606x20 (hidden)
+    Frame AHProfitDoNextLine28 650,742 606x20 (hidden)
+  Button AHProfitWindowCdChar1 650,362 84x20 (hidden)
+  Button AHProfitWindowCdChar2 736,362 84x20 (hidden)
+  Button AHProfitWindowCdChar3 822,362 84x20 (hidden)
+  Button AHProfitWindowCdChar4 908,362 84x20 (hidden)
+  Button AHProfitWindowCdChar5 994,362 84x20 (hidden)
+  Button AHProfitWindowCdChar6 1080,362 84x20 (hidden)
+  Button AHProfitWindowCdChar7 650,384 84x20 (hidden)
+  Button AHProfitWindowCdChar8 736,384 84x20 (hidden)
+  Button AHProfitWindowCdChar9 822,384 84x20 (hidden)
+  Button AHProfitWindowCdChar10 908,384 84x20 (hidden)
+  Button AHProfitWindowCdChar11 994,384 84x20 (hidden)
+  Button AHProfitWindowCdChar12 1080,384 84x20 (hidden)
+  Texture - 642,751 636x1
+  FontString - 652,760 489x10 "0 hidden by Min chance 50%"
+  FontString - 1153,760 116x10 "Today = the Now group"

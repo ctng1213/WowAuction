@@ -1,8 +1,9 @@
--- Layout snapshots of the /ahp window (SPEC §8.4 layer 2, UI1-UI4, UI6, UI9-UI16, UI19). Each scenario draws the
+-- Layout snapshots of the /ahp window (SPEC §8.4 layer 2, UI1-UI4, UI6, UI9-UI16, UI19, UI32). Each scenario draws the
 -- window with the stub frames, runs the automatic layout checks and compares the frame tree with
 -- tests/visual/golden/<scenario>.txt. `python tools/visual.py --update` accepts a change, and
 -- `--html` draws it for comparison with docs/mockups/addon.html. UI1-UI4, UI6, UI9, UI10 and UI15 draw the Portfolio
--- tab without a portfolio snapshot (the plan's actions due now, as the old Today tab); UI16 and UI19 draw it with one.
+-- tab without a portfolio snapshot (the plan's actions due now, as the old Today tab); UI16, UI19 and UI32 draw it
+-- with one: the Do next list (SPEC §3.4D.11).
 
 local Stubs = require("wow_stubs")
 local Layout = require("layout")
@@ -214,67 +215,72 @@ describe("MainWindow layout", function()
     Stubs.ITEM_NAMES[3371], Stubs.ITEM_NAMES[6303], Stubs.ITEM_NAMES[6370] = nil, nil, nil
   end)
 
-  it("UI16 the Portfolio tab (A79) in the 640 x 440 window: three sections scroll, Status wraps within 150 px", function()
+  it("UI16 the Portfolio tab (A79) with Details on: the tabs fit beside Details and Min chance; the list scrolls", function()
     World.Name(Stubs)
     World.Boot(Stubs, World.Mockup())
+    AHProfitDB.doNextDetails = true
+    AHProfit.MainWindow.Reset()
     Stubs.Slash("/ahp")
     local ui = AHProfit.MainWindow.Frames()
     Layout.Golden("UI16_portfolio", ui.frame)
     local rects = Layout.Resolve(UIParent)
-    local last, chance = rects[ui.tabs.reservations], rects[ui.chance]
-    assert_eq({ last.x + last.w <= chance.x, ui.thumb:IsShown(), ui.top:IsShown() }, { true, true, true },
-              "the seven tabs fit beside Min chance; the sections scroll; the top line shows")
-    local VM, checked = AHProfit.ViewModel, 0
-    for _, step in ipairs({ 0, 6, 100 }) do
-      AHProfit.MainWindow.Scroll(step)
-      rects = Layout.Resolve(UIParent)
-      for _, row in ipairs(ui.rows) do
-        local status = row.cells.pfToday.status:IsShown() and row.cells.pfToday.status or
-                       (row.cells.pfWeek.status:IsShown() and row.cells.pfWeek.status or nil)
-        if row:IsShown() and status then
-          local lines = VM.WrapCount(status:GetText(), 150, 10)
-          assert_eq({ rects[status].w, lines <= 2, rects[status].h >= 10 * lines }, { 150, true, true }, status:GetText())
-          checked = checked + 1
-        end
-        if row:IsShown() and row.cells.pfWeek.adjusted:IsShown() then
-          assert_eq({ VM.TextWidth(row.cells.pfWeek.adjusted:GetText(), 10) <= 84, VM.TextWidth(row.sub:GetText(), 10) <= 84,
-                      rects[row.sub].y + rects[row.sub].h <= rects[row].y + rects[row].h }, { true, true, true },
-                    row.sub:GetText())
-        end
-      end
-    end
-    assert_eq(checked > 0, true)
+    local last, details, chance = rects[ui.tabs.reservations], rects[ui.details], rects[ui.chance]
+    assert_eq({ last.x + last.w <= details.x, details.x + details.w <= chance.x, ui.thumb:IsShown(), ui.top:IsShown() },
+              { true, true, true, true }, "the seven tabs, Details and Min chance fit; the list scrolls; the header shows")
+    AHProfit.MainWindow.Scroll(100)
     Layout.Golden("UI16_portfolio_end", ui.frame)
     World.Unname(Stubs)
   end)
 
-  it("UI19 nothing funded (PF14): the empty block with positions; on Brugan the excluded rows' tooltip fits 320 px", function()
+  it("UI19 nothing funded (PF14): the empty block between the header and the counts; the not-funded hover fits", function()
     World.Name(Stubs)
     local opts = World.Mockup()
     opts.snapshot, opts.money = World.NOW .. ";300;150;50;8;20;20;7;1;355800;108800;0;0", 143000
     World.Boot(Stubs, opts)
+    AHProfit.MainWindow.Reset()
     Stubs.Slash("/ahp")
     local ui = AHProfit.MainWindow.Frames()
     Layout.Golden("UI19_empty", ui.frame)
-    assert_eq({ ui.footer:GetText(), ui.budget:GetText() }, { AHProfit.ViewModel.WithCoins("funded profit 0c"), "3 positions" })
-    local c = World.Candidates()
-    c[#c + 1] = { id = "craft:3385:" .. World.BRUGAN .. ":-/-/now:1", strategy = "craft", char = World.BRUGAN, key = 3385,
-                  qty = 10, gold = 4500, net = 80, sale = World.TONIGHT }
-    World.Boot(Stubs, { player = "Brugan", candidates = c, money = 104000, bags = { { World.ROD, 5 } },
-                        reserved = { [World.AMAYA] = 32400, [World.BRUGAN] = 37300 } })
-    Stubs.Slash("/ahp")
-    ui = AHProfit.MainWindow.Frames()
-    local potion = nil
-    for _, row in ipairs(ui.rows) do if row:IsShown() and row.menuTip then potion = row end end
-    potion:GetScript("OnMouseUp")(potion, "RightButton")
-    assert_eq({ Stubs.tooltip.shown, Stubs.tooltip.lines[1], Stubs.tooltip.lines[2] },
-              { true, "Not funded today (Brugan)", "Lesser Mana Potion · CRAFT ×10" })
+    local lines = {}
+    for _, line in ipairs(ui.doNext.lines) do if line:IsShown() then lines[#lines + 1] = line end end
+    assert_eq({ lines[1].label:GetText(), ui.footer:GetText(), ui.budget:GetText() },
+              { "Nothing funded: risk budget exhausted", "0 hidden by Min chance 50%", "Today = the Now group" })
+    local bottom = lines[#lines].parts[3]
+    bottom:GetScript("OnEnter")(bottom)
     local VM = AHProfit.ViewModel
-    for _, line in ipairs(potion.menuTip.lines) do
+    for _, line in ipairs(bottom.data.tip.lines) do
       local width = line.text and (line.wrap and 0 or VM.TextWidth(line.text, 10))
                     or (VM.TextWidth(line.left, 10) + 16 + VM.TextWidth(VM.WithCoins(line.right), 10))
-      assert_eq(width <= 320, true, (line.text or line.left) .. " is " .. width .. " px wide")
+      assert_eq(width <= 330, true, (line.text or line.left) .. " is " .. width .. " px wide")
     end
+    World.Unname(Stubs)
+  end)
+
+  it("UI32 the Do next world in the 640 x 480 window: 8 rows, both groups, the notes and the counts fit unscrolled", function()
+    World.Name(Stubs)
+    World.Boot(Stubs, World.DoNext())
+    AHProfit.MainWindow.Reset()
+    Stubs.Slash("/ahp")
+    local ui = AHProfit.MainWindow.Frames()
+    Layout.Golden("UI32_do_next", ui.frame)
+    local rects = Layout.Resolve(UIParent)
+    local VM, rows, last = AHProfit.ViewModel, 0, nil
+    for _, line in ipairs(ui.doNext.lines) do
+      if line:IsShown() then
+        last = line
+        if line.data.lineKind == "row" then
+          rows = rows + 1
+          for _, cell in ipairs({ line.cells.item, line.cells.when }) do
+            local n = VM.WrapCount(VM.Visible(cell:GetText()), rects[cell].w, 10)
+            assert_eq(rects[line].h >= 20 + (n - 1) * 12, true, cell:GetText() .. ": " .. n .. " lines in "
+                      .. rects[line].h .. " px")
+          end
+        end
+      end
+    end
+    assert_eq({ rows, ui.thumb:IsShown(), last.data.lineKind,
+                rects[last].y + rects[last].h <= rects[ui.list].y + rects[ui.list].h },
+              { 8, false, "bottom", true }, "every row, the Later path and the bottom line inside the list, no scroll")
     World.Unname(Stubs)
   end)
 

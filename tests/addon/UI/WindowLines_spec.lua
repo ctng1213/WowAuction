@@ -1,5 +1,6 @@
 -- Specs for addon/AHProfit/UI/WindowLines.lua: what each tab of the window gathers (SPEC §4.3). The Portfolio tab's
--- numbers are PortfolioView's (A79, A84) and the plan's Today rows PlanView's; these check which one a tab gets.
+-- numbers are PortfolioView's and DoNextLines' (A79, A107) and the plan's Today rows PlanView's; these check which one
+-- a tab gets.
 
 local Stubs = require("wow_stubs")
 local UIWorld = require("ui_world")
@@ -8,13 +9,12 @@ local World = require("portfolio_world")
 local NOW = 1760000000000
 
 describe("WindowLines", function()
-  it("the Portfolio tab shows the live reselection when the plan has a snapshot, its top line and capacity", function()
+  it("the Portfolio tab shows the Do next list when the plan has a snapshot, its header and its footer", function()
     World.Name(Stubs)
     World.Boot(Stubs, World.Mockup())
     local out = AHProfit.WindowLines.Lines("portfolio", World.NOW, 314000, 50)
-    assert_eq({ out.own, out.top.text:sub(1, 17), out.right, out.lines[1].label, out.footer },
-              { nil, "portfolio 35g 58s", "24s 40c unallocated", "Positions",
-                "funded profit +92s 62c · cost 2g 52s · 37% on cash" })
+    assert_eq({ out.own, out.doNext, out.top.text:sub(1, 8), out.right, out.lines[1].label, out.footer },
+              { nil, true, "free 21g", "Today = the Now group", "Now", "0 hidden by Min chance 50%" })
     World.Unname(Stubs)
   end)
 

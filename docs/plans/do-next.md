@@ -105,6 +105,21 @@ From the wow-adapter consult before M4 (2026-11-30), to apply in M4–M5:
 - **Combat**: the window's event-driven refresh is not gated on combat today; route it through `Events.RunWhenSafe("window.refresh", …)`. Keep the engine call inside `Compute`'s pcall; scrolling only re-pages.
 - **M4's in-game check** is the 640 × 480 window (not 440): two-line rows not cut off at the real font, `/ahp perf` during a full scan, and whether the size comes back after /reload.
 
+Decided in M4 (2026-11-30):
+
+- **The tab's tests use the addon's own test world**, not the mockup's numbers: A107–A110 and UI32 run on `portfolio_world.DoNext()` (A79's world with a buy timed for Tue 20:00 offered now, a Later Silk buy, a Copper Bar mail chain and the positions' kinds), and their SCENARIOS rows were rewritten with its hand-checked numbers. The mockup world would have needed a second Lua world built through the live reselection for the same behaviour.
+- **A row is an opportunity**: the funded batches of one opportunity (`Reselect.Parse`) are summed (qty, cost, net, `costNow`), with the first batch's sale, chance and buy hour, as the dashboard's `OppRow` does.
+- **Today's price for a timed buy** is the live book's cost for the opportunity's units when a scan has them (`BookCost`, a unit at a time as `Reselect` reprices buys), else the export's `costNow`. A buy the live repricing already moved to now (`rc.buyNow`, A76) is a plain Now row.
+- **The path's post time** is 8 h before the sale, config `post_lead_hours`' default: the addon files don't carry the setting. The path is drawn only when the sale falls in one of the item's selling windows.
+- **A craft waits** when one of its inputs is in another character's open mail to it (`Plan.IncomingMail`); in the exported candidates no input names mail as its source, so this is the only signal the addon has.
+- **A position's kind** is read only from an exported position and only as now, waiting or reconcile: a local position's `kind` is its event's (buy, craft), so it waits (found by A81; LESSONS).
+- **The empty block keeps D.7's text** ("Nothing funded: risk budget exhausted" …), with 6a ported; the mockup's reworded block was updated to match, as was its "Min 50%" label (the window keeps "Min chance: 50%").
+- **Details' positions** are drawn in the row columns (item, qty, cost, net, then stage and next action in When), not as a separate table.
+- **The list height is derived from the window's height** (480 − 82 − 34 = 364 px) for the Do next list only; the other tabs keep their 12 pooled rows, so their goldens moved only by the window's new height and the Details button.
+- **Event redraws wait for combat to end** (`MainWindow.RefreshShown`, `Events.RunWhenSafe("window.refresh")`) for a finished scan, a rule change and a bag change.
+- **The wow-adapter review of M4** (2026-11-30): no crash in normal use. Fixed: the Do next drawing runs inside pcall (a failure is the footer line "couldn't draw: …", A5) and so does the best-times hover; a scroll closes the tooltip; the hit frames anchor to the line alone; the bottom line's parts take `GetStringWidth`; the palette table is made once. Left for the in-game check: a row whose real font wraps once more than `WrapCount` estimates overlaps the next line.
+- **Open for the user**: the window is still neither resizable nor remembered (SPEC §3.4D.11 and §4.3 say otherwise); M4 left that sentence alone until the user decides.
+
 ## 2. Working rules
 
 - **Scenario first.** Each test is named after its ID. Its ID leaves `tests/pending_scenarios.txt` in the same commit.

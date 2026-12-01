@@ -2,9 +2,10 @@
 -- character you are playing: it shows that character's actions only, so it has no Who column
 -- (the dashboard shows every character, with one).
 -- Frame code only: UI/WindowLines.lua gathers each tab's lines and every text, colour flag and number comes from the
--- view models (UI/ViewModel.lua, UI/PortfolioView.lua). Frames are built the first time the window opens (SPEC §5.1
--- lazy frames) and its rows are a fixed pool that scrolls, so the window never grows past its size. The Portfolio
--- tab's lines have mixed heights (a wrapped Status, the Adjusted sub-line), so each redraw re-anchors the pooled rows.
+-- view models (UI/ViewModel.lua, UI/PortfolioView.lua, UI/DoNextLines.lua). Frames are built the first time the
+-- window opens (SPEC §5.1 lazy frames) and its rows are a fixed pool that scrolls, so the window never grows past its
+-- size. The Portfolio tab with a plan is the Do next list, drawn by UI/DoNextTab.lua with its own pool of lines of
+-- mixed heights; its list is as tall as the window allows (SPEC §3.4D.11, UI32).
 
 local AHProfit = AHProfit
 local Adapter = AHProfit.Adapter
@@ -15,13 +16,15 @@ local VM = AHProfit.ViewModel
 local Events = AHProfit.Events
 local WindowLines = AHProfit.WindowLines
 local Inventory = AHProfit.Capture.Inventory
+local DoNextTab = AHProfit.DoNextTab
 
 local MainWindow = {}
 AHProfit.MainWindow = MainWindow
 
-MainWindow.WIDTH, MainWindow.HEIGHT = 640, 440
+MainWindow.WIDTH, MainWindow.HEIGHT = 640, 480     -- 480 so 8 Do next rows fit (D.11, UI32)
 MainWindow.MIN_WIDTH, MainWindow.MIN_HEIGHT = 560, 360
 MainWindow.ROWS, MainWindow.ROW_HEIGHT = 12, 20
+MainWindow.LIST_TOP, MainWindow.FOOTER_H = 82, 34        -- the list starts 82 px down; the footer takes the last 34
 MainWindow.GAP = 3
 MainWindow.CHANCE_STEPS = { 0, 25, 50, 75 }
 -- The mockup's order. Portfolio replaces Today and Week (D76). Disenchant is always there: an alt may be the
@@ -32,19 +35,11 @@ MainWindow.TABS = { { "portfolio", "Portfolio", 60 }, { "disenchant", "Disenchan
                     { "reservations", "Reservations", 76 } }
 
 -- Column sets: { header, row field, width (nil = fills), justify }; columns after the filling one anchor from the
--- right. "today" is the Portfolio tab without a snapshot (the plan's Today rows); pf* are its sections with one.
+-- right. "today" is the Portfolio tab without a snapshot (the plan's Today rows); with one it is UI/DoNextTab.lua's.
 MainWindow.COLUMNS = {
   today = { { "", "action", 52, "LEFT" }, { "Item", "item", nil, "LEFT" }, { "Qty", "qty", 28, "RIGHT" },
             { "Each", "each", 52, "RIGHT" }, { "Total", "total", 56, "RIGHT" }, { "Net", "net", 88, "RIGHT" },
             { "Chance", "chance", 46, "RIGHT" }, { "Volume", "volume", 52, "RIGHT" }, { "Risk", "risk", 34, "RIGHT" } },
-  pfPositions = { { "Item", "item", 150, "LEFT" }, { "Qty", "qty", 60, "RIGHT" }, { "Status", "state", 118, "LEFT" },
-                  { "Net", "net", 56, "RIGHT" }, { "Next", "next", nil, "LEFT" } },
-  pfToday = { { "", "action", 40, "LEFT" }, { "Item", "item", nil, "LEFT" }, { "Qty", "qty", 24, "RIGHT" },
-              { "Each", "each", 40, "RIGHT" }, { "Total", "total", 44, "RIGHT" }, { "Net", "net", 54, "RIGHT" },
-              { "Chance", "chance", 36, "RIGHT" }, { "Volume", "volume", 40, "RIGHT" }, { "Risk", "risk", 28, "RIGHT" },
-              { "Status", "status", 150, "LEFT" } },
-  pfWeek = { { "", "action", 40, "LEFT" }, { "Item", "item", nil, "LEFT" }, { "Plan", "plan", 154, "LEFT" },
-             { "Net", "net", 56, "RIGHT" }, { "Adjusted", "adjusted", 84, "RIGHT" }, { "Status", "status", 150, "LEFT" } },
   disenchant = { { "Item", "item", nil, "LEFT" }, { "ilvl", "ilvl", 30, "RIGHT" },
                  { "Buy", "buy", 52, "RIGHT" }, { "EV", "ev", 56, "RIGHT" }, { "Profit", "profit", 70, "RIGHT" },
                  { "Chance", "chance", 46, "RIGHT" }, { "Volume", "volume", 52, "RIGHT" } },
@@ -63,10 +58,8 @@ MainWindow.COLUMNS = {
                 { "Mats", "mats", 56, "RIGHT" }, { "Profit / day", "perDay", 66, "RIGHT" }, { "Can Make", "canMake", 60, "RIGHT" } },
 }
 -- Every set a pooled row carries cells for, in build order; the header strip above the list shows the fixed ones.
-MainWindow.SETS = { "today", "pfPositions", "pfToday", "pfWeek", "disenchant", "craft", "flip", "inventory", "reservations",
-                    "cooldowns" }
+MainWindow.SETS = { "today", "disenchant", "craft", "flip", "inventory", "reservations", "cooldowns" }
 MainWindow.FIXED = { "today", "disenchant", "craft", "flip", "inventory", "reservations", "cooldowns" }
-MainWindow.PF_SETS = { "pfPositions", "pfToday", "pfWeek" }
 
 -- The mockup's palette (docs/mockups/addon.html :root), as 0-1 RGB.
 local COLORS = { pos = { 0.24, 0.86, 0.31 }, neg = { 1, 0.29, 0.24 }, muted = { 0.56, 0.54, 0.49 },
@@ -80,20 +73,18 @@ local QUALITY = { [0] = { 0.62, 0.62, 0.62 }, [1] = { 1, 1, 1 }, [2] = { 0.12, 1
 local BADGES = { buy = { 0.37, 0.71, 1 }, post = { 1, 0.82, 0 }, de = { 0.7, 0.48, 1 }, craft = { 1, 0.6, 0.24 },
                  vendor = { 0.67, 0.67, 0.67 }, mail = { 0.56, 0.83, 1 }, hold = { 1, 0.69, 0.18 },
                  decide = { 1, 0.29, 0.24 } }
--- A position's stage badge (the mockup's .badge.*).
-local STAGES = { acq = { 0.37, 0.71, 1 }, proc = { 1, 0.6, 0.24 }, hold = { 1, 0.69, 0.18 }, ready = { 0.24, 0.86, 0.31 },
-                 listed = { 1, 0.82, 0 }, partial = { 0.56, 0.83, 1 }, done = { 0.56, 0.54, 0.49 }, recon = { 1, 0.29, 0.24 } }
 local DOTS = { high = COLORS.pos, medium = COLORS.amber, low = COLORS.muted }
 local FLAT = "Interface\\Buttons\\WHITE8X8"
 -- The Min chance box's arrow: the chat frame's scroll-down icon, which every client has.
 local ARROW = "|TInterface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up:14:14|t"
-local MUTED_ESCAPE = "|cff8f8a7c"
 
 local ui = nil                     -- the frames, once built
+local Paint, DoNextHooks           -- the Do next tab's palette and hooks (defined before Render)
 local PlaceList                    -- the Cooldowns tab's chrome and the list under it (defined before Render)
 local computed = nil               -- what the tab shows (WindowLines.Lines), until something changes
 local lastGood = {}                -- tab -> the last computed lines without an error (A5)
 local view = { tab = "portfolio", offset = 0, minChance = 50 }   -- cdChar: the Cooldowns tab's character (nil: you)
+local PAINT = nil                  -- what DoNextTab draws with: the palette and the helpers below (made once)
 
 --- Colour a font string from an { r, g, b } triple.
 ---@param region table
@@ -225,28 +216,6 @@ local function BuildBadges(row)
   end
 end
 
---- The Portfolio sections' cells top-aligned where a row may be tall: Status wraps within 150 px, and a week row's
---- Adjusted has its wait and premium under it (UI16).
----@param row table
-local function AnchorTall(row)
-  for _, set in ipairs({ "pfToday", "pfWeek" }) do
-    local status = row.cells[set].status
-    status:ClearAllPoints()
-    status:SetPoint("TOPRIGHT", row, "TOPRIGHT", -4, -1)
-    status:SetWordWrap(true)
-  end
-  local c = row.cells.pfWeek
-  c.adjusted:ClearAllPoints()
-  c.adjusted:SetPoint("BOTTOMRIGHT", c.status, "LEFT", -MainWindow.GAP, 0)
-  c.adjusted:SetHeight(13)
-  c.net:ClearAllPoints()
-  c.net:SetPoint("RIGHT", c.status, "LEFT", -(2 * MainWindow.GAP + MainWindow.COLUMNS.pfWeek[5][3]), 0)
-  row.sub = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  row.sub:SetSize(84, 13)
-  row.sub:SetJustifyH("RIGHT")
-  row.sub:SetPoint("TOPRIGHT", c.adjusted, "BOTTOMRIGHT", 0, 0)
-end
-
 --- A row's hover: the hover tint, and the excluded-row tooltip on an unfunded Portfolio row (UI19), else the
 --- game's item tooltip on an item row (UI27).
 ---@param row table
@@ -297,7 +266,6 @@ local function BuildRow(list, i)
   row.cells = {}
   for _, set in ipairs(MainWindow.SETS) do row.cells[set] = BuildCells(row, MainWindow.COLUMNS[set], "FontString") end
   BuildBadges(row)
-  AnchorTall(row)
   AHProfit.CooldownsTab.BuildRow(row, row.cells.cooldowns)
   row.note = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   row.note:SetWordWrap(false)
@@ -370,6 +338,12 @@ local function BuildTabs(frame)
   ui.chance:SetNormalFontObject("GameFontHighlightSmall")
   Flat(ui.chance, COLORS.black, COLORS.border)
   ui.chance:SetScript("OnClick", function() MainWindow.NextMinChance() end)
+  ui.details = Adapter.CreateFrame("Button", "AHProfitWindowDetails", frame, "BackdropTemplate")   -- D.11, A108
+  ui.details:SetSize(56, 20)
+  ui.details:SetPoint("RIGHT", ui.chance, "LEFT", -4, 0)
+  ui.details:SetNormalFontObject("GameFontHighlightSmall")
+  ui.details:SetText("Details")
+  ui.details:SetScript("OnClick", function() MainWindow.ToggleDetails() end)
 end
 
 --- A header strip of one column set: gold labels, each explaining itself on hover.
@@ -385,11 +359,11 @@ local function HeaderStrip(parent, set, name)
   return header
 end
 
---- Build the list area: the fixed header strips, the Portfolio top line, the pooled rows, the Portfolio sections'
---- header strips (placed over a column-heading line when it is on the page), the scroll bar and the empty state.
+--- Build the list area: the fixed header strips, the Portfolio top line, the pooled rows, the scroll bar and the
+--- empty state.
 ---@param frame table
 local function BuildList(frame)
-  ui.headers, ui.headerCells, ui.pfHeaders = {}, {}, {}
+  ui.headers, ui.headerCells = {}, {}
   for _, set in ipairs(MainWindow.FIXED) do
     local header = HeaderStrip(frame, set, "AHProfitWindowHeader" .. set)
     header:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -60)
@@ -412,13 +386,6 @@ local function BuildList(frame)
   list:SetScript("OnMouseWheel", function(_, delta) MainWindow.Scroll(-delta * 3) end)
   ui.list, ui.rows = list, {}
   for i = 1, MainWindow.ROWS do ui.rows[i] = BuildRow(list, i) end
-  for _, set in ipairs(MainWindow.PF_SETS) do
-    local header = HeaderStrip(list, set, "AHProfitWindowHeader" .. set)
-    header:SetPoint("TOPLEFT", list, "TOPLEFT", 0, 0)             -- moved over its column-heading line when shown
-    header:SetPoint("TOPRIGHT", list, "TOPRIGHT", -14, 0)
-    header:Hide()
-    ui.pfHeaders[set] = header
-  end
   ui.track = Solid(list, COLORS.track, "BACKGROUND")
   ui.track:SetWidth(8)
   ui.track:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, 0)
@@ -489,7 +456,17 @@ end
 --- A new bags, bank or mail snapshot was stored: what you carry changed, so the addon's own options
 --- do too. The capture is already debounced, so this redraws straight away (A31).
 function MainWindow.OnBags()
+  MainWindow.RefreshShown()
+end
+
+--- Recompute and redraw the window if it is open.
+local function RefreshIfShown()
   if ui and ui.frame:IsShown() then MainWindow.Refresh() end
+end
+
+--- Recompute and redraw the open window for an event, never in combat: after it ends instead (SPEC §5.1).
+function MainWindow.RefreshShown()
+  Events.RunWhenSafe("window.refresh", RefreshIfShown)
 end
 
 --- The column set the current tab's plain rows use: the Portfolio tab without a snapshot uses Today's.
@@ -509,7 +486,6 @@ local function ShowParts(row, kind, set)
     for _, cell in pairs(row.cells[s]) do cell:SetShown(active) end
     if row.badges[s] then row.badges[s]:SetShown(active) end
   end
-  row.sub:SetShown(kind == "row" and set == "pfWeek")
   AHProfit.CooldownsTab.ShowRow(row, kind == "row" and set == "cooldowns")
   row.note:SetShown(kind == "note" or kind == "foot" or kind == "empty")
   row.dayLabel:SetShown(kind == "section" or kind == "empty")
@@ -535,9 +511,7 @@ local function FillRow(row, line, set)
   row.key, row.itemName, row.tip, row.menuTip = line.key, line.item, line.tip, line.menuTip
   local cells = row.cells[set]
   for _, c in ipairs(MainWindow.COLUMNS[set]) do
-    local text = line[c[2]]
-    if set == "pfWeek" and c[2] == "adjusted" then text = line.adjustedArrow end
-    cells[c[2]]:SetText(VM.WithCoins(text))                                -- coins in every cell (UI30)
+    cells[c[2]]:SetText(VM.WithCoins(line[c[2]]))                                -- coins in every cell (UI30)
   end
   if cells.action then
     Tint(cells.action, COLORS.black)
@@ -545,15 +519,6 @@ local function FillRow(row, line, set)
     row.badges[set]:SetColorTexture(badge[1], badge[2], badge[3])
   end
   Tint(cells.item, line.muted and COLORS.muted or QUALITY[line.quality] or QUALITY[1])
-  if set == "pfWeek" then
-    cells.item:SetText(line.item .. " " .. MUTED_ESCAPE .. line.qty .. "|r")
-    row.sub:SetText(VM.WithCoins(line.wait .. " · " .. line.premium))
-  end
-  if cells.status then
-    cells.status:SetHeight((line.height or MainWindow.ROW_HEIGHT) - 2)
-    Tint(cells.status, COLORS[line.statusKind] or COLORS.muted)
-  end
-  if cells.state then Tint(cells.state, STAGES[line.stateKind] or COLORS.muted) end
   if cells.net then Tint(cells.net, line.muted and COLORS.muted or COLORS[line.netColor] or COLORS.muted) end
   if cells.profit then Tint(cells.profit, COLORS[line.netColor] or COLORS.pos) end
   if cells.risk then Tint(cells.risk, line.riskAmber and COLORS.amber or COLORS.muted) end
@@ -634,6 +599,8 @@ local function RenderChrome(nowMs)
   end
   ui.chance:SetText("Min chance: " .. view.minChance .. "% " .. ARROW)
   ui.chance:SetShown(view.tab == "portfolio")
+  ui.details:SetShown(view.tab == "portfolio" and computed ~= nil and computed.doNext == true)
+  Flat(ui.details, MainWindow.Details() and COLORS.tabOn or COLORS.black, COLORS.border)
 end
 
 --- Compute the tab's lines; an engine error keeps the last good lines and says so in the footer (SPEC §4.3, A5).
@@ -644,7 +611,7 @@ local function Compute(nowMs, gold)
   local problem = Market.Problem()
   -- The Cooldowns tab shows the stored data without prices (CD24); the footer still says what is wrong.
   if problem and view.tab ~= "cooldowns" then return { lines = {}, footer = "", empty = problem } end
-  local ok, result = pcall(WindowLines.Lines, view.tab, nowMs, gold, view.minChance, view.cdChar)
+  local ok, result = pcall(WindowLines.Lines, view.tab, nowMs, gold, view.minChance, view.cdChar, MainWindow.Details())
   if ok then
     lastGood[view.tab] = result
     return result
@@ -653,30 +620,21 @@ local function Compute(nowMs, gold)
   local good = lastGood[view.tab]
   return { lines = good and good.lines or {}, footer = "couldn't update: " .. why .. " (showing the last good list)",
            empty = "couldn't update: " .. why, top = good and good.top, right = good and good.right,
-           cooldowns = good and good.cooldowns }
+           cooldowns = good and good.cooldowns, doNext = good and good.doNext, decide = good and good.decide }
 end
 
---- Lay the page's lines over the pooled rows, each at its own height, and put a section's header strip over its
---- column-heading line.
----@param page table  ViewModel.PageByHeight's
+--- Lay the page's lines over the pooled rows, each at its own height.
+---@param page table|nil  ViewModel.PageByHeight's; nil hides every row (the Do next list draws its own)
 local function LayOut(page)
-  for _, set in ipairs(MainWindow.PF_SETS) do ui.pfHeaders[set]:Hide() end
   local y = 0
   for i, row in ipairs(ui.rows) do
-    local line = page.lines[i]
+    local line = page and page.lines[i]
     local h = line and line.height or MainWindow.ROW_HEIGHT
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", ui.list, "TOPLEFT", 0, -y)
     row:SetPoint("TOPRIGHT", ui.list, "TOPRIGHT", -14, -y)
     row:SetHeight(h)
     Fill(row, line)
-    if line and line.lineKind == "colhead" then
-      local header = ui.pfHeaders[line.set]
-      header:ClearAllPoints()
-      header:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
-      header:SetPoint("TOPRIGHT", row, "TOPRIGHT", 0, 0)
-      header:Show()
-    end
     y = y + h
   end
 end
@@ -697,6 +655,57 @@ PlaceList = function(data)
   return shift
 end
 
+--- The Do next list's height: the window's, less the title, tabs, top line and footer (D.11, UI32).
+---@return number  px
+function MainWindow.DoNextHeight()
+  return math.floor((ui.frame:GetHeight() or MainWindow.HEIGHT) - MainWindow.LIST_TOP - MainWindow.FOOTER_H)
+end
+
+--- What DoNextTab draws with: the window's palette and its colour helpers.
+---@return table
+Paint = function()
+  return { solid = Solid, colors = COLORS, tint = Tint, quality = QUALITY, badges = BADGES, dot = Dot }
+end
+
+--- A Do next cell's hover: the game's item tooltip on Item, the full When and the item's best times on When (A110).
+---@param hit table  DoNextTab's hit frame
+local function OnDoNextEnter(hit)
+  local data = hit.line.data
+  if not data then return end
+  if hit.field == "item" then return Adapter.ShowItemTooltip(hit, data.key) end
+  local nowMs = Adapter.NowMs()
+  local ok, tip = pcall(AHProfit.DoNextLines.BestTimesTip, data.placed, Market.Item(data.key),
+                        { nowMs = nowMs, offsetMs = Adapter.LocalOffsetMs(nowMs) })
+  if ok then MainWindow.ShowTip(hit, tip) end                    -- a failure shows no tooltip, never a popup (A5)
+end
+
+--- A Do next line's click: right-click on an item opens the keep and rules menu, as on the other tabs.
+---@param frame table   A line or one of its hit frames
+---@param button string
+local function OnDoNextClick(frame, button)
+  local data = (frame.line or frame).data
+  if button == "RightButton" and data and data.key then AHProfit.RowMenu.Open(frame, data.key, data.item) end
+end
+
+--- The bottom line's click: "to decide" opens Blacklist or Keep for the first item not selling (A109).
+---@param part table
+local function OnPartClick(part)
+  local first = computed and computed.decide
+  if part.data and part.data.part == "decide" and first then AHProfit.RowMenu.Open(part, first.key, first.item) end
+end
+
+--- A bottom-line part's hover: its list (A109).
+---@param part table
+local function OnPartEnter(part)
+  if part.data then MainWindow.ShowTip(part, part.data.tip) end
+end
+
+--- The Do next tab's hooks for its hovers and clicks.
+---@return table
+DoNextHooks = function()
+  return { enter = OnDoNextEnter, click = OnDoNextClick, part = OnPartEnter, partClick = OnPartClick }
+end
+
 --- Redraw the window from the view model.
 function MainWindow.Render()
   if not ui then return end
@@ -710,9 +719,24 @@ function MainWindow.Render()
   RenderChrome(nowMs)
   local lines = computed.lines
   local track = MainWindow.ROWS * MainWindow.ROW_HEIGHT - PlaceList(view.tab == "cooldowns" and computed.cooldowns or nil)
-  local page = VM.PageByHeight(lines, view.offset, track, MainWindow.ROWS, MainWindow.ROW_HEIGHT)
+  local page, drawError
+  if computed.doNext then
+    track = MainWindow.DoNextHeight()
+    ui.list:SetHeight(track)
+    page = VM.PageByHeight(lines, view.offset, track, DoNextTab.POOL, MainWindow.ROW_HEIGHT)
+    LayOut(nil)
+    PAINT = PAINT or Paint()
+    local ok, err = pcall(function()
+      ui.doNext = ui.doNext or DoNextTab.Build(ui.list, DoNextHooks(), PAINT)   -- on first show (SPEC §5.1)
+      DoNextTab.Layout(ui.doNext, page, PAINT)
+    end)
+    drawError = not ok and ("couldn't draw: " .. tostring(err):gsub("^.-:%d+: ", "")) or nil
+  else
+    page = VM.PageByHeight(lines, view.offset, track, MainWindow.ROWS, MainWindow.ROW_HEIGHT)
+    DoNextTab.Hide(ui.doNext)
+    LayOut(page)
+  end
   view.offset = page.offset
-  LayOut(page)
   if WindowLines.missingName then
     Events.Register("GET_ITEM_INFO_RECEIVED", MainWindow.OnItemInfo)   -- listen only while a name is missing
   else
@@ -721,7 +745,7 @@ function MainWindow.Render()
   ui.empty:SetShown(#lines == 0)
   ui.empty:SetText(computed.empty)
   ui.footer:SetText(VM.WithCoins(VM.FooterText(DB.SetupError(), Market.Problem(), Plan.Problem() or computed.problem,
-                                                computed.footer)))
+                                                drawError or computed.footer)))
   ui.budget:SetText(computed.right and VM.WithCoins(computed.right) or ("Budget " .. VM.WithCoins(VM.Money(gold))))
   ui.track:SetShown(page.scrollable)
   ui.thumb:SetShown(page.scrollable)
@@ -769,6 +793,21 @@ function MainWindow.MinChance()
   return view.minChance
 end
 
+--- Whether Details is on (D.11, A108): kept in AHProfitDB across /reload.
+---@return boolean
+function MainWindow.Details()
+  local db = DB.Get()
+  return db ~= nil and db.doNextDetails == true
+end
+
+--- Details on or off, kept in AHProfitDB, then redraw from the top.
+function MainWindow.ToggleDetails()
+  local db = DB.Get()
+  if db then db.doNextDetails = not MainWindow.Details() end
+  view.offset = 0
+  MainWindow.Refresh()
+end
+
 --- Switch tabs and redraw from the top.
 ---@param tab string  A MainWindow.TABS key
 function MainWindow.ShowTab(tab)
@@ -791,6 +830,7 @@ end
 ---@param lines number  Positive scrolls down
 function MainWindow.Scroll(lines)
   view.offset = view.offset + lines
+  Adapter.HideTooltip()                -- the line under the cursor gets other data; its tooltip would be stale
   MainWindow.Render()
 end
 
@@ -873,8 +913,8 @@ end
 
 Adapter.RegisterSlash("AHPROFIT", { "/ahp", "/ahprofit" }, function(args) MainWindow.OnSlash(args) end)
 -- A finished AH scan re-prices and re-ranks the open window (SPEC §4.0, A2).
-AHProfit.Scan.Replicate.OnBook(function() if ui and ui.frame:IsShown() then MainWindow.Refresh() end end)
-AHProfit.RowMenu.OnChange(function() if ui and ui.frame:IsShown() then MainWindow.Refresh() end end)
+AHProfit.Scan.Replicate.OnBook(function() MainWindow.RefreshShown() end)
+AHProfit.RowMenu.OnChange(function() MainWindow.RefreshShown() end)
 Inventory.OnChange(function() MainWindow.OnBags() end)
 -- A cooldown read or cast redraws the Cooldowns tab (SPEC §3.4F.8, D23); the capture debounces it, never in combat.
 AHProfit.Capture.Cooldowns.OnChange(function()

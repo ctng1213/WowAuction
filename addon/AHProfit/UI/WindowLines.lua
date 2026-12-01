@@ -335,25 +335,34 @@ local function OwnLines(charId, nowMs, offset, gold, minChance)
            empty = "Nothing to do in the next hour." }
 end
 
---- The Portfolio tab with a snapshot: this character's live reselection (SPEC §4.3, A79, A84, UI16, UI19).
+--- The Portfolio tab with a snapshot: this character's Do next list from the live reselection (SPEC §3.4D.11, §4.3;
+--- A107-A110, UI32): funded rows, this character's mail steps and its positions that can act now, ranked by
+--- UI/DoNext.lua; the header, the bottom line and, with Details, the capital line and the positions.
 ---@param charId string
 ---@param nowMs number
 ---@param offset number
----@param gold number
----@param minChance number
----@return table  { lines, footer, empty, top, right }
-local function PortfolioLines(charId, nowMs, offset, gold, minChance)
+---@param minChance number  Percent
+---@param details boolean
+---@return table  { lines, footer, empty, top, right, doNext = true, decide (the first item not selling), problem }
+local function PortfolioLines(charId, nowMs, offset, minChance, details)
   local Adapt, PV = AHProfit.Adapt, AHProfit.PortfolioView
   local snapshot = Adapt.Snapshot()
   local dataMs = Market.DataMs()        -- the snapshot's age, as the badge (UI26)
-  local tab = PV.Build(Adapt.Current(), snapshot, Plan.LivePositions(charId), {   -- local positions too (A81)
-    nowMs = nowMs, offsetMs = offset, nameOf = Adapt.NameOf, lookOf = LookOf, itemOf = Market.Item, totalGold = gold,
-    liveGold = Adapter.Money(), charId = charId, skills = ((DB.Get() or {}).professions or {})[charId],
-    dataStale = dataMs ~= nil and nowMs - dataMs > VM.STALE_MS, problem = Adapt.Problem() })
-  local out = PV.Lines(tab, { minChance = minChance, recordOf = Plan.Record, decisions = Decisions(), snapshot = snapshot,
-                              charName = VM.ShortName(charId) })
-  return { lines = out.lines, footer = VM.Provisional(Plan.Provisional(charId)) .. out.footer, empty = "", top = tab.top,
-           right = tab.footer.capacity, problem = tab.problem }
+  local mails = {}
+  for _, a in ipairs(Plan.CharacterActions(charId)) do if a.kind == "mail" and a.to then mails[#mails + 1] = a end end
+  local decisions = {}
+  for _, d in ipairs(Decisions()) do if not d.header then decisions[#decisions + 1] = d end end
+  local itemW, whenW, noteW = AHProfit.DoNextTab.Widths(AHProfit.MainWindow.WIDTH - 20 - 14)
+  local ctx = { nowMs = nowMs, offsetMs = offset, lookOf = LookOf, itemOf = Market.Item, levelsOf = LevelsOf,
+                liveGold = Adapter.Money(), charId = charId, skills = ((DB.Get() or {}).professions or {})[charId],
+                dataStale = dataMs ~= nil and nowMs - dataMs > VM.STALE_MS, mails = mails, allActions = Plan.AllActions(),
+                incoming = Plan.IncomingMail(charId), decisions = decisions, minChance = minChance, details = details }
+  local view = PV.Build(Adapt.Current(), snapshot, Plan.LivePositions(charId), ctx)   -- local positions too (A81)
+  local lines = AHProfit.DoNextLines.Lines(view, { details = details, itemWidth = itemW, whenWidth = whenW,
+    noteWidth = noteW, lookOf = LookOf, nowMs = nowMs, offsetMs = offset })
+  return { lines = lines, footer = VM.Provisional(Plan.Provisional(charId)) .. AHProfit.DoNextLines.Footer(view, minChance),
+           empty = "", top = view.header, right = "Today = the Now group", doNext = true, decide = decisions[1],
+           problem = Adapt.Problem() }
 end
 
 --- The lines the current tab shows, its footer and its empty-state text.
@@ -361,9 +370,11 @@ end
 ---@param nowMs number
 ---@param gold number       All your gold, copper
 ---@param minChance number  Percent
----@return table            { lines, footer, empty, top (Portfolio's top line or nil), right (the footer's right side
----                         or nil), own (the Portfolio tab without a snapshot) }
-function WindowLines.Lines(tab, nowMs, gold, minChance, cdChar)
+---@param cdChar string|nil  The Cooldowns tab's character (nil: you)
+---@param details boolean|nil The Portfolio tab's Details toggle (D.11)
+---@return table            { lines, footer, empty, top (Portfolio's header or nil), right (the footer's right side
+---                         or nil), own (the Portfolio tab without a snapshot), doNext (the Do next list) }
+function WindowLines.Lines(tab, nowMs, gold, minChance, cdChar, details)
   local offset = Adapter.LocalOffsetMs(nowMs)
   local info = Adapter.PlayerInfo()
   local charId = info.name .. "-" .. info.realm
@@ -393,7 +404,7 @@ function WindowLines.Lines(tab, nowMs, gold, minChance, cdChar)
                               nowMs)
     return { lines = VM.WithNotes(rows), footer = VM.InventoryFooter(rows), empty = "Nothing in your bags, bank or mail yet." }
   end
-  if AHProfit.Adapt.Snapshot() then return PortfolioLines(charId, nowMs, offset, gold, minChance) end
+  if AHProfit.Adapt.Snapshot() then return PortfolioLines(charId, nowMs, offset, minChance, details) end
   local own = OwnLines(charId, nowMs, offset, gold, minChance)
   own.own = true
   return own

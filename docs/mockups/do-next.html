@@ -325,7 +325,7 @@ const sum = rows => rows.reduce((t, r) => t + (r.net || 0), 0);   // mail rows c
 // ---------- addon ----------
 const mine = ROWS.filter(r => r.ch === 'Amaya');
 const titlebar = sub => `<div class="titlebar"><span class="name">AHProfit</span><span class="sub">${sub}</span><span class="refresh">Refresh Plan</span><span class="badge fresh">data 2 h old</span><span class="close">✕</span></div>`;
-const tabs = (details) => `<div class="tabs"><span class="tab on">Portfolio</span><span class="tab">Disenchant</span><span class="tab">Craft</span><span class="tab">Cooldowns</span><span class="tab">Flip</span><span class="tab">Inventory</span><span class="tab">Reservations</span><span class="spacer"></span><span class="dropdown">Min 50% ▾</span><span class="dropdown changed${details ? ' on' : ''}">Details</span></div>`;
+const tabs = (details) => `<div class="tabs"><span class="tab on">Portfolio</span><span class="tab">Disenchant</span><span class="tab">Craft</span><span class="tab">Cooldowns</span><span class="tab">Flip</span><span class="tab">Inventory</span><span class="tab">Reservations</span><span class="spacer"></span><span class="dropdown">Min chance: 50% ▾</span><span class="dropdown changed${details ? ' on' : ''}">Details</span></div>`;
 const COLS = '<colgroup><col style="width:46px"><col><col style="width:32px"><col style="width:76px"><col style="width:64px"><col style="width:50px"><col style="width:190px"></colgroup>';
 const ahead = `<tr><th></th><th>Item</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Net</th><th class="num">Chance</th><th>When / why</th></tr>`;
 const arow = (r, details) => {
@@ -399,7 +399,7 @@ document.getElementById('addon-unfunded-tt').innerHTML = `<div class="h">Not fun
 document.getElementById('addon-empty').innerHTML = titlebar('Grommash · Horde PvP · plan 14:32') + tabs(false) +
   `<div class="body"><div class="hdr"><span><b>free</b> ${money(1400000)}</span>·<span><b>tied up</b> ${money(1088000)}</span>·<span><b>this list</b> ${netc(6000)}</span><span class="grow"></span><span class="muted">snapshot 10:38</span></div>
    ${grp('Now', { all: [ROWS[3]], total: 6000 })}<table>${COLS}${ahead}${arow(ROWS[3], false)}</table>
-   <div style="padding:16px 20px;text-align:center;color:var(--muted)"><b style="color:var(--text);display:block;margin-bottom:4px">Nothing new is funded</b>108g 80s is tied up, over the 106g 74s risk limit (30% of 355g 80s). New buys start again as positions sell.</div>
+   <div style="padding:16px 20px;text-align:center;color:var(--muted)"><b style="color:var(--text);display:block;margin-bottom:4px">Nothing funded: risk budget exhausted</b>10g 88s committed of a 10g 67s 40c limit. New rows come back as positions sell.</div>
    <div class="line">${unfLine(UNFUNDED.filter(u => u.ch === 'Amaya' || u.room))}</div></div>
    <div class="footer"><span>0 hidden by Min chance 50%</span><span>Today = the Now group</span></div>`;
 
