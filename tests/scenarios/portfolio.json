@@ -2210,5 +2210,101 @@
    "capacity_left": 2440
   },
   "why": "the same candidates in any order give the same selection"
+ },
+ {
+  "id": "PF31",
+  "name": "a silk flip whose two batches together net 73s is under the 1g minimum",
+  "call": "min_profit",
+  "args": {
+   "opp_net": 7300,
+   "min_profit": 10000,
+   "sell_stock": false
+  },
+  "expect": "Under the minimum profit (73s net, minimum 1g)",
+  "why": "45s + 28s = 73s, the whole opportunity, under 1g"
+ },
+ {
+  "id": "PF31",
+  "name": "a rugged leather flip clears it together though each batch is under 1g",
+  "call": "min_profit",
+  "args": {
+   "opp_net": 14000,
+   "min_profit": 10000,
+   "sell_stock": false
+  },
+  "expect": null,
+  "why": "80s + 60s = 1g 40s"
+ },
+ {
+  "id": "PF31",
+  "name": "sell stock is exempt",
+  "call": "min_profit",
+  "args": {
+   "opp_net": 4720,
+   "min_profit": 10000,
+   "sell_stock": true
+  },
+  "expect": null,
+  "why": "Wool Cloth's gold is already spent"
+ },
+ {
+  "id": "PF31",
+  "name": "a chain is judged by its final sale so its mail is never cut alone",
+  "call": "min_profit",
+  "args": {
+   "opp_net": 24000,
+   "min_profit": 10000,
+   "sell_stock": false
+  },
+  "expect": null,
+  "why": "Mithril Spurs nets 2g 40s; the mail step adds nothing"
+ },
+ {
+  "id": "PF31",
+  "name": "a minimum of 0 turns the check off",
+  "call": "min_profit",
+  "args": {
+   "opp_net": 7300,
+   "min_profit": 0,
+   "sell_stock": false
+  },
+  "expect": null,
+  "why": "with 0 Silk is eligible"
+ },
+ {
+  "id": "PF31",
+  "name": "exactly the minimum clears it",
+  "call": "min_profit",
+  "args": {
+   "opp_net": 10000,
+   "min_profit": 10000,
+   "sell_stock": false
+  },
+  "expect": null,
+  "why": "1g is not under 1g"
+ },
+ {
+  "id": "PF31",
+  "name": "the net rounds half up before the comparison",
+  "call": "min_profit",
+  "args": {
+   "opp_net": 9999.5,
+   "min_profit": 10000,
+   "sell_stock": false
+  },
+  "expect": null,
+  "why": "floor(9999.5 + 0.5) = 1g"
+ },
+ {
+  "id": "PF31",
+  "name": "just under rounds down and is excluded",
+  "call": "min_profit",
+  "args": {
+   "opp_net": 9999.4,
+   "min_profit": 10000,
+   "sell_stock": false
+  },
+  "expect": "Under the minimum profit (99s 99c net, minimum 1g)",
+  "why": "floor(9999.4 + 0.5) = 99s 99c"
  }
 ]

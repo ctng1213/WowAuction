@@ -8,6 +8,9 @@ this module only reads and writes the rows.
 """
 from __future__ import annotations
 
+import json
+import math
+
 from ahsync.db.sqlite import Database
 from ahsync.engine.cost_basis import Bought, Disenchanted, Made, cost_basis
 from ahsync.recommend.positions_pass import track_positions
@@ -42,9 +45,34 @@ def _open_actions(db: Database) -> list[OpenAction]:
         Pending, late and partial actions.
     """
     rows = db.conn.execute("SELECT action_id, char_id, kind, key, qty, COALESCE(done_qty, 0), price, slot_ms, "
-                           "window_end_ms, to_char FROM actions WHERE status IN ('pending', 'late', 'partial') "
-                           "ORDER BY action_id")
-    return [OpenAction(*r) for r in rows]
+                           "window_end_ms, to_char, cand_id, run_at FROM actions WHERE status IN ('pending', 'late', 'partial') "
+                           "ORDER BY action_id").fetchall()
+    prices = _now_prices(db)
+    return [OpenAction(*r[:10], run_at=r[11], now_price=prices.get(r[10]) if r[2] == "buy" else None) for r in rows]
+
+
+def _now_prices(db: Database) -> dict[str, int]:
+    """The most an early purchase of each funded timed buy pays each: today's unit price (SPEC §3.4.1, A113).
+
+    Args:
+        db: Database (the published export_candidates).
+
+    Returns:
+        A buy for later's first funded candidate id -> ceil(Σ cost_now ÷ Σ units) over its funded batches; an
+        opportunity whose book lacked any batch's units is left out.
+    """
+    sums: dict[str, list] = {}
+    rows = db.conn.execute("SELECT cand_id, data FROM export_candidates WHERE status = '' "
+                           "AND substr(cand_id, 1, 10) = 'buy_later:' ORDER BY cand_id").fetchall()
+    for cand_id, data in rows:
+        body = json.loads(data)
+        s = sums.setdefault(cand_id.rsplit(":", 1)[0], [cand_id, 0, 0, True])
+        s[0] = min(s[0], cand_id, key=lambda i: int(i.rsplit(":", 1)[1]))           # the lowest batch number
+        if body.get("cost_now") is None:
+            s[3] = False
+        else:
+            s[1], s[2] = s[1] + body["cost_now"], s[2] + body["out_qty"]
+    return {first: math.ceil(cost / units) for first, cost, units, known in sums.values() if known and units}
 
 
 def _events(db: Database) -> tuple[list[DoneEvent], dict[str, str]]:

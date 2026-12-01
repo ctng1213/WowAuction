@@ -16,7 +16,7 @@ HOUR, DAY = 3_600_000, 86_400_000
 NOW = 20_000 * DAY + 12 * HOUR
 BAR, ROD, DUST, ESSENCE, GLOVES = 2840, 6217, 10940, 10938, 4239
 BRUGAN, AMAYA = "Brugan-Grommash", "Amaya-Grommash"
-CFG = Config(markets=(M,))
+CFG = Config(markets=(M,), min_profit=0)
 
 
 @pytest.fixture
@@ -267,7 +267,7 @@ def _pipeline(folder, clock) -> None:
     from tests.support.savedvars_builder import REALMS, savedvars_text
 
     now = clock.now_ms()
-    cfg = Config(markets=(M,), wow_path=folder / "wow")
+    cfg = Config(markets=(M,), min_profit=0, wow_path=folder / "wow")
     db = Database.open(folder / "ahsync.db", now, None)
     try:
         run_catchup(AhfApi(ApiClient(AhfWorld(clock).transport, clock, "")), db, clock, (M,))
@@ -295,7 +295,7 @@ def _prepare(folder, clock) -> None:
     seed(db)
     db.update_sync_state(M, last_hour=AhfWorld(clock).sealed_h1 - 3, last_run=clock.now_ms() - 4 * HOUR)
     db.close()
-    data_folder(Config(markets=(M,), wow_path=folder / "wow")).mkdir(parents=True)
+    data_folder(Config(markets=(M,), min_profit=0, wow_path=folder / "wow")).mkdir(parents=True)
 
 
 def _snapshot(folder) -> tuple[dict, dict]:
@@ -437,7 +437,7 @@ def test_D76_today_and_week_still_show_the_funded_plans_actions(db):
 def cloud_cfg():
     """The test market as a cloud market: [cloud] set and blizzard ranked (SPEC §2.4)."""
     from ahsync.config import CloudConfig, MarketSources
-    return Config(markets=(M,), cloud=CloudConfig("https://x.cloudfront.net"),
+    return Config(markets=(M,), min_profit=0, cloud=CloudConfig("https://x.cloudfront.net"),
                   sources={M: MarketSources("blizzard", ("blizzard",), {})})
 
 

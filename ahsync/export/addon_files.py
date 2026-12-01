@@ -22,7 +22,7 @@ from ahsync.engine.coverage import ranges_to_hours
 from ahsync.engine.de_table import DE_TABLE
 from ahsync.engine.graph import Graph, build, graph_recipe
 from ahsync.engine.plan_views import record_line
-from ahsync.engine.portfolio import candidate_from_json
+from ahsync.engine.portfolio import candidate_from_json, candidate_opp_net
 from ahsync.export.market_lua import EXPORT_VERSION, item_count, market_lua, wanted
 from ahsync.export.plan_lua import PortfolioFields, plan_lua
 from ahsync.export.portfolio_lua import candidate_text, portfolio_text, position_text, trim_candidates
@@ -250,7 +250,7 @@ def candidate_rows(db: Database, market: str) -> list[tuple[str, str, float]]:
     Returns:
         (K string, status "" funded or the D.6 status, adjusted profit float copper) in export order.
     """
-    return [(candidate_text(candidate_from_json(data), status), status, adjusted)
+    return [(candidate_text(candidate_from_json(data), status, candidate_opp_net(data)), status, adjusted)
             for _cand_id, status, adjusted, data in db.export_candidates(market)]
 
 

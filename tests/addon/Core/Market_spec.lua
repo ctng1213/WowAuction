@@ -56,6 +56,9 @@ describe("Market", function()
     local Market = Boot(EX2)
     local linen = Market.Item(2589)
     assert_eq({ linen.level, linen.low, linen.high }, { 49, 40, 49 })          -- the ask level of its 49c medians
+    local fields = "45,20,60,49,49,40,60,4,480,480,93,86,72,45,20,42,0,900,,0,,,7,,,,,,,,,49,40,49"
+    assert_eq(Market.Decode(fields .. ",6;;").dataWeeks, 6, "the weeks of data behind its pattern (EX26)")
+    assert_eq(Market.Decode(fields .. ";;").dataWeeks, nil, "an older file: '5 wk' without the total")
     local generatedAt = 497802 * 3600000                                         -- a Thursday 18:00 UTC
     local row = "-s-s" .. string.rep(".{", 3) .. string.rep("-s", 19)            -- 1.0 at 18 and 19, 1.1 at 20-22
     local item = { howRow = row, generatedAt = generatedAt }
@@ -134,7 +137,7 @@ describe("Market", function()
   end)
 
   it("FM35 a file from a newer AHSync says to deploy the addon", function()
-    local Market = Boot(EX2, function(file) file.exportVersion = 11 end)
+    local Market = Boot(EX2, function(file) file.exportVersion = 12 end)
     assert_eq({ Market.Problem(), Market.Item(2589) }, { "This addon is older than AHSync's files: run tools/deploy.py, then /reload", nil })
   end)
 
@@ -158,6 +161,11 @@ describe("Market", function()
                                          .. "3700;0;1630;900;3600000;14400000;80;Enchanting:1;")
     assert_eq({ runed.inputs[2].source, runed.sale, runed.windowEnd, runed.funded }, { "own+ah", 3600000, 14400000, true })
     assert_eq(#Market.DecodeCandidate("flip:1:A:-/now/now:1;flip;A;1;1;;5;0;2;500;;;10;;").inputs, 0)
+    assert_eq(Market.DecodeCandidate("flip:1:A:-/now/now:1;flip;A;1;1;;5;0;2;500;;;10;;;7300").oppNet, 7300)   -- PF31
+    assert_eq(Market.DecodeCandidate("flip:1:A:-/now/now:1;flip;A;1;1;;5;0;2;500;;;10;;").oppNet, nil)        -- older file
+    local tl = Market.DecodeCandidate("buy_later:1:A:-/h1/h2:1;buy_later;A;1;30;;160800;0;55000;850;;;10;;;55000;169800")
+    assert_eq({ tl.oppNet, tl.costNow }, { 55000, 169800 })                                              -- EX26
+    assert_eq(Market.DecodeCandidate("flip:1:A:-/now/now:1;flip;A;1;1;;5;0;2;500;;;10;;;7300;").costNow, nil)
   end)
 
   it("EX18 decodes the dependency graph: the copper chain, its reverse index and its order", function()

@@ -32,11 +32,11 @@ def intel(*items: ItemIntel) -> MarketIntelligence:
 def test_EX2_the_file_holds_compact_item_strings_curves_and_a_checked_header():
     text = market_lua.market_lua([intel(LINEN_INTEL, EMPTY, replace(EMPTY, key=OTHER))], {M: {SHORT}},
                                  {"Amaya-Grommash": M}, BUILT)
-    assert f'I[{LINEN}]="45,20,60,49,49,40,60,4,480,480,93,86,72,45,20,42,0,900,,0,,,7,,,,,,,,,49,40,49;138:4:139:1120:7;"' in text
+    assert f'I[{LINEN}]="45,20,60,49,49,40,60,4,480,480,93,86,72,45,20,42,0,900,,0,,,7,,,,,,,,,49,40,49,7;138:4:139:1120:7;"' in text
     assert f'I[{SHORT}]=",,,,,,,0,,,,6,,,1,,1,250,,0;;"' in text and f"I[{OTHER}]" not in text
     linen_curve = market_lua.trim_curve(CURVE, False)
     assert f'C[{LINEN}]="{linen_curve}"' in text and f"C[{SHORT}]" not in text
-    strings = len("45,20,60,49,49,40,60,4,480,480,93,86,72,45,20,42,0,900,,0,,,7,,,,,,,,,49,40,49;138:4:139:1120:7;") + 3 + len(",,,,,,,0,,,,6,,,1,,1,250,,0;;")
+    strings = len("45,20,60,49,49,40,60,4,480,480,93,86,72,45,20,42,0,900,,0,,,7,,,,,,,,,49,40,49,7;138:4:139:1120:7;") + 3 + len(",,,,,,,0,,,,6,,,1,,1,250,,0;;")
     assert f'checksum = "3:{strings}"' in text and "schemaVersion = 1," in text and f"generatedAt = {BUILT}," in text
     assert f'charMarkets = {{ ["Amaya-Grommash"] = "{M}" }}' in text
     assert f'["{M}"] = {{ observationsUntil = {BUILT - HOUR}, curveHour = {BUILT // HOUR}, I = I1, C = C1, D = D1, F = {{  }}, S = {{  }}, H = {{  }}, K = K1, G = G1, coverage30 = 0, CD = {{  }} }},' in text
@@ -80,7 +80,7 @@ def test_A23_disenchantable_exported_items_carry_their_skill_and_kind_and_count_
     text = market_lua.market_lua([intel(LINEN_INTEL, replace(EMPTY, key=OTHER))], {}, {}, BUILT,
                                  {LINEN: "1,2,18,a", OTHER: "1,2,18,w"})
     assert f'D[{LINEN}]="1,2,18,a"' in text and f"D[{OTHER}]" not in text               # OTHER isn't exported
-    strings = len("45,20,60,49,49,40,60,4,480,480,93,86,72,45,20,42,0,900,,0,,,7,,,,,,,,,49,40,49;138:4:139:1120:7;") + 3 + len("1,2,18,a")
+    strings = len("45,20,60,49,49,40,60,4,480,480,93,86,72,45,20,42,0,900,,0,,,7,,,,,,,,,49,40,49,7;138:4:139:1120:7;") + 3 + len("1,2,18,a")
     assert f'checksum = "3:{strings}"' in text
 
 
@@ -114,7 +114,7 @@ def test_EX10_each_item_ends_in_its_typical_daily_supply():
 def test_EX20_each_item_ends_in_its_14_day_median():
     from ahsync.export.market_lua import item_text
     numbers = item_text(replace(LINEN_INTEL, med14=52)).split(";")[0].split(",")
-    assert (numbers[21], numbers[20], len(numbers)) == ("52", "", 34)              # after closes30, before salesDays
+    assert (numbers[21], numbers[20], len(numbers)) == ("52", "", 35)              # after closes30, before salesDays
     assert item_text(LINEN_INTEL).split(";")[0].split(",")[21] == ""                 # unknown: empty, never 0
 
 
@@ -179,13 +179,13 @@ def test_the_tooltips_market_lines_travel_after_sales_days():
                    sell_windows=(IntelWindow(138, 4, 139, 1.12, 7, chance24=0.8125),),
                    buy_windows=(IntelWindow(3, 3, 4, 0.85, 7, found_share=0.64),))
     numbers, sell, buy = item_text(item).split(";")
-    assert numbers.split(",")[23:] == ["14859", "14860", "744", "787", "790", "", "mc-", "1", "49", "40", "49"]   # thousandths, half up
+    assert numbers.split(",")[23:] == ["14859", "14860", "744", "787", "790", "", "mc-", "1", "49", "40", "49", "7"]   # thousandths, half up
     assert (sell, buy) == ("138:4:139:1120:7:813", "3:3:4:850:7:640")
     gear = item_text(replace(LINEN_INTEL, commodity=False)).split(";")[0].split(",")
     assert gear[26] == "" and gear[30] == "0"                                    # no rates; not a commodity
     assert item_text(replace(LINEN_INTEL, med7=None, med30=None, p10_30=None)).split(";")[0].endswith(",7")   # no level: trailing empties left out
     text = market_lua.market_lua([intel(item)], {}, {}, BUILT, coverage30={M: 33})
-    assert "coverage30 = 33, CD = {  } }," in text and "exportVersion = 10," in text
+    assert "coverage30 = 33, CD = {  } }," in text and "exportVersion = 11," in text
 
 
 def test_EX23_the_cooldowns_money_is_a_cd_table_inside_the_checksum():
@@ -194,7 +194,7 @@ def test_EX23_the_cooldowns_money_is_a_cd_table_inside_the_checksum():
     text = market_lua.market_lua([empty], {M: set()}, {}, BUILT, cooldowns={M: (1, {"17564": "30000;;",
                                                                          "17187": "292000;135500;67750"})})
     assert 'CD = { v = 1, [17187] = "292000;135500;67750", [17564] = "30000;;" } },' in text
-    assert "exportVersion = 10," in text
+    assert "exportVersion = 11," in text
     count, length = (int(n) for n in re.search(r'checksum = "(\d+):(\d+)"', plain).groups())
     assert f'checksum = "{count + 2}:{length + 19 + 7}"' in text
 
@@ -210,7 +210,7 @@ def test_EX25_each_item_carries_its_level_and_bounds_and_the_shortlist_its_next_
     sold = replace(LINEN_INTEL, level=100, level_source="sold", level_units=30.0, sold_curve=(80, 80, 100, 100, 100, 150, 150),
                    how=how, how_weeks="7," * 167 + "7")
     rod = replace(LINEN_INTEL, key=OTHER, med7=77, med14=77, med30=77, p10_30=50, how="", how_weeks="")
-    assert item_text(sold).split(";")[0].endswith(",100,80,150") and item_text(rod).split(";")[0].endswith(",77,50,77")
+    assert item_text(sold).split(";")[0].endswith(",100,80,150,7") and item_text(rod).split(";")[0].endswith(",77,50,77")
     assert item_text(replace(rod, med7=None, med14=None, med30=None)).split(";")[0].endswith(",7")     # no level
     generated = 497_802 * HOUR                                                 # a Thursday 18:00 UTC (slot 90)
     row = how_row(how, generated // HOUR)
@@ -220,7 +220,14 @@ def test_EX25_each_item_carries_its_level_and_bounds_and_the_shortlist_its_next_
     text = market_lua.market_lua([intel(sold, rod)], {M: {LINEN, OTHER}}, {}, generated)
     assert f'H = {{ [{LINEN}] = "{row}" }}, K = K1' in text and f"H = {{ [{OTHER}]" not in text
     assert "H = {  }, K = K1" in market_lua.market_lua([intel(sold, rod)], {M: set()}, {}, generated)   # tooltip-only
-    flat = market_lua.market_lua([intel(replace(sold, how="", how_weeks=""), rod)], {M: {LINEN, OTHER}}, {}, generated)
+    flat = market_lua.market_lua([intel(replace(sold, how=""), rod)], {M: {LINEN, OTHER}}, {}, generated)
     assert "H = {  }, K = K1" in flat                                             # H is outside the checksum, as S
     assert re.search(r'checksum = "(\d+):(\d+)"', text).groups() == re.search(r'checksum = "(\d+):(\d+)"', flat).groups()
-    assert "exportVersion = 10," in text
+    assert "exportVersion = 11," in text
+
+
+def test_EX26_each_item_ends_in_its_weeks_of_data():
+    weeks = ",".join(["6"] * 40 + ["3"] * 128)                     # the busiest hours seen in 6 weeks
+    thick = replace(EMPTY, how_weeks=weeks)
+    assert market_lua.item_text(thick).split(";")[0].rsplit(",", 1)[1] == "6"
+    assert market_lua.data_weeks(replace(thick, how_weeks="")) is None

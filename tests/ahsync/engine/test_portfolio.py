@@ -172,7 +172,7 @@ def test_EX17_each_input_names_its_source_from_the_route():
 def test_EX18_the_config_version_is_stable_and_changes_with_any_portfolio_setting():
     ps = portfolio.PortfolioSettings()
     assert portfolio.config_version(ps) == portfolio.config_version(portfolio.PortfolioSettings())
-    changed = {portfolio.config_version(replace(ps, **{name: getattr(ps, name) * 2}))
+    changed = {portfolio.config_version(replace(ps, **{name: getattr(ps, name) * 2 or 1}))
                for name in portfolio.CONFIG_VERSION_KEYS}
     assert len(changed) == len(portfolio.CONFIG_VERSION_KEYS) and portfolio.config_version(ps) not in changed
     assert 0 <= portfolio.config_version(ps) < 2 ** 32
@@ -180,7 +180,7 @@ def test_EX18_the_config_version_is_stable_and_changes_with_any_portfolio_settin
 
 def test_a_version_1_candidate_reads_with_no_window_end():
     body = json.loads(candidate_to_json(rod_candidate(window_end_ms=NOW + HOUR)))
-    assert body["window_end_ms"] == NOW + HOUR and body["v"] == 2
+    assert body["window_end_ms"] == NOW + HOUR and body["v"] == 3
     del body["window_end_ms"]
     body["v"] = 1
     assert candidate_from_json(json.dumps(body)).window_end_ms is None

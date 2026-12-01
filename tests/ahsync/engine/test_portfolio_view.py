@@ -7,6 +7,8 @@ text is the mockup's.
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from dataclasses import replace
 
 import pytest
@@ -17,10 +19,10 @@ from ahsync.engine.plan import Lot, PlanWindow, SellFacts
 from ahsync.engine.plan_views import ItemLook
 from ahsync.engine.position_views import PositionView
 from ahsync.engine.portfolio import Candidate, CharacterGold, PortfolioSettings, accounting
-from ahsync.engine.portfolio_view import (OppRow, PortfolioInputs, _Ctx, each_copper, materials_text,
+from ahsync.engine.portfolio_view import (OppRow, under_minimum, PortfolioInputs, _Ctx, each_copper, materials_text,
                                           portfolio_view, premium_text, reason_detail, uncertain_detail, wait_text,
                                           week_row, when_text)
-from ahsync.engine.selection import Eligibility
+from ahsync.engine.eligibility import Eligibility
 from ahsync.engine.views import COLUMN_HELP
 from ahsync.engine.week import WeekInputs
 from tests.support import mockup_export as mx
@@ -299,3 +301,23 @@ def test_a_week_row_without_a_window_end_shows_its_sale_hour_and_one_selling_now
     now = week_row(OppRow("o", "Silk Cloth", "week", (replace(later, sale_ms=None, window_end_ms=NOW + HOUR),), 1.0),
                    ctx_of())
     assert (now["sell_when"], now["sale_note"], now["wait_note"]) == ("now", "", "Wait 0.00 d · premium 0.00%")
+
+
+def test_PF32_the_best_paying_row_names_the_minimum_only_when_every_paying_row_is_under_it():
+    def alt(cand_id: str, net: float, reason: str):
+        return SimpleNamespace(candidate=SimpleNamespace(cand_id=cand_id, expected_net=net), reason=reason)
+    under = "Under the minimum profit (73s net, minimum 1g)"
+    picks = (SimpleNamespace(cand_id="silk:1", name="Silk Cloth", opp_net=7300.0),
+             SimpleNamespace(cand_id="silk:2", name="Silk Cloth", opp_net=7300.0),
+             SimpleNamespace(cand_id="linen:1", name="Linen Cloth", opp_net=2030.0),
+             SimpleNamespace(cand_id="dud:1", name="Dud", opp_net=-50.0))
+    plan = SimpleNamespace(alternatives=(alt("linen:1", 2030, under), alt("silk:1", 4500, under),
+                                         alt("silk:2", 2800, under), alt("dud:1", -50, "Insufficient liquidity: 1/day, 9 planned")),
+                           picks=picks)
+    assert under_minimum(plan, 10000) == ("Silk Cloth", 7300, 10000)     # the dud doesn't pay
+    blocked = SimpleNamespace(alternatives=(*plan.alternatives, alt("x:1", 900, "Missing materials: 2 Iron Bar")),
+                              picks=(*picks, SimpleNamespace(cand_id="x:1", name="X", opp_net=900.0)))
+    assert under_minimum(blocked, 10000) is None                           # a paying row blocked otherwise
+    assert under_minimum(None, 10000) is None
+    assert under_minimum(SimpleNamespace(alternatives=(), picks=()), 10000) is None
+

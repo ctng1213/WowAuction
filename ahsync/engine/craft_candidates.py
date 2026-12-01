@@ -21,7 +21,7 @@ from ahsync.engine.craft_plan import (best_sale, chain_actions, consume, craft_o
                                       units_made, use_held)
 from ahsync.engine.plan import OptionValue, PlanAction, PostOption, SellFacts, post_options, window_id
 from ahsync.engine.portfolio import CapacityClaim, OwnedClaim, Requirements, route_text, timing_tag
-from ahsync.engine.selection import Eligibility
+from ahsync.engine.eligibility import Eligibility
 from ahsync.engine.craft_plan import CraftWorld
 from ahsync.engine.week import PlanWorld
 

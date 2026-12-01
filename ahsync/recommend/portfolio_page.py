@@ -13,7 +13,7 @@ from ahsync.engine.allocation import PortfolioPlan
 from ahsync.engine.portfolio import CharacterGold
 from ahsync.engine.position_views import PositionView
 from ahsync.engine.portfolio_view import PortfolioInputs, portfolio_view
-from ahsync.engine.selection import STALE_MS
+from ahsync.engine.eligibility import STALE_MS
 from ahsync.history.reads import ItemInfo
 from ahsync.intel.contract import ItemIntel
 from ahsync.recommend.plan_pages import item_looks

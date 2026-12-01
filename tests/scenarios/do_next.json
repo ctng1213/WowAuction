@@ -1,0 +1,2447 @@
+[
+ {
+  "id": "DN1",
+  "name": "the rows rank by adjusted profit and show their expected net",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "tl",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thick Leather",
+     "key": 4304,
+     "qty": 30,
+     "cost": 160800,
+     "net": 55000,
+     "rank_net": 55000,
+     "sale_ms": 1728586800000,
+     "chance": 0.85,
+     "ready_ms": 1728417600000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": {
+      "slot_text": "Tue 20:00",
+      "planned_cost": 160800,
+      "cost_now": 169800
+     },
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "mb",
+     "char_id": "Amaya-Grommash",
+     "action": "mail",
+     "item": "Mithril Bar",
+     "key": 3860,
+     "qty": 4,
+     "cost": null,
+     "net": null,
+     "rank_net": 24000.0,
+     "sale_ms": 1728500400000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "to Brugan",
+     "note": "for Mithril Spurs +2g 40s Wed",
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "elixir",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Elixir of the Mongoose",
+     "key": 13452,
+     "qty": 5,
+     "cost": 30000,
+     "net": 18000,
+     "rank_net": 18000,
+     "sale_ms": 1728324000000,
+     "chance": 0.88,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "mage",
+     "char_id": "Amaya-Grommash",
+     "action": "collect",
+     "item": "Mageweave Cloth",
+     "key": 4338,
+     "qty": 15,
+     "cost": null,
+     "net": 6000,
+     "rank_net": 6000,
+     "sale_ms": 1728298800000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "collect: 2g 56s 50c waiting",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": true
+    },
+    {
+     "row_id": "rugged",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Rugged Leather",
+     "key": 8170,
+     "qty": 40,
+     "cost": 60000,
+     "net": 14000,
+     "rank_net": 14000,
+     "sale_ms": 1728586800000,
+     "chance": 0.78,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "ridge",
+     "char_id": "Amaya-Grommash",
+     "action": "de",
+     "item": "Ridge Cleaver of the Bear",
+     "key": 15263,
+     "qty": 1,
+     "cost": 15000,
+     "net": 10500,
+     "rank_net": 10500,
+     "sale_ms": 1728324000000,
+     "chance": 1.0,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell shard today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "thorium",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thorium Bar",
+     "key": 12359,
+     "qty": 20,
+     "cost": 80000,
+     "net": 11000,
+     "rank_net": 11000,
+     "sale_ms": 1728414000000,
+     "chance": 0.84,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Tue 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "shard",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Large Brilliant Shard",
+     "key": 14344,
+     "qty": 6,
+     "cost": 72000,
+     "net": 12000,
+     "rank_net": 12000,
+     "sale_ms": 1728759600000,
+     "chance": 0.8,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Sat 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "runed",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Runed Copper Rod",
+     "key": 6218,
+     "qty": 1,
+     "cost": 37000,
+     "net": 16300,
+     "rank_net": 16300,
+     "sale_ms": 1728842400000,
+     "chance": 0.82,
+     "ready_ms": 1728297480000,
+     "waiting": "Copper Bar in the mail, 11:38",
+     "when": "sell Sun 18:00",
+     "note": null,
+     "timed": null,
+     "path": "craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12% over its average price)",
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "order": [
+    "tl",
+    "mb",
+    "elixir",
+    "runed",
+    "rugged",
+    "ridge",
+    "thorium",
+    "shard",
+    "mage"
+   ],
+   "adjusted": {
+    "tl": 34915,
+    "mb": 18935,
+    "elixir": 18000,
+    "runed": 11122,
+    "rugged": 10626,
+    "ridge": 10500,
+    "thorium": 9035,
+    "shard": 8466,
+    "mage": 6000
+   },
+   "placed": {
+    "tl": {
+     "now": true,
+     "net": 46000,
+     "cost": 169800,
+     "when": "sell Thu 19:00",
+     "why": "or buy Tue 20:00, when cheaper, for +90s extra profit"
+    },
+    "elixir": {
+     "now": true,
+     "net": 18000,
+     "cost": 30000,
+     "when": "sell today 18:00",
+     "why": null
+    }
+   }
+  },
+  "why": "Thick Leather 4g 60s at Thu 19:00: wait 3.35 d, premium 31.75%, 46000 / 1.3175 = 34915; tonight's rows have no premium; the adjusted values order the list and the rows show the net"
+ },
+ {
+  "id": "DN2",
+  "name": "the craft with a chance comes before the mail with none at the same value and hour",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "spurs",
+     "char_id": "Brugan-Grommash",
+     "action": "craft",
+     "item": "Mithril Spurs",
+     "key": 7969,
+     "qty": 2,
+     "cost": 36000,
+     "net": 24000,
+     "rank_net": 24000,
+     "sale_ms": 1728500400000,
+     "chance": 0.78,
+     "ready_ms": 1728297480000,
+     "waiting": "Mithril Bar from Amaya",
+     "when": "sell Wed 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "mb",
+     "char_id": "Amaya-Grommash",
+     "action": "mail",
+     "item": "Mithril Bar",
+     "key": 3860,
+     "qty": 4,
+     "cost": null,
+     "net": null,
+     "rank_net": 24000.0,
+     "sale_ms": 1728500400000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "to Brugan",
+     "note": "for Mithril Spurs +2g 40s Wed",
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "order": [
+    "spurs",
+    "mb"
+   ],
+   "adjusted": {
+    "spurs": 18935,
+    "mb": 18935
+   }
+  },
+  "why": "both rank 2g 40s at Wed 19:00; the chance breaks it (78% against none)"
+ },
+ {
+  "id": "DN2",
+  "name": "an exact tie goes to item name then character id then row id",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "z",
+     "char_id": "Brugan-Grommash",
+     "action": "buy",
+     "item": "Linen Cloth",
+     "key": 1,
+     "qty": 1,
+     "cost": 100,
+     "net": 5000,
+     "rank_net": 5000,
+     "sale_ms": 1728324000000,
+     "chance": 0.5,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "y",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Linen Cloth",
+     "key": 1,
+     "qty": 1,
+     "cost": 100,
+     "net": 5000,
+     "rank_net": 5000,
+     "sale_ms": 1728324000000,
+     "chance": 0.5,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "x",
+     "char_id": "Brugan-Grommash",
+     "action": "buy",
+     "item": "Bolt of Silk",
+     "key": 1,
+     "qty": 1,
+     "cost": 100,
+     "net": 5000,
+     "rank_net": 5000,
+     "sale_ms": 1728324000000,
+     "chance": 0.5,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "w",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Linen Cloth",
+     "key": 1,
+     "qty": 1,
+     "cost": 100,
+     "net": 5000,
+     "rank_net": 5000,
+     "sale_ms": 1728324000000,
+     "chance": 0.5,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "order": [
+    "x",
+    "w",
+    "y",
+    "z"
+   ]
+  },
+  "why": "Bolt before Linen; Amaya before Brugan; w before y; never input order"
+ },
+ {
+  "id": "DN3",
+  "name": "the craft waits for its mail and the sunday post for its hour",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "runed",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Runed Copper Rod",
+     "key": 6218,
+     "qty": 1,
+     "cost": 37000,
+     "net": 16300,
+     "rank_net": 16300,
+     "sale_ms": 1728842400000,
+     "chance": 0.82,
+     "ready_ms": 1728297480000,
+     "waiting": "Copper Bar in the mail, 11:38",
+     "when": "sell Sun 18:00",
+     "note": null,
+     "timed": null,
+     "path": "craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12% over its average price)",
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "post",
+     "char_id": "Amaya-Grommash",
+     "action": "post",
+     "item": "Wool Cloth",
+     "key": 2592,
+     "qty": 20,
+     "cost": null,
+     "net": 4720,
+     "rank_net": 4720,
+     "sale_ms": 1728846000000,
+     "chance": 0.9,
+     "ready_ms": 1728813600000,
+     "waiting": null,
+     "when": "post Sun 10:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "now": [],
+   "later": [
+    "runed",
+    "post"
+   ],
+   "placed": {
+    "runed": {
+     "now": false,
+     "net": 16300,
+     "cost": 37000,
+     "when": "Copper Bar in the mail, 11:38",
+     "why": null
+    },
+    "post": {
+     "now": false,
+     "net": 4720,
+     "cost": null,
+     "when": "post Sun 10:00",
+     "why": null
+    }
+   }
+  },
+  "why": "before 11:38 the craft waits for its Copper Bar; the post is not due until Sun 10:00"
+ },
+ {
+  "id": "DN3",
+  "name": "from the mail snapshot on the craft is now",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "runed",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Runed Copper Rod",
+     "key": 6218,
+     "qty": 1,
+     "cost": 37000,
+     "net": 16300,
+     "rank_net": 16300,
+     "sale_ms": 1728842400000,
+     "chance": 0.82,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Sun 18:00",
+     "note": null,
+     "timed": null,
+     "path": "craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12% over its average price)",
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728301080000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "now": [
+    "runed"
+   ],
+   "later": [],
+   "placed": {
+    "runed": {
+     "now": true,
+     "net": 16300,
+     "cost": 37000,
+     "when": "sell Sun 18:00",
+     "why": null
+    }
+   }
+  },
+  "why": "nothing left to wait for"
+ },
+ {
+  "id": "DN4",
+  "name": "now is whatever can be done this moment whenever its profit lands",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "tl",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thick Leather",
+     "key": 4304,
+     "qty": 30,
+     "cost": 160800,
+     "net": 55000,
+     "rank_net": 55000,
+     "sale_ms": 1728586800000,
+     "chance": 0.85,
+     "ready_ms": 1728417600000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": {
+      "slot_text": "Tue 20:00",
+      "planned_cost": 160800,
+      "cost_now": 169800
+     },
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "elixir",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Elixir of the Mongoose",
+     "key": 13452,
+     "qty": 5,
+     "cost": 30000,
+     "net": 18000,
+     "rank_net": 18000,
+     "sale_ms": 1728324000000,
+     "chance": 0.88,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "now": [
+    "tl",
+    "elixir"
+   ],
+   "later": []
+  },
+  "why": "Thick Leather sells Thursday and is Now; there is no 8 h window"
+ },
+ {
+  "id": "DN5",
+  "name": "with only 20 on the book the timed buy waits for tuesday",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "tl",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thick Leather",
+     "key": 4304,
+     "qty": 30,
+     "cost": 160800,
+     "net": 55000,
+     "rank_net": 55000,
+     "sale_ms": 1728586800000,
+     "chance": 0.85,
+     "ready_ms": 1728417600000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": {
+      "slot_text": "Tue 20:00",
+      "planned_cost": 160800,
+      "cost_now": null
+     },
+     "path": null,
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "now": [],
+   "later": [
+    "tl"
+   ],
+   "adjusted": {
+    "tl": 41746
+   },
+   "placed": {
+    "tl": {
+     "now": false,
+     "net": 55000,
+     "cost": 160800,
+     "when": "buy Tue 20:00",
+     "why": null
+    }
+   }
+  },
+  "why": "the book lacks the units: Later at 5g 50s, 55000 / 1.3175 = 41746"
+ },
+ {
+  "id": "DN5",
+  "name": "at 21g 40s the net now is under the minimum so it waits",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "tl",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thick Leather",
+     "key": 4304,
+     "qty": 30,
+     "cost": 160800,
+     "net": 55000,
+     "rank_net": 55000,
+     "sale_ms": 1728586800000,
+     "chance": 0.85,
+     "ready_ms": 1728417600000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": {
+      "slot_text": "Tue 20:00",
+      "planned_cost": 160800,
+      "cost_now": 214000
+     },
+     "path": null,
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "now": [],
+   "later": [
+    "tl"
+   ],
+   "placed": {
+    "tl": {
+     "now": false,
+     "net": 55000,
+     "cost": 160800,
+     "when": "buy Tue 20:00",
+     "why": null
+    }
+   }
+  },
+  "why": "55000 - (214000 - 160800) = 1800, 18s, under 1g"
+ },
+ {
+  "id": "DN6",
+  "name": "a funded stock row and the position on the same units are one row",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "kit",
+     "char_id": "Brugan-Grommash",
+     "action": "post",
+     "item": "Medium Armor Kit",
+     "key": 2313,
+     "qty": 10,
+     "cost": null,
+     "net": 9000,
+     "rank_net": 9000,
+     "sale_ms": 1728324000000,
+     "chance": 0.76,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "post now",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": true,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0,
+   "positions": [
+    {
+     "row_id": "kit-pos",
+     "char_id": "Brugan-Grommash",
+     "action": "relist",
+     "item": "Medium Armor Kit",
+     "key": 2313,
+     "qty": 10,
+     "cost": null,
+     "net": 9000,
+     "rank_net": 9000,
+     "sale_ms": 1728324000000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "relist: undercut by 40c",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": true
+    }
+   ]
+  },
+  "expect": {
+   "order": [
+    "kit"
+   ],
+   "now": [
+    "kit"
+   ],
+   "placed": {
+    "kit": {
+     "now": true,
+     "net": 9000,
+     "cost": null,
+     "when": "relist: undercut by 40c",
+     "why": null
+    }
+   }
+  },
+  "why": "the funded row stays, with the position's next action as its When"
+ },
+ {
+  "id": "DN6",
+  "name": "a position no funded row covers keeps its own row",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "elixir",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Elixir of the Mongoose",
+     "key": 13452,
+     "qty": 5,
+     "cost": 30000,
+     "net": 18000,
+     "rank_net": 18000,
+     "sale_ms": 1728324000000,
+     "chance": 0.88,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0,
+   "positions": [
+    {
+     "row_id": "kit-pos",
+     "char_id": "Brugan-Grommash",
+     "action": "relist",
+     "item": "Medium Armor Kit",
+     "key": 2313,
+     "qty": 10,
+     "cost": null,
+     "net": 9000,
+     "rank_net": 9000,
+     "sale_ms": 1728324000000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "relist: undercut by 40c",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": true
+    }
+   ]
+  },
+  "expect": {
+   "order": [
+    "elixir",
+    "kit-pos"
+   ],
+   "now": [
+    "elixir",
+    "kit-pos"
+   ]
+  },
+  "why": "nothing funded uses the kit's units"
+ },
+ {
+  "id": "DN7",
+  "name": "a mail step shows no net and adds nothing",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "mb",
+     "char_id": "Amaya-Grommash",
+     "action": "mail",
+     "item": "Mithril Bar",
+     "key": 3860,
+     "qty": 4,
+     "cost": null,
+     "net": null,
+     "rank_net": 24000.0,
+     "sale_ms": 1728500400000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "to Brugan",
+     "note": "for Mithril Spurs +2g 40s Wed",
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "elixir",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Elixir of the Mongoose",
+     "key": 13452,
+     "qty": 5,
+     "cost": 30000,
+     "net": 18000,
+     "rank_net": 18000,
+     "sale_ms": 1728324000000,
+     "chance": 0.88,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "order": [
+    "mb",
+    "elixir"
+   ],
+   "now_header": "2 actions · +1g 80s",
+   "total": 18000,
+   "placed": {
+    "mb": {
+     "now": true,
+     "net": null,
+     "cost": null,
+     "when": "to Brugan",
+     "why": "for Mithril Spurs +2g 40s Wed"
+    }
+   }
+  },
+  "why": "ranked at 1g 89s 35c by its chain; it adds 0"
+ },
+ {
+  "id": "DN8",
+  "name": "the addon shows the top eight then each group's more line",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "tl",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thick Leather",
+     "key": 4304,
+     "qty": 30,
+     "cost": 160800,
+     "net": 55000,
+     "rank_net": 55000,
+     "sale_ms": 1728586800000,
+     "chance": 0.85,
+     "ready_ms": 1728417600000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": {
+      "slot_text": "Tue 20:00",
+      "planned_cost": 160800,
+      "cost_now": 169800
+     },
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "mb",
+     "char_id": "Amaya-Grommash",
+     "action": "mail",
+     "item": "Mithril Bar",
+     "key": 3860,
+     "qty": 4,
+     "cost": null,
+     "net": null,
+     "rank_net": 24000.0,
+     "sale_ms": 1728500400000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "to Brugan",
+     "note": "for Mithril Spurs +2g 40s Wed",
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "elixir",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Elixir of the Mongoose",
+     "key": 13452,
+     "qty": 5,
+     "cost": 30000,
+     "net": 18000,
+     "rank_net": 18000,
+     "sale_ms": 1728324000000,
+     "chance": 0.88,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "mage",
+     "char_id": "Amaya-Grommash",
+     "action": "collect",
+     "item": "Mageweave Cloth",
+     "key": 4338,
+     "qty": 15,
+     "cost": null,
+     "net": 6000,
+     "rank_net": 6000,
+     "sale_ms": 1728298800000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "collect: 2g 56s 50c waiting",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": true
+    },
+    {
+     "row_id": "rugged",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Rugged Leather",
+     "key": 8170,
+     "qty": 40,
+     "cost": 60000,
+     "net": 14000,
+     "rank_net": 14000,
+     "sale_ms": 1728586800000,
+     "chance": 0.78,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "ridge",
+     "char_id": "Amaya-Grommash",
+     "action": "de",
+     "item": "Ridge Cleaver of the Bear",
+     "key": 15263,
+     "qty": 1,
+     "cost": 15000,
+     "net": 10500,
+     "rank_net": 10500,
+     "sale_ms": 1728324000000,
+     "chance": 1.0,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell shard today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "thorium",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thorium Bar",
+     "key": 12359,
+     "qty": 20,
+     "cost": 80000,
+     "net": 11000,
+     "rank_net": 11000,
+     "sale_ms": 1728414000000,
+     "chance": 0.84,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Tue 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "shard",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Large Brilliant Shard",
+     "key": 14344,
+     "qty": 6,
+     "cost": 72000,
+     "net": 12000,
+     "rank_net": 12000,
+     "sale_ms": 1728759600000,
+     "chance": 0.8,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Sat 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "runed",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Runed Copper Rod",
+     "key": 6218,
+     "qty": 1,
+     "cost": 37000,
+     "net": 16300,
+     "rank_net": 16300,
+     "sale_ms": 1728842400000,
+     "chance": 0.82,
+     "ready_ms": 1728297480000,
+     "waiting": "Copper Bar in the mail, 11:38",
+     "when": "sell Sun 18:00",
+     "note": null,
+     "timed": null,
+     "path": "craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12% over its average price)",
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": 8,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "now": [
+    "tl",
+    "mb",
+    "elixir",
+    "rugged",
+    "ridge",
+    "thorium",
+    "shard"
+   ],
+   "later": [
+    "runed"
+   ],
+   "now_header": "8 actions · +11g 75s",
+   "now_more": "+ 1 more · +60s",
+   "later_header": "1 action · +1g 63s",
+   "later_more": null,
+   "total": 133800,
+   "hidden": 0
+  },
+  "why": "Mageweave Cloth ranks ninth and is cut"
+ },
+ {
+  "id": "DN8",
+  "name": "details removes the cut",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "tl",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thick Leather",
+     "key": 4304,
+     "qty": 30,
+     "cost": 160800,
+     "net": 55000,
+     "rank_net": 55000,
+     "sale_ms": 1728586800000,
+     "chance": 0.85,
+     "ready_ms": 1728417600000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": {
+      "slot_text": "Tue 20:00",
+      "planned_cost": 160800,
+      "cost_now": 169800
+     },
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "mb",
+     "char_id": "Amaya-Grommash",
+     "action": "mail",
+     "item": "Mithril Bar",
+     "key": 3860,
+     "qty": 4,
+     "cost": null,
+     "net": null,
+     "rank_net": 24000.0,
+     "sale_ms": 1728500400000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "to Brugan",
+     "note": "for Mithril Spurs +2g 40s Wed",
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "elixir",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Elixir of the Mongoose",
+     "key": 13452,
+     "qty": 5,
+     "cost": 30000,
+     "net": 18000,
+     "rank_net": 18000,
+     "sale_ms": 1728324000000,
+     "chance": 0.88,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "mage",
+     "char_id": "Amaya-Grommash",
+     "action": "collect",
+     "item": "Mageweave Cloth",
+     "key": 4338,
+     "qty": 15,
+     "cost": null,
+     "net": 6000,
+     "rank_net": 6000,
+     "sale_ms": 1728298800000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "collect: 2g 56s 50c waiting",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": true
+    },
+    {
+     "row_id": "rugged",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Rugged Leather",
+     "key": 8170,
+     "qty": 40,
+     "cost": 60000,
+     "net": 14000,
+     "rank_net": 14000,
+     "sale_ms": 1728586800000,
+     "chance": 0.78,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "ridge",
+     "char_id": "Amaya-Grommash",
+     "action": "de",
+     "item": "Ridge Cleaver of the Bear",
+     "key": 15263,
+     "qty": 1,
+     "cost": 15000,
+     "net": 10500,
+     "rank_net": 10500,
+     "sale_ms": 1728324000000,
+     "chance": 1.0,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell shard today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "thorium",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thorium Bar",
+     "key": 12359,
+     "qty": 20,
+     "cost": 80000,
+     "net": 11000,
+     "rank_net": 11000,
+     "sale_ms": 1728414000000,
+     "chance": 0.84,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Tue 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "shard",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Large Brilliant Shard",
+     "key": 14344,
+     "qty": 6,
+     "cost": 72000,
+     "net": 12000,
+     "rank_net": 12000,
+     "sale_ms": 1728759600000,
+     "chance": 0.8,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Sat 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "runed",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Runed Copper Rod",
+     "key": 6218,
+     "qty": 1,
+     "cost": 37000,
+     "net": 16300,
+     "rank_net": 16300,
+     "sale_ms": 1728842400000,
+     "chance": 0.82,
+     "ready_ms": 1728297480000,
+     "waiting": "Copper Bar in the mail, 11:38",
+     "when": "sell Sun 18:00",
+     "note": null,
+     "timed": null,
+     "path": "craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12% over its average price)",
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": null,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "now": [
+    "tl",
+    "mb",
+    "elixir",
+    "rugged",
+    "ridge",
+    "thorium",
+    "shard",
+    "mage"
+   ],
+   "later": [
+    "runed"
+   ],
+   "now_more": null,
+   "total": 133800
+  },
+  "why": "all nine rows"
+ },
+ {
+  "id": "DN9",
+  "name": "both characters on the dashboard cut at ten",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "tl",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thick Leather",
+     "key": 4304,
+     "qty": 30,
+     "cost": 160800,
+     "net": 55000,
+     "rank_net": 55000,
+     "sale_ms": 1728586800000,
+     "chance": 0.85,
+     "ready_ms": 1728417600000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": {
+      "slot_text": "Tue 20:00",
+      "planned_cost": 160800,
+      "cost_now": 169800
+     },
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "mb",
+     "char_id": "Amaya-Grommash",
+     "action": "mail",
+     "item": "Mithril Bar",
+     "key": 3860,
+     "qty": 4,
+     "cost": null,
+     "net": null,
+     "rank_net": 24000.0,
+     "sale_ms": 1728500400000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "to Brugan",
+     "note": "for Mithril Spurs +2g 40s Wed",
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "elixir",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Elixir of the Mongoose",
+     "key": 13452,
+     "qty": 5,
+     "cost": 30000,
+     "net": 18000,
+     "rank_net": 18000,
+     "sale_ms": 1728324000000,
+     "chance": 0.88,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "mage",
+     "char_id": "Amaya-Grommash",
+     "action": "collect",
+     "item": "Mageweave Cloth",
+     "key": 4338,
+     "qty": 15,
+     "cost": null,
+     "net": 6000,
+     "rank_net": 6000,
+     "sale_ms": 1728298800000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "collect: 2g 56s 50c waiting",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": true
+    },
+    {
+     "row_id": "rugged",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Rugged Leather",
+     "key": 8170,
+     "qty": 40,
+     "cost": 60000,
+     "net": 14000,
+     "rank_net": 14000,
+     "sale_ms": 1728586800000,
+     "chance": 0.78,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "ridge",
+     "char_id": "Amaya-Grommash",
+     "action": "de",
+     "item": "Ridge Cleaver of the Bear",
+     "key": 15263,
+     "qty": 1,
+     "cost": 15000,
+     "net": 10500,
+     "rank_net": 10500,
+     "sale_ms": 1728324000000,
+     "chance": 1.0,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell shard today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "thorium",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thorium Bar",
+     "key": 12359,
+     "qty": 20,
+     "cost": 80000,
+     "net": 11000,
+     "rank_net": 11000,
+     "sale_ms": 1728414000000,
+     "chance": 0.84,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Tue 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "shard",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Large Brilliant Shard",
+     "key": 14344,
+     "qty": 6,
+     "cost": 72000,
+     "net": 12000,
+     "rank_net": 12000,
+     "sale_ms": 1728759600000,
+     "chance": 0.8,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Sat 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "runed",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Runed Copper Rod",
+     "key": 6218,
+     "qty": 1,
+     "cost": 37000,
+     "net": 16300,
+     "rank_net": 16300,
+     "sale_ms": 1728842400000,
+     "chance": 0.82,
+     "ready_ms": 1728297480000,
+     "waiting": "Copper Bar in the mail, 11:38",
+     "when": "sell Sun 18:00",
+     "note": null,
+     "timed": null,
+     "path": "craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12% over its average price)",
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "silver",
+     "char_id": "Brugan-Grommash",
+     "action": "craft",
+     "item": "Silver Rod",
+     "key": 6338,
+     "qty": 1,
+     "cost": 12000,
+     "net": 40000,
+     "rank_net": 40000,
+     "sale_ms": 1728324000000,
+     "chance": 0.9,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "spurs",
+     "char_id": "Brugan-Grommash",
+     "action": "craft",
+     "item": "Mithril Spurs",
+     "key": 7969,
+     "qty": 2,
+     "cost": 36000,
+     "net": 24000,
+     "rank_net": 24000,
+     "sale_ms": 1728500400000,
+     "chance": 0.78,
+     "ready_ms": 1728297480000,
+     "waiting": "Mithril Bar from Amaya",
+     "when": "sell Wed 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "kit",
+     "char_id": "Brugan-Grommash",
+     "action": "post",
+     "item": "Medium Armor Kit",
+     "key": 2313,
+     "qty": 10,
+     "cost": null,
+     "net": 9000,
+     "rank_net": 9000,
+     "sale_ms": 1728324000000,
+     "chance": 0.76,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "post now",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": true,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": 10,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "order": [
+    "silver",
+    "tl",
+    "spurs",
+    "mb",
+    "elixir",
+    "runed",
+    "rugged",
+    "ridge",
+    "thorium",
+    "kit",
+    "shard",
+    "mage"
+   ],
+   "now": [
+    "silver",
+    "tl",
+    "mb",
+    "elixir",
+    "rugged",
+    "ridge",
+    "thorium",
+    "kit"
+   ],
+   "later": [
+    "spurs",
+    "runed"
+   ],
+   "now_header": "10 actions · +16g 65s",
+   "now_more": "+ 2 more · +1g 80s",
+   "later_header": "2 actions · +4g 3s",
+   "total": 206800
+  },
+  "why": "the cut hides the Shard and the Mageweave; Later 2g 40s + 1g 63s"
+ },
+ {
+  "id": "DN10",
+  "name": "min chance hides before the cut and every total stays",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "tl",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thick Leather",
+     "key": 4304,
+     "qty": 30,
+     "cost": 160800,
+     "net": 55000,
+     "rank_net": 55000,
+     "sale_ms": 1728586800000,
+     "chance": 0.85,
+     "ready_ms": 1728417600000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": {
+      "slot_text": "Tue 20:00",
+      "planned_cost": 160800,
+      "cost_now": 169800
+     },
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "mb",
+     "char_id": "Amaya-Grommash",
+     "action": "mail",
+     "item": "Mithril Bar",
+     "key": 3860,
+     "qty": 4,
+     "cost": null,
+     "net": null,
+     "rank_net": 24000.0,
+     "sale_ms": 1728500400000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "to Brugan",
+     "note": "for Mithril Spurs +2g 40s Wed",
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "elixir",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Elixir of the Mongoose",
+     "key": 13452,
+     "qty": 5,
+     "cost": 30000,
+     "net": 18000,
+     "rank_net": 18000,
+     "sale_ms": 1728324000000,
+     "chance": 0.88,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "mage",
+     "char_id": "Amaya-Grommash",
+     "action": "collect",
+     "item": "Mageweave Cloth",
+     "key": 4338,
+     "qty": 15,
+     "cost": null,
+     "net": 6000,
+     "rank_net": 6000,
+     "sale_ms": 1728298800000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "collect: 2g 56s 50c waiting",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": true
+    },
+    {
+     "row_id": "rugged",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Rugged Leather",
+     "key": 8170,
+     "qty": 40,
+     "cost": 60000,
+     "net": 14000,
+     "rank_net": 14000,
+     "sale_ms": 1728586800000,
+     "chance": 0.78,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Thu 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "ridge",
+     "char_id": "Amaya-Grommash",
+     "action": "de",
+     "item": "Ridge Cleaver of the Bear",
+     "key": 15263,
+     "qty": 1,
+     "cost": 15000,
+     "net": 10500,
+     "rank_net": 10500,
+     "sale_ms": 1728324000000,
+     "chance": 1.0,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell shard today 18:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "thorium",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Thorium Bar",
+     "key": 12359,
+     "qty": 20,
+     "cost": 80000,
+     "net": 11000,
+     "rank_net": 11000,
+     "sale_ms": 1728414000000,
+     "chance": 0.84,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Tue 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "shard",
+     "char_id": "Amaya-Grommash",
+     "action": "buy",
+     "item": "Large Brilliant Shard",
+     "key": 14344,
+     "qty": 6,
+     "cost": 72000,
+     "net": 12000,
+     "rank_net": 12000,
+     "sale_ms": 1728759600000,
+     "chance": 0.8,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "sell Sat 19:00",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": false
+    },
+    {
+     "row_id": "runed",
+     "char_id": "Amaya-Grommash",
+     "action": "craft",
+     "item": "Runed Copper Rod",
+     "key": 6218,
+     "qty": 1,
+     "cost": 37000,
+     "net": 16300,
+     "rank_net": 16300,
+     "sale_ms": 1728842400000,
+     "chance": 0.82,
+     "ready_ms": 1728297480000,
+     "waiting": "Copper Bar in the mail, 11:38",
+     "when": "sell Sun 18:00",
+     "note": null,
+     "timed": null,
+     "path": "craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12% over its average price)",
+     "stock": false,
+     "position": false
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": 8,
+   "min_chance": 0.8
+  },
+  "expect": {
+   "now": [
+    "tl",
+    "mb",
+    "elixir",
+    "ridge",
+    "thorium",
+    "shard",
+    "mage"
+   ],
+   "later": [
+    "runed"
+   ],
+   "now_header": "8 actions · +11g 75s",
+   "now_more": null,
+   "total": 133800,
+   "hidden": 1
+  },
+  "why": "Rugged Leather (78%) is hidden; the 8 left all show; 11g 75s + 1g 63s = 13g 38s"
+ },
+ {
+  "id": "DN14",
+  "name": "held stock is listed when nothing new is funded",
+  "call": "build",
+  "args": {
+   "rows": [
+    {
+     "row_id": "mage",
+     "char_id": "Amaya-Grommash",
+     "action": "collect",
+     "item": "Mageweave Cloth",
+     "key": 4338,
+     "qty": 15,
+     "cost": null,
+     "net": 6000,
+     "rank_net": 6000,
+     "sale_ms": 1728298800000,
+     "chance": null,
+     "ready_ms": 1728297480000,
+     "waiting": null,
+     "when": "collect: 2g 56s 50c waiting",
+     "note": null,
+     "timed": null,
+     "path": null,
+     "stock": false,
+     "position": true
+    }
+   ],
+   "settings": {
+    "now_ms": 1728297480000,
+    "min_profit": 10000,
+    "premium_base": 0.15,
+    "premium_per_day": 0.05,
+    "immediate_hours": 8
+   },
+   "cut": 8,
+   "min_chance": 0.0
+  },
+  "expect": {
+   "now": [
+    "mage"
+   ],
+   "now_header": "1 action · +60s",
+   "total": 6000
+  },
+  "why": "the Mageweave mail is still there"
+ },
+ {
+  "id": "DN10",
+  "name": "the footer counts what min chance hides",
+  "call": "text",
+  "args": {
+   "fn": "hidden_line",
+   "params": [
+    1,
+    0.8
+   ]
+  },
+  "expect": "1 hidden by Min chance 80%",
+  "why": "one row"
+ },
+ {
+  "id": "DN11",
+  "name": "the addon header",
+  "call": "text",
+  "args": {
+   "fn": "header_line",
+   "params": [
+    2100000,
+    70000,
+    133800
+   ]
+  },
+  "expect": "free 210g · tied up 7g · this list +13g 38s",
+  "why": "Amaya's gold, her positions' cost left, the list"
+ },
+ {
+  "id": "DN12",
+  "name": "the later row's path to profit",
+  "call": "text",
+  "args": {
+   "fn": "path_line",
+   "params": [
+    "craft when the Copper Bar arrives (11:38)",
+    "Sun 10:00",
+    "Sun 18:00",
+    1120
+   ]
+  },
+  "expect": "craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12% over its average price)",
+  "why": "how_avg 1.12 is +12%"
+ },
+ {
+  "id": "DN12",
+  "name": "a path through a window under the average",
+  "call": "text",
+  "args": {
+   "fn": "path_line",
+   "params": [
+    "craft now",
+    "Mon 10:00",
+    "Mon 18:00",
+    960
+   ]
+  },
+  "expect": "craft now → post Mon 10:00 → sells best Mon 18:00 (−4% under its average price)",
+  "why": "how_avg 0.96"
+ },
+ {
+  "id": "DN12",
+  "name": "a selling window shows its price each",
+  "call": "text",
+  "args": {
+   "fn": "sell_window_line",
+   "params": [
+    1,
+    "Thu 17:00–22:00",
+    6950,
+    1090,
+    840
+   ]
+  },
+  "expect": "1. Thu 17:00–22:00 · 75s 76c · 84% sells",
+  "why": "69s 50c × 1.09 = 75s 75.5c, half up 75s 76c"
+ },
+ {
+  "id": "DN12",
+  "name": "the third selling window",
+  "call": "text",
+  "args": {
+   "fn": "sell_window_line",
+   "params": [
+    3,
+    "Sat 18:00–22:00",
+    6950,
+    1050,
+    780
+   ]
+  },
+  "expect": "3. Sat 18:00–22:00 · 72s 98c · 78% sells",
+  "why": "69s 50c × 1.05 = 72s 97.5c, half up"
+ },
+ {
+  "id": "DN12",
+  "name": "no median shows a dash",
+  "call": "text",
+  "args": {
+   "fn": "sell_window_line",
+   "params": [
+    1,
+    "Thu 17:00–22:00",
+    null,
+    1090,
+    840
+   ]
+  },
+  "expect": "1. Thu 17:00–22:00 · — · 84% sells",
+  "why": "med30 unavailable"
+ },
+ {
+  "id": "DN12",
+  "name": "no chance leaves its part out",
+  "call": "text",
+  "args": {
+   "fn": "sell_window_line",
+   "params": [
+    2,
+    "Sun 17:00–21:00",
+    6950,
+    1070,
+    null
+   ]
+  },
+  "expect": "2. Sun 17:00–21:00 · 74s 37c",
+  "why": "69s 50c × 1.07 = 74s 36.5c, half up"
+ },
+ {
+  "id": "DN12",
+  "name": "a buying window shows its typical price and weeks seen",
+  "call": "text",
+  "args": {
+   "fn": "buy_window_line",
+   "params": [
+    1,
+    "Tue 18:00–22:00",
+    6950,
+    940,
+    5,
+    6
+   ]
+  },
+  "expect": "1. Tue 18:00–22:00 · 65s 33c · 5/6 wk",
+  "why": "69s 50c × 0.94 = 65s 33c"
+ },
+ {
+  "id": "DN12",
+  "name": "the third buying window",
+  "call": "text",
+  "args": {
+   "fn": "buy_window_line",
+   "params": [
+    3,
+    "Mon 02:00–06:00",
+    6950,
+    970,
+    3,
+    6
+   ]
+  },
+  "expect": "3. Mon 02:00–06:00 · 67s 42c · 3/6 wk",
+  "why": "69s 50c × 0.97 = 67s 41.5c, half up"
+ },
+ {
+  "id": "DN12",
+  "name": "without the weeks of data",
+  "call": "text",
+  "args": {
+   "fn": "buy_window_line",
+   "params": [
+    1,
+    "Tue 18:00–22:00",
+    6950,
+    940,
+    5,
+    null
+   ]
+  },
+  "expect": "1. Tue 18:00–22:00 · 65s 33c · 5 wk",
+  "why": "an older market file"
+ },
+ {
+  "id": "DN12",
+  "name": "the windows the plan uses",
+  "call": "text",
+  "args": {
+   "fn": "plan_windows_line",
+   "params": [
+    "Tue 20:00",
+    1,
+    "Thu 19:00",
+    1
+   ]
+  },
+  "expect": "The plan buys Tue 20:00 and sells Thu 19:00 (windows 1)",
+  "why": "both in window 1"
+ },
+ {
+  "id": "DN12",
+  "name": "different windows are named apart",
+  "call": "text",
+  "args": {
+   "fn": "plan_windows_line",
+   "params": [
+    "Wed 05:00",
+    2,
+    "Thu 19:00",
+    1
+   ]
+  },
+  "expect": "The plan buys Wed 05:00 and sells Thu 19:00 (buy window 2, sell window 1)",
+  "why": "a different window each"
+ },
+ {
+  "id": "DN12",
+  "name": "a sale with no buy and no window",
+  "call": "text",
+  "args": {
+   "fn": "plan_windows_line",
+   "params": [
+    null,
+    null,
+    "Sun 18:00",
+    null
+   ]
+  },
+  "expect": "The plan sells Sun 18:00",
+  "why": "a craft's sale outside the top windows"
+ },
+ {
+  "id": "DN13",
+  "name": "the bottom line",
+  "call": "text",
+  "args": {
+   "fn": "bottom_line",
+   "params": [
+    1,
+    2,
+    8,
+    [
+     "Lesser Mana Potion",
+     "needs 1g 24s more room"
+    ]
+   ]
+  },
+  "expect": "1 waiting · 2 to decide · 8 not funded · best: Lesser Mana Potion, needs 1g 24s more room",
+  "why": "Amaya's"
+ },
+ {
+  "id": "DN13",
+  "name": "an empty part is left out",
+  "call": "text",
+  "args": {
+   "fn": "bottom_line",
+   "params": [
+    0,
+    0,
+    0,
+    null
+   ]
+  },
+  "expect": "",
+  "why": "nothing waits or is excluded"
+ },
+ {
+  "id": "DN13",
+  "name": "a short reason needs 1g 24s more room",
+  "call": "text",
+  "args": {
+   "fn": "short_reason",
+   "params": [
+    "Exceeds risk tolerance (needs 15g, 13g 76s left)",
+    12400,
+    10000
+   ]
+  },
+  "expect": "needs 1g 24s more room",
+  "why": "Exceeds risk tolerance (needs 15g, 13g 76s left)"
+ },
+ {
+  "id": "DN13",
+  "name": "a short reason under the 1g minimum",
+  "call": "text",
+  "args": {
+   "fn": "short_reason",
+   "params": [
+    "Under the minimum profit (73s net, minimum 1g)",
+    null,
+    10000
+   ]
+  },
+  "expect": "under the 1g minimum",
+  "why": "Under the minimum profit (73s net, minimum 1g)"
+ },
+ {
+  "id": "DN13",
+  "name": "a short reason sells 3/day, 40 planned",
+  "call": "text",
+  "args": {
+   "fn": "short_reason",
+   "params": [
+    "Insufficient liquidity: 3/day, 40 planned",
+    null,
+    10000
+   ]
+  },
+  "expect": "sells 3/day, 40 planned",
+  "why": "Insufficient liquidity: 3/day, 40 planned"
+ },
+ {
+  "id": "DN13",
+  "name": "a short reason 1 week of data",
+  "call": "text",
+  "args": {
+   "fn": "short_reason",
+   "params": [
+    "Forecast too uncertain (1 week of data)",
+    null,
+    10000
+   ]
+  },
+  "expect": "1 week of data",
+  "why": "Forecast too uncertain (1 week of data)"
+ },
+ {
+  "id": "DN13",
+  "name": "a short reason needs Enchanting 150",
+  "call": "text",
+  "args": {
+   "fn": "short_reason",
+   "params": [
+    "Required profession unavailable: Enchanting 150",
+    null,
+    10000
+   ]
+  },
+  "expect": "needs Enchanting 150",
+  "why": "Required profession unavailable: Enchanting 150"
+ },
+ {
+  "id": "DN13",
+  "name": "a short reason missing 2 Iron Bar",
+  "call": "text",
+  "args": {
+   "fn": "short_reason",
+   "params": [
+    "Missing materials: 2 Iron Bar",
+    null,
+    10000
+   ]
+  },
+  "expect": "missing 2 Iron Bar",
+  "why": "Missing materials: 2 Iron Bar"
+ },
+ {
+  "id": "DN13",
+  "name": "a short reason prices too old",
+  "call": "text",
+  "args": {
+   "fn": "short_reason",
+   "params": [
+    "Forecast too stale (prices 30 h old)",
+    null,
+    10000
+   ]
+  },
+  "expect": "prices too old",
+  "why": "Forecast too stale (prices 30 h old)"
+ },
+ {
+  "id": "DN13",
+  "name": "a short reason the list is full",
+  "call": "text",
+  "args": {
+   "fn": "short_reason",
+   "params": [
+    "Recommendation limit reached (20 of 20 today)",
+    null,
+    10000
+   ]
+  },
+  "expect": "the list is full",
+  "why": "Recommendation limit reached (20 of 20 today)"
+ },
+ {
+  "id": "DN13",
+  "name": "a short reason Something new",
+  "call": "text",
+  "args": {
+   "fn": "short_reason",
+   "params": [
+    "Something new",
+    null,
+    10000
+   ]
+  },
+  "expect": "Something new",
+  "why": "Something new"
+ }
+]

@@ -59,7 +59,7 @@ from ahsync.intel.contract import (IntelWindow, ItemIntel, MarketIntelligence, a
 MARKET_SCHEMA_VERSION = 1      # the addon refuses any other (FM17)
 # Bumped on ANY change to either addon file's format, additive or not, so an addon and an AHSync of
 # different builds say which side is stale (SPEC §3.5, FM34, FM35). Equals AHProfit.EXPORT_VERSION (Core/Market.lua).
-EXPORT_VERSION = 10             # 10: the CD rows' third field is Profit / day, not Per week (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
+EXPORT_VERSION = 11             # 11: K lines end in oppNet;costNow, the portfolio string in minProfit, positions in their kind, I lines in dataWeeks (Do next M1, M3; EX26); 10: the CD rows' third field is Profit / day, not Per week (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
                                 # paid (EX22); 6: the tooltip's market lines: sell-through, supply 7/14, Sell Chance Now, windows' percentages, coverage30 (M33b);
                                 # 5: market items end in salesDays (EX21); 4: K, G and the portfolio snapshot (EX17, EX18); 3: closes30 (TT23, PP4); 2: a mail's
                                 # recipient (EX16)
@@ -148,6 +148,18 @@ def windows_text(windows: Sequence[IntelWindow]) -> str:
                        else "") for w in windows)
 
 
+def data_weeks(s: ItemIntel) -> int | None:
+    """The weeks of data behind an item's hour pattern: the total of a buy window's "5/6 wk" (SPEC §3.4D.11, EX26).
+
+    Args:
+        s: The item's intelligence.
+
+    Returns:
+        The most weeks any hour of its `how` was seen; None without a pattern.
+    """
+    return max(int(n) for n in profile.expand(s.how_weeks)) if s.how_weeks else None
+
+
 def item_text(s: ItemIntel, full: bool = True) -> str:
     """One item's string (module docstring, EX2).
 
@@ -172,7 +184,8 @@ def item_text(s: ItemIntel, full: bool = True) -> str:
               _num(s.supply7), _num(s.supply14), _milli(s.sell_chance),               # M33b, TT36, TT37
               *(_milli(r) for r in s.sell_through), "" if s.sell_through_how == "---" else s.sell_through_how,
               "" if s.commodity is None else ("1" if s.commodity else "0"),           # M33b, TT37-TT39
-              _num(priced.level), _num(priced.low), _num(priced.high)]               # SP2c, EX25
+              _num(priced.level), _num(priced.low), _num(priced.high),               # SP2c, EX25
+              _num(data_weeks(s))]                                                     # Do next M3, EX26
     return f"{','.join(fields).rstrip(',')};{windows_text(s.sell_windows[:top])};{windows_text(s.buy_windows[:top])}"
 
 

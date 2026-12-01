@@ -94,10 +94,6 @@ CD28
 SM23 SM24
 
 # Do next batch (SPEC §3.4D.11; mockup docs/mockups/do-next.html, approved 2026-11-29)
-PF31 PF32
-DN1-DN14
 D109-D114
 A107-A113
 UI32
-SEC23
-EX26

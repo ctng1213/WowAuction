@@ -103,6 +103,7 @@ class Config:
     horizon_days: int = 7
     candidate_pool: int = 400                   # buys kept past their first batch (§3.4D.3), ≥ candidate_export
     swap_candidates: int = 50                   # excluded batches the swap pass tries (§3.4D.4)
+    min_profit: int = 10000                     # copper: an opportunity netting less is not funded, 0-1,000,000 (§3.4D.11)
     session_confirm_units: int = 20             # gathered units that confirm a farming session, 1-1000 (§3.4E.4)
     session_gap_minutes: int = 15               # minutes without loot that end a farming session, 1-120
     timing_edge_min_strength: int = 40          # Gathering shows a sell window from this seasonality strength, 0-100
@@ -145,7 +146,7 @@ for _name in ("retention_days", "dashboard_port", "mcp_port", "live_refresh_minu
               "max_craft_depth", "max_actions_per_day", "min_gear_units", "pattern_full_weeks",
               "immediate_hours", "top_buy_windows", "top_sell_windows", "today_limit", "week_limit",
               "candidate_export", "horizon_days", "candidate_pool", "swap_candidates", "session_confirm_units",
-              "session_gap_minutes", "timing_edge_min_strength"):
+              "session_gap_minutes", "timing_edge_min_strength", "min_profit"):
     _TYPES[_name] = _INT
 for _name in ("min_flip_margin", "default_sell_prob", "default_sell_prob_cheapest", "volume_prior_per_day",
               "volume_prior_hours", "default_undercut_share", "own_record_weight",
@@ -271,7 +272,7 @@ def _check_values(text: str, values: dict) -> None:
 # Whole-number portfolio settings -> (lowest, highest) allowed (SPEC §3.6); None = no upper bound.
 _PORTFOLIO_RANGES: dict[str, tuple[int, int | None]] = {
     "top_buy_windows": (1, 10), "top_sell_windows": (1, 10), "today_limit": (1, 100), "week_limit": (1, 100),
-    "candidate_export": (20, None), "swap_candidates": (1, None),
+    "candidate_export": (20, None), "swap_candidates": (1, None), "min_profit": (0, 1_000_000),
     "session_confirm_units": (1, 1000), "session_gap_minutes": (1, 120),     # Gathering (§3.4E.4), not configVersion
     "timing_edge_min_strength": (0, 100),                                    # Gathering (§3.4E.7), not configVersion
 
@@ -509,6 +510,20 @@ def write_setting(path: Path, name: str, value: object, formatted: str) -> None:
     os.replace(temp, path)
 
 
+def write_min_profit(path: Path, value: int) -> None:
+    """Rewrite config.toml's min_profit line atomically (SPEC §3.5 POST /api/min_profit, §5.2, SEC23).
+
+    Args:
+        path: config.toml (a missing file is created with just this line).
+        value: The new minimum profit, copper.
+
+    Raises:
+        OSError: The file couldn't be read or replaced; it is left as it was.
+        ConfigError: The rewritten text wouldn't read back with this value (the file is left as it was).
+    """
+    write_setting(path, "min_profit", int(value), str(int(value)))
+
+
 def write_risk_tolerance(path: Path, value: float) -> None:
     """Rewrite config.toml's risk_tolerance line atomically (SPEC §3.5, §5.2, SEC11).
 
@@ -637,7 +652,7 @@ def portfolio_settings(config: Config) -> PortfolioSettings:
     return PortfolioSettings(config.risk_tolerance, config.premium_base, config.premium_per_day,
                              config.immediate_hours, config.top_buy_windows, config.top_sell_windows,
                              config.today_limit, config.week_limit, config.candidate_export, config.horizon_days,
-                             config.candidate_pool, config.swap_candidates)
+                             config.candidate_pool, config.swap_candidates, config.min_profit)
 
 
 def record_settings(config: Config) -> RecordSettings:

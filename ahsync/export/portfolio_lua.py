@@ -24,7 +24,7 @@ from collections.abc import Mapping, Sequence
 
 from ahsync.engine.graph import Graph
 from ahsync.engine.portfolio import Candidate, input_sources
-from ahsync.engine.selection import reason_code
+from ahsync.engine.eligibility import reason_code
 from ahsync.engine.views import round_half_up
 
 
@@ -40,24 +40,27 @@ def _field(value: object) -> str:
     return "" if value is None else str(value)
 
 
-def candidate_text(c: Candidate, status: str) -> str:
-    """One exported candidate (SPEC §3.5 `K`, EX17).
+def candidate_text(c: Candidate, status: str, opp_net: float | None = None) -> str:
+    """One exported candidate (SPEC §3.5 `K`, EX17, EX26).
 
     Args:
         c: The candidate.
         status: "" when funded, else its D.6 status text.
+        opp_net: Its opportunity's expected net, float copper; None when unknown (an older staging).
 
     Returns:
-        "cid;strategy;charId;outKey;outQty;inputs;gold;cashBasis;net;chance1000;saleMs;windowEndMs;conf;needs;status":
+        "cid;strategy;charId;outKey;outQty;inputs;gold;cashBasis;net;chance1000;saleMs;windowEndMs;conf;needs;status;
+        oppNet;costNow": oppNet rounded half up, "" when unknown; costNow a timed buy's price now, "" otherwise (EX26);
         inputs "key:count:source" joined by "/" (portfolio.input_sources), gold its gold needed and cashBasis the
         cost basis of bought stock it uses (copper), net rounded half up, chance in thousandths, needs
-        "Profession:skill" or "", status "" when funded, else its reason code (selection.reason_code).
+        "Profession:skill" or "", status "" when funded, else its reason code (eligibility.reason_code).
     """
     inputs = "/".join(f"{key}:{units}:{source}" for key, units, source in input_sources(c))
     needs = f"{c.needs.profession}:{c.needs.skill}" if c.needs.profession else ""
     return ";".join((c.cand_id, c.strategy, c.char_id, str(c.key), str(c.out_qty), inputs, str(c.gold_needed),
                      str(c.cost_basis), str(round_half_up(c.expected_net)), str(round_half_up(c.chance * 1000)),
-                     _field(c.sale_ms), _field(c.window_end_ms), str(c.conf), needs, reason_code(status)))
+                     _field(c.sale_ms), _field(c.window_end_ms), str(c.conf), needs, reason_code(status),
+                     "" if opp_net is None else str(round_half_up(opp_net)), _field(c.cost_now)))
 
 
 def graph_strings(g: Graph) -> tuple[dict[int, str], dict[int, str], str, str]:
@@ -82,10 +85,11 @@ def portfolio_text(snapshot: Mapping) -> str:
 
     Returns:
         "snapshotMs;riskTolerance1000;premiumBase1000;premiumPerDay1000;immediateHours;todayLimit;weekLimit;
-        horizonDays;configVersion;capitalBase;committed;capacity;allocated".
+        horizonDays;configVersion;capitalBase;committed;capacity;allocated;minProfit" (minProfit copper, "" in a
+        snapshot stored before it, PF31).
     """
     fields = [snapshot["snapshot_ms"], *snapshot["settings"], snapshot["config_version"], snapshot["capital_base"],
-              snapshot["committed"], snapshot["capacity"], snapshot["allocated"]]
+              snapshot["committed"], snapshot["capacity"], snapshot["allocated"], snapshot.get("min_profit", "")]
     return ";".join(str(v) for v in fields)
 
 
@@ -94,14 +98,17 @@ def position_text(row: Sequence) -> str:
 
     Args:
         row: A snapshot_data position: (position_id, character, key, state, units, units left, cost left, net now
-            float copper or None, target ms or None, next action or None).
+            float copper or None, target ms or None, next action or None[, its kind]); a row stored before the
+            kind (EX26) has ten fields.
 
     Returns:
-        "positionId;key;state;units;unitsLeft;costLeft;netNow;targetMs;nextAction", netNow rounded half up.
+        "positionId;key;state;units;unitsLeft;costLeft;netNow;targetMs;nextAction;kind", netNow rounded half up,
+        kind "now", "waiting" or "reconcile" ("" from a ten-field row).
     """
-    position_id, _char, key, state, units, left, cost, net, target, action = row
+    position_id, _char, key, state, units, left, cost, net, target, action = row[:10]
+    kind = row[10] if len(row) > 10 else None
     return ";".join((position_id, str(key), state, str(units), str(left), str(cost),
-                     "" if net is None else str(round_half_up(net)), _field(target), _field(action)))
+                     "" if net is None else str(round_half_up(net)), _field(target), _field(action), _field(kind)))
 
 
 def k_line_bytes(position: int, text: str) -> int:

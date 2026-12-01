@@ -265,3 +265,23 @@ def test_T25_a_commodity_post_resolves_by_units_across_passes(db):
         (40, 70, "cancelled", T + 2 * DAY + HOUR)]
     assert rows(db, "SELECT event_id, post_id FROM auction_mail ORDER BY event_id") == [
         ("s10", "big"), ("s30", "big"), ("x70", "big")]
+
+
+def test_an_early_purchase_of_a_funded_timed_buy_matches_at_todays_unit_price(db):
+    # A113's source: the funded buy for later's batches cost 16g 98s for 30 on today's book: 56s 60c each.
+    import json
+    tl = f"buy_later:4304:{AMAYA}:-/h480140/h480163"
+    with db.transaction():
+        db.conn.execute("INSERT INTO actions(action_id, char_id, kind, key, qty, price, slot_ms, window_end_ms, "
+                        "status, done_qty, cand_id, run_at) VALUES ('tl', ?, 'buy', 4304, 30, 5360, ?, NULL, 'pending', 0, ?, ?)",
+                        (AMAYA, T + 57 * HOUR, f"{tl}:1", T - HOUR))
+        db.conn.executemany("INSERT INTO export_candidates(market, pos, cand_id, status, adjusted, data) "
+                            "VALUES ('m', ?, ?, '', 1.0, ?)",
+                            [(0, f"{tl}:10", json.dumps({"cost_now": 0, "out_qty": 0})),
+                             (3, f"{tl}:1", json.dumps({"cost_now": 113_000, "out_qty": 20})),
+                             (1, f"{tl}:2", json.dumps({"cost_now": 56_800, "out_qty": 10})),
+                             (2, f"buy_later:9999:{AMAYA}:-/h1/h2:1", json.dumps({"cost_now": None, "out_qty": 5}))])
+        db.conn.execute("INSERT INTO purchases(event_id, char_id, key, qty, price, source, at, confirmed) "
+                        "VALUES ('early', ?, 4304, 30, 5660, 'ah', ?, 1)", (AMAYA, T))
+    assert tracking_pass(db)["matched"] == 1                         # 169,800 ÷ 30 = 5660 each: at today's price
+    assert rows(db, "SELECT status, done_qty FROM actions WHERE action_id = 'tl'") == [("done", 30)]

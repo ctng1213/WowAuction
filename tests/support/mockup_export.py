@@ -20,7 +20,8 @@ from ahsync.engine.plan_views import ItemLook
 from ahsync.engine.portfolio import (Candidate, CharacterGold, OpenPosition, PortfolioSettings, Requirements,
                                      accounting, export_subset)
 from ahsync.engine.portfolio_view import PortfolioInputs
-from ahsync.engine.selection import Eligibility, Pick
+from ahsync.engine.eligibility import Eligibility, static_reason
+from ahsync.engine.selection import Pick
 from ahsync.engine.timing import adjusted_profit, immediate, wait_hundredths
 from ahsync.export.market_lua import market_lua
 from ahsync.export.plan_lua import PortfolioFields, plan_lua
@@ -119,7 +120,7 @@ def picks(cands: list[Candidate]) -> list[Pick]:
         out.append(Pick(c.cand_id, c.cand_id, 1, c.char_id, lst, c.gold_needed,
                         adjusted_profit(c.expected_net, NOW, c.sale_ms, PS.premium_base, PS.premium_per_day,
                                         PS.immediate_hours), c.expected_net, row[0],
-                        sel.static_reason(row[7], PS.horizon_days) if row[7] else None))
+                        static_reason(row[7], PS.horizon_days) if row[7] else None))
     return out
 
 
@@ -297,7 +298,24 @@ def k_strings(limit: int = 150) -> list[str]:
     """
     cands, result, adjusted = selection()
     status = dict(result.reasons)
-    return [candidate_text(c, status.get(c.cand_id, "")) for c in export_subset(cands, result.funded, adjusted, limit)]
+    nets = opp_nets(cands)
+    return [candidate_text(c, status.get(c.cand_id, ""), nets[c.cand_id])
+            for c in export_subset(cands, result.funded, adjusted, limit)]
+
+
+def opp_nets(cands) -> dict[str, float]:
+    """Each candidate's opportunity net, as allocation.picks sums it (PF31, the export's oppNet).
+
+    Args:
+        cands: The mockup's candidates.
+
+    Returns:
+        Candidate id -> Σ expected net over its opportunity's batches (the id without its batch), float copper.
+    """
+    total: dict[str, float] = {}
+    for c in cands:
+        total[c.cand_id.rsplit(":", 1)[0]] = total.get(c.cand_id.rsplit(":", 1)[0], 0.0) + c.expected_net
+    return {c.cand_id: total[c.cand_id.rsplit(":", 1)[0]] for c in cands}
 
 
 def graph() -> Graph:

@@ -142,3 +142,22 @@ def test_PO10_PO9_history_judges_a_position_once_it_is_completed():
     old = replace(done, closed_at=NOW - 40 * DAY)
     merged = replace(done, merged=True)
     assert history_positions([done, old, merged, still], NOW - 30 * DAY) == [done, still]
+
+
+def test_EX26_each_position_says_whether_its_next_action_can_be_done_now():
+    kind = lambda p, o=Outlook(): evaluate(p, o, C).kind                                    # noqa: E731
+    assert kind(pos(2319, RECONCILE, 20, 4000, next_action="check bags and mail: 14 of 20 found")) == "reconcile"
+    mageweave = pos(4338, PARTIAL, 25, 3000, held=0, listed=10, next_action="collect mail: 15 sold, 25s 65c waiting")
+    assert kind(mageweave) == "now"                                                 # the facts' own action
+    coif = pos(COIF, LISTED, 1, 30_000, held=0, listed=1)
+    undercut = Outlook((), 1.0, MarketNow(42_750.0, 45_000, 45_000, ((45_000, 2),)), ((45_000, 1),))
+    assert kind(coif, undercut) == "now" and kind(coif) == "waiting"               # relist now; cheapest: wait
+    ore = pos(ORE, PROCESSING, 10, 400)
+    assert kind(ore, Outlook(process_ms=NOW)) == "now" and kind(ore, Outlook(process_ms=at(1, 9))) == "waiting"
+    assert kind(ore) == "now"                                                       # unplanned: today
+    wool = pos(WOOL, HOLDING, 20, 0)
+    assert kind(wool, Outlook((post(WOOL, 20, at(1, 11), at(1, 19), 5000.0, 4720.0),))) == "waiting"   # post Tue
+    assert kind(wool, Outlook((post(WOOL, 20, NOW, None, 5000.0, 4720.0),))) == "now"
+    assert kind(wool) == "waiting"                                                  # nothing planned: hold
+    ready = Outlook((post(BAR, 6, at(5, 11), at(5, 19), 6000.0, 3000.0),), 1.0, MarketNow(9000.0, 1500, 1500))
+    assert evaluate(pos(BAR), ready, C).state == READY and kind(pos(BAR), ready) == "now"

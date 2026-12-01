@@ -20,8 +20,8 @@ from ahsync.engine.plan_chains import clock, short_name
 from ahsync.engine.plan_views import ItemLook
 from ahsync.engine.portfolio import (Accounting, Candidate, CharacterGold, PortfolioSettings, accounting, cash_of,
                                      committed_share_pct, input_sources, pool_profit_pct, profit_pct)
-from ahsync.engine.selection import (MIN_WINDOW_CLOSES, REASON_CODES, Eligibility, Pick, empty_state, per_day,
-                                     profession_detail, reason_code)
+from ahsync.engine.eligibility import MIN_WINDOW_CLOSES, REASON_CODES, Eligibility, empty_state, per_day, profession_detail, reason_code
+from ahsync.engine.selection import Pick
 from ahsync.engine.timing import premium_micro, wait_hundredths
 from ahsync.engine.views import (COLUMN_HELP, HIGH_RISK_PCT, market_activity, money, risk, round_half_up,
                                  signed_money)
@@ -45,6 +45,7 @@ DETAILS = {
     "volume": "neither the chance to sell nor the liquidity can be measured without a sales rate",
     "no_listing": "nothing else is listed, and too few closes ground its price",
     "missing": "no stock, no AH listing and no vendor sells it",
+    "min_profit": "the whole move nets less than the Min profit setting; lower it on the Portfolio page to fund it",
     "claimed": "a better funded row uses it first",
     "gold_all": "all your characters together hold less",
     "gold_char": "your account could pay, but gold stays on its character",
@@ -58,6 +59,7 @@ EMPTY_TEXTS = (
     ("recommendation limit", "Both lists already hold their limit of funded rows."),
     ("market data too old", "The newest prices are more than 24 h old; run AHSync."),
     ("nothing pays", "No opportunity nets above 0 after fees, deposits and the chance it sells."),
+    ("minimum profit", "Every paying move nets under the Min profit setting; lower it to see them."),
     ("every candidate", "Each one has a reason: none fits your gold, professions or the market right now."),
 )
 
@@ -783,6 +785,28 @@ def positions_section(ctx: _Ctx) -> dict:
     return {"rows": [position_row(p, ctx) for p in ctx.inp.positions], "summary": summary, "foot": foot, "note": note}
 
 
+def under_minimum(plan: PortfolioPlan | None, min_profit: int) -> tuple[str, int, int] | None:
+    """Whether every paying candidate is under the minimum profit, and the best of them (SPEC §3.4D.7 6a, PF32).
+
+    Args:
+        plan: The run's plan, or None.
+        min_profit: Config min_profit, copper.
+
+    Returns:
+        (the best one's name, its opportunity's net rounded half up, min_profit) when some candidate pays and every
+        paying one is "Under the minimum profit"; else None. The best: highest net, then name, then candidate id.
+    """
+    if plan is None:
+        return None
+    paying = [a for a in plan.alternatives if a.candidate.expected_net > 0]
+    if not paying or any(reason_code(a.reason) != "min_profit" for a in paying):
+        return None
+    by_id = {p.cand_id: p for p in plan.picks}
+    best = min((by_id[a.candidate.cand_id] for a in paying),
+               key=lambda p: (-math.floor(p.opp_net + 0.5), p.name, p.cand_id))
+    return best.name, math.floor(best.opp_net + 0.5), min_profit
+
+
 def empty_block(ctx: _Ctx, funded: int, today: int, week: int, any_pays: bool) -> dict | None:
     """The block that replaces sections B and C when nothing new is funded (SPEC §3.4D.7, D77).
 
@@ -801,7 +825,7 @@ def empty_block(ctx: _Ctx, funded: int, today: int, week: int, any_pays: bool) -
     a, inp = ctx.acct, ctx.inp
     lists_full = today >= inp.ps.today_limit and week >= inp.ps.week_limit
     title = empty_state(len(inp.chars), a.cash_gold, a.committed_capital, a.risk_budget, lists_full,
-                        inp.prices_stale, any_pays)
+                        inp.prices_stale, any_pays, under_minimum(inp.plan, inp.ps.min_profit))
     text = next(t for word, t in EMPTY_TEXTS if word in title)
     return {"title": title, "text": text}
 

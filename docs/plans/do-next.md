@@ -1,6 +1,6 @@
 # Do next: plan (2026-11-29)
 
-Status: **design approved by the user 2026-11-29** (mockup [docs/mockups/do-next.html](../mockups/do-next.html), commit `3edd459`; spec merge `b240a10`: SPEC §3.4D.11 and the planned rows in §3.4D.6, §3.4D.7, §3.5, §3.6, §4.3, §8.5). The scenarios PF31, PF32, DN1–DN14, D109–D114, A107–A113, UI32, SEC23 and EX26 are pending. §6's questions 1–4 were answered on 2026-11-29 (§1, 15–18). **Awaiting the batch's standing approval**: the user is reviewing this plan. Milestones M1–M7 then run one at a time, in three PRs.
+Status: **design approved by the user 2026-11-29** (mockup [docs/mockups/do-next.html](../mockups/do-next.html), commit `3edd459`; spec merge `b240a10`: SPEC §3.4D.11 and the planned rows in §3.4D.6, §3.4D.7, §3.5, §3.6, §4.3, §8.5). The scenarios PF31, PF32, DN1–DN14, D109–D114, A107–A113, UI32, SEC23 and EX26 are pending. §6's questions 1–4 were answered on 2026-11-29 (§1, 15–18). **Standing approval given 2026-11-30.** Milestones M1–M7 then run one at a time, in three PRs.
 
 ## 0. The objective
 
@@ -62,6 +62,38 @@ Taken while planning, from the code. Opus confirms each in the milestone named a
   - It is 916 lines, and the minimum profit plus reason 6a would cross 1,000.
   - M1 first moves the eligibility and empty-state half (`Eligibility`, `static_reason`, `REASON_CODES`, `reason_code`, `empty_state`) to a new `engine/eligibility.py` with its mirrored test, behaviour unchanged.
   - `engine/portfolio_view.py` (841 lines) does not grow either: new payload builders go in `engine/do_next_view.py`.
+
+Confirmed or decided in M1 (2026-11-30):
+
+- **P1 done.** `EXPORT_VERSION` is 11 on both sides. `K` lines end in `oppNet`; the portfolio string ends in `minProfit`. Absent fields decode to nil (tests in `Market_spec`, `Plan_spec`).
+- **P2, as built: the engine's default is 0, the config's 10000.** `PortfolioSettings.min_profit` defaults to 0, so every test builder keeps its rows without pinning; `config.portfolio_settings` passes the config's 1g. The app-level tests built on `Config()` (`test_refresh.py`) pin `min_profit=0`.
+- **P5 done.** `engine/eligibility.py` holds `Eligibility`, `static_reason`, the minimum profit, the reason codes and `empty_state`; `selection.py` is the fill and the swap.
+- **`oppNet` travels in the staged candidate JSON** (`candidate_to_json(c, opp_net)`), so no table changes; a row staged before M1 exports an empty field and the addon then trusts the exported status.
+- **A113, as the code stood:** a purchase 57 h before its Tue 20:00 slot matched nothing, for two reasons: it was outside the 24 h window, and 56s 60c each is above the planned 53s 60c. It still updated inventory and cost; the action stayed pending; the re-plan would see the 30 as owned stock (inferred, not run: and could fund the timed buy again).
+- **A113, the fix:** `tracking.OpenAction.now_price`, the most an early purchase pays each. A buy with it set also matches any time before its 24 h window, at or below that price; inside the window the planned price rules as before. Its source is today's unit price from `cost_now`, which M3 builds: M3 fills `now_price` in `recommend/tracking_pass.py`. Until then it is None and nothing changes.
+- **The w1 snapshot moved as predicted:** `exportVersion` 11; every `K` line ends in `oppNet`; the portfolio string ends in `;10000` with the new `configVersion` (310486434); one opportunity left, the 4239 disenchant netting 18s 25c (now `min_profit`), so `allocated` fell by its 24s and the portfolio, today and week views changed only for it.
+
+Decided in M2 (2026-11-30):
+
+- **DN5's last number was wrong.** At 21g 40s the net now is 5g 50s − (21g 40s − 16g 8s) = 18s, not 16s. The row is corrected; the rule and the outcome (under 1g, so Later) are unchanged.
+- **The rule's inputs are plain records** (`do_next.Row`, `Timed`, `Settings`): every text that needs the clock (slot, post and window times) comes in already written, so the twin needs no clock formatting. The best-times lines take `med30`, the window's `how1000`, its chance or weeks and the item's weeks of data.
+- **A bottom-line short reason** is made from the D.6 status text (`short_reason`), with the risk and gold reasons' "more room" passed in; an unknown status shows as itself.
+
+Decided in M3 (2026-11-30):
+
+- **No `positions` column.** The kind lives in the snapshot's position rows (JSON), which the hourly pass already rewrites (`positions_pass.reevaluate` → `replace_snapshot_positions`); a ten-field row stored before M3 exports an empty kind until the next plan run or hourly pass.
+- **The kind** (`position_views.next_kind`): reconcile while it needs reconciliation; now for the facts' own action, Ready to sell, an undercut listing, a processing step or plan step whose time has come; else waiting.
+- **`cost_now` is per batch**: each buy-for-later batch is priced on the run's book after its earlier batches (`candidates.book_cost`, per unit, cheapest first); a row's `cost_now` is the sum over its funded batches. `CANDIDATE_SCHEMA_VERSION` 3.
+- **A113's source:** `tracking_pass._now_prices` reads the funded buy-for-later candidates from `export_candidates` and gives each opportunity's first candidate id ceil(Σ cost_now ÷ Σ units); an opportunity whose book lacked a batch's units gets none.
+- **The weeks of data** is the most weeks any hour of the item's `how` was seen (`market_lua.data_weeks`), so no window shows more weeks than the total.
+- **DN6's data agrees on both sides:** sell stock is generated from held lots (bags, bank, mail), never from listed units, so a listed position (relist) is never covered by a funded stock row; the feeders mark `stock` for `sell_stock` rows (the `K` strategy on both sides) and match by character and key.
+
+Found by the independent review of M1–M3 (2026-11-30), fixed in M3:
+
+- **An early purchase had no lower time bound**: any old unmatched purchase of the item could complete a new timed buy. It now counts only from 24 h before the plan run that made the action (`OpenAction.run_at`).
+- **Inside 24 h of the slot the planned price ruled**, so a Now offer taken at today's price never matched and the re-plan could buy again. Before its slot an offered buy now matches at or below the higher of the planned and today's unit price.
+- **`book_cost` priced gear by the unit**; gear is bought by the whole auction (`flips.buyable`, R30), so it now takes whole auctions.
+- **Open for M4**: the addon's empty block still says "every candidate is excluded" where the dashboard shows 6a; the new tab's empty state (DN14) uses `eligibility.empty_state`'s reasons, so M4 ports 6a to the addon.
 
 ## 2. Working rules
 
@@ -125,6 +157,7 @@ Taken while planning, from the code. Opus confirms each in the milestone named a
 | `cost_now` for a timed buy: units cheapest first from the run's book (`flips.auctions` over the facts), None when the book lacks them; exported trailing on the candidate; staged for the dashboard (P3). The addon uses the live scan when it is newer than the market file (`WindowLines.LevelsOf`, `Reselect`'s book cost), else the exported value | Opus · a displayed number with two sources |
 | The dedupe's data: Python has `Candidate.owned_claims` (character, key, units); the addon has the `K` inputs' `own` source and the position's key and `unitsLeft`. Confirm both sides decide DN6 the same way, including whether sell stock is ever generated for **listed** units (§5) and partial cover (§6 Q4) | Opus · a cross-side rule |
 | The item's weeks of price data, trailing on its `I` line (decision 21): the weeks the item's hour pattern was built from; `Market.Decode` reads it, absent → nil ("5 wk") | Opus · export contract |
+| A113's source: `tracking_pass` fills `OpenAction.now_price` from the timed buy's `cost_now` ÷ units, rounded up (M1 built the rule) | Opus · tracking, several writers |
 | EX26's test; the parsers' absent-field tests (P1) | Sonnet · parsers of a documented format |
 | SPEC §3.5 formats built; ARCHITECTURE's export contract and change log | Sonnet for the marks; Opus if a format departs from the spec |
 

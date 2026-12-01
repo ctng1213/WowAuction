@@ -1,5 +1,5 @@
 -- Specs for addon/AHProfit/Engine/Portfolio.lua: the shared selection scenarios
--- (tests/scenarios/portfolio.json: PF5, PF11, PF15, PF24, PF27).
+-- (tests/scenarios/portfolio.json: PF5, PF11, PF15, PF24, PF27, PF31).
 
 local Stubs = require("wow_stubs")
 
@@ -49,6 +49,10 @@ describe("Portfolio shared scenarios", function()
       local Portfolio = Boot()
       if s.call == "static_reason" then
         assert_eq(Static(Portfolio, s.args), Value(s.expect), s.why)
+        return
+      end
+      if s.call == "min_profit" then
+        assert_eq(Portfolio.MinProfitReason(s.args.opp_net, s.args.min_profit, s.args.sell_stock), Value(s.expect), s.why)
         return
       end
       local picks = Picks(s.args.picks)

@@ -35,7 +35,8 @@ from ahsync.engine.plan import (DAY_MS, HOUR_MS, Lot, OptionValue, PlanAction, P
                                 stack_choices, stack_fallback, thin, window_id)
 from ahsync.engine.portfolio import (Candidate, CapacityClaim, OwnedClaim, PortfolioSettings,
                                      candidate_id, route_text, timing_tag)
-from ahsync.engine.selection import STALE_MS, Eligibility, Resource
+from ahsync.engine.eligibility import STALE_MS, Eligibility
+from ahsync.engine.selection import Resource
 from ahsync.engine.timing import adjusted, premium_micro, wait_hundredths
 from ahsync.engine.week import PlanWorld
 
@@ -625,17 +626,45 @@ def _later_opportunity(f: SellFacts, buy_ms: int, choice: tuple, char_id: str, l
     u.add_resource(cap_rid(f.key, o), o.cap, name)
     route = route_text({}, timing_tag(buy_ms, run.now_ms), timing_tag(o.window[0], run.now_ms))
     weeks = o.weeks if o.weeks < PATTERN_WEEKS else None
-    batches = []
+    book = auctions(f.book, f.cur, f.cur_qty)
+    batches, before = [], 0
     for n, (qty, e, p) in enumerate(stacks, 1):
         cand = make_candidate("buy_later", f.key, char_id, route, n, gi, out_qty=qty, gold_buys=price * qty,
                               gold_deposits=fees.deposit_copper(f.vendor_sell, qty, o.duration_h),
                               expected_net=e - price * qty, chance=p, exec_qty=qty, conf=f.conf, buy_ms=buy_ms,
                               sale_ms=o.window[0], capacity_claims=(CapacityClaim(f.key, window_id(o), qty),),
-                              window_end_ms=window_end(o))
+                              window_end_ms=window_end(o),
+                              cost_now=book_cost(book, before, qty, f.commodity))
+        before += qty
         batches.append(Batch(cand, eligibility_of(f.key, n * qty, f, gi, o, untrusted_weeks=weeks),
                              ((cap_rid(f.key, o), qty),)))
     return Opportunity(f"buy_later:{f.key}:{char_id}:{route}", name, tuple(batches),
                        lambda n: _later_actions(f, o, stacks[:n], price, buy_ms, char_id))
+
+
+def book_cost(book: Sequence[tuple[int, int, int]], skip: int, units: int, commodity: bool = True) -> int | None:
+    """What units cost on a book now, cheapest first, after the units before them (SPEC §3.4D.11, DN5).
+
+    A commodity is bought by the unit; gear by the whole auction, as flips.buyable buys it (R30).
+
+    Args:
+        book: (unit price, stack, band) per auction, cheapest first (flips.auctions).
+        skip: Units bought before these (an opportunity's earlier batches).
+        units: Units to price.
+        commodity: Whether the item is bought by the unit.
+
+    Returns:
+        Copper (gear: every whole auction it takes); None when the book holds fewer than skip + units.
+    """
+    cost, left = 0, units
+    for price, stack, _band in book:
+        have = max(stack - skip, 0)
+        skip = max(skip - stack, 0)
+        take = min(have, left) if commodity else (stack if have and left else 0)
+        cost, left = cost + take * price, max(left - take, 0)
+        if left == 0:
+            return cost
+    return None
 
 
 def _later_actions(f: SellFacts, o: PostOption, stacks: list, price: int, buy_ms: int, char_id: str) -> list[PlanAction]:

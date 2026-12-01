@@ -38,14 +38,14 @@ def test_EX17_the_candidate_universe_funded_first_in_funding_order_then_alternat
                                                    "Grunt's Bracers of Defense", "Lesser Mana Potion"]
     # 9 s today, 12 s at Sun 19:00 (wait 6.35 d, premium 46.75%: 8 s 18 c), 6 s and 80 c today.
     assert [round(adjusted[t.split(";")[0]]) for t in k[12:]] == [900, 818, 600, 80]
-    assert [t.rsplit(";", 1)[1] for t in k] == [""] * 12 + ["liquidity", "uncertain", "profession", "risk"]
+    assert [t.split(";")[14] for t in k] == [""] * 12 + ["liquidity", "uncertain", "profession", "risk"]
     rod = next(t for t in k if key_of(t) == mx.ROD)
     assert rod == (f"{by_id[rod.split(';')[0]].cand_id};sell_stock;{mx.BRUGAN};{mx.ROD};5;{mx.ROD}:5:own;100;5000;6306;"
-                   f"900;{mx.TONIGHT};;80;;")
+                   f"900;{mx.TONIGHT};;80;;;6306;")                  # oppNet: one batch, its own net; no costNow
     runed = next(t for t in k if key_of(t) == mx.RUNED).split(";")
     assert runed[5] == f"{mx.ROD}:1:craft/{mx.ESSENCE}:1:ah/{mx.DUST}:1:ah"
     assert (runed[10], runed[11], runed[13]) == (str(mx.at(6, 18)), str(mx.at(6, 21)), "Enchanting:1")
-    assert all(len(t.split(";")) == 15 for t in k)                       # no history, no 168-slot profile
+    assert all(len(t.split(";")) == 17 for t in k)                       # oppNet, costNow last (PF31, EX26); no history, no 168-slot profile
     limited = mx.k_strings(13)
     assert limited == k[:13] and NAMES[key_of(limited[-1])] == "Elixir of Fortitude"
 
@@ -56,7 +56,7 @@ def test_EX17_the_checksum_counts_every_candidate_and_graph_string():
     strings = [*k, *g[0].values(), *g[1].values(), g[2], g[3]]
     assert f'checksum = "{len(strings)}:{sum(len(s) for s in strings)}"' in text
     assert all(f'K[{n}]="{t}"' in text for n, t in enumerate(k, start=1))
-    assert ", H = {  }, K = K1, G = G1, coverage30 = 0, CD = {  } }," in text and "exportVersion = 10," in text
+    assert ", H = {  }, K = K1, G = G1, coverage30 = 0, CD = {  } }," in text and "exportVersion = 11," in text
     empty = market_lua([MarketIntelligence(mx.M, mx.NOW, None, 1, {})], {}, {}, mx.NOW)
     assert 'checksum = "0:0"' in empty and 'G.DE=""' in empty and 'G.order=""' in empty
 
@@ -72,7 +72,7 @@ def test_EX18_the_graph_strings_name_the_copper_chain():
 def test_EX18_the_portfolio_snapshot_gold_reservations_and_positions():
     fields = mx.portfolio_fields()
     cv = config_version(mx.PS)
-    assert fields.portfolio == {mx.M: f"{mx.NOW};300;150;50;8;20;20;7;{cv};355800;41800;64940;62500"}
+    assert fields.portfolio == {mx.M: f"{mx.NOW};300;150;50;8;20;20;7;{cv};355800;41800;64940;62500;0"}
     assert fields.gold == {mx.AMAYA: f"210000,{mx.MON + 10 * mx.HOUR}", mx.BRUGAN: f"104000,{mx.MON + 10 * mx.HOUR}"}
     assert fields.reserved == {mx.AMAYA: 25200, mx.BRUGAN: 37300}
     names = {7920: "Mithril Coif", 2840: "Copper Bar", 2457: "Elixir of Agility", 2772: "Iron Ore", 4338: "Mageweave Cloth",
@@ -82,9 +82,9 @@ def test_EX18_the_portfolio_snapshot_gold_reservations_and_positions():
         mx.AMAYA: ["Mageweave Cloth", "Medium Leather"]}
     coif, leather = (v.position_id for v in mx.positions() if v.key in (mx.COIF, mx.LEATHER))
     assert coif == f"{mx.BRUGAN}:{mx.NOW - 30 * mx.HOUR}:1"           # a position's id is its opening event's (M14)
-    assert fields.positions[mx.BRUGAN][0] == f"{coif};7920;Listed;1;1;30000;4500;;undercut: relist at 4g 49s 99c"
+    assert fields.positions[mx.BRUGAN][0] == f"{coif};7920;Listed;1;1;30000;4500;;undercut: relist at 4g 49s 99c;now"
     assert fields.positions[mx.AMAYA][1] == \
-        f"{leather};2319;Needs reconciliation;20;20;4000;;;check bags and mail: 14 of 20 found"
+        f"{leather};2319;Needs reconciliation;20;20;4000;;;check bags and mail: 14 of 20 found;reconcile"
     plan = mx.plan_file()
     strings = fields.strings()
     assert len(strings) == 1 + 2 + 2 + 6
@@ -107,8 +107,21 @@ def test_FM40_the_lowest_alternatives_go_first_and_a_funded_row_never():
 
 def test_a_candidate_without_needs_or_times_has_empty_fields():
     c = Candidate("flip", 2589, mx.AMAYA, "-/now/now", 2, 20, expected_net=12.5, chance=0.4555)
-    assert portfolio_lua.candidate_text(c, "") == f"flip:2589:{mx.AMAYA}:-/now/now:2;flip;{mx.AMAYA};2589;20;;0;0;13;456;;;0;;"
+    assert portfolio_lua.candidate_text(c, "") == f"flip:2589:{mx.AMAYA}:-/now/now:2;flip;{mx.AMAYA};2589;20;;0;0;13;456;;;0;;;;"
     needs = replace(c, needs=Requirements("Enchanting", 150))
     assert portfolio_lua.candidate_text(needs, "Recommendation limit reached (20 of 20 today)").endswith(
-        ";Enchanting:150;limit")
-    assert portfolio_lua.position_text(["p", "c", 1, "Holding", 2, 2, 30, 10.5, None, None]) == "p;1;Holding;2;2;30;11;;"
+        ";Enchanting:150;limit;;")
+    assert portfolio_lua.position_text(["p", "c", 1, "Holding", 2, 2, 30, 10.5, None, None]) == "p;1;Holding;2;2;30;11;;;"   # a ten-field row: no kind
+
+
+def test_EX26_the_do_next_fields_trail_each_line():
+    silk = [Candidate("flip", 4306, mx.AMAYA, "-/now/now", n, 20, expected_net=net, chance=0.88)
+            for n, net in ((1, 4500.0), (2, 2800.0))]
+    assert [portfolio_lua.candidate_text(c, "Under the minimum profit (73s net, minimum 1g)", 7300.0).split(";")[14:]
+            for c in silk] == [["min_profit", "7300", ""]] * 2                     # oppNet on both batches
+    tl = Candidate("buy_later", 4304, mx.AMAYA, "-/h480140/h480163", 1, 30, expected_net=55_000.0, cost_now=169_800)
+    assert portfolio_lua.candidate_text(tl, "", 55_000.0).endswith(";55000;169800")  # costNow: 16g 98s
+    rows = [["mw", mx.AMAYA, 4338, "Partially sold", 25, 10, 3000, 600.0, None, "collect mail", "now"],
+            ["wool", mx.AMAYA, 2592, "Holding", 20, 20, 0, 4720.0, None, "post Tue 11:00 for the 19:00 peak", "waiting"],
+            ["ml", mx.AMAYA, 2319, "Needs reconciliation", 20, 20, 4000, None, None, "check bags and mail", "reconcile"]]
+    assert [portfolio_lua.position_text(r).rsplit(";", 1)[1] for r in rows] == ["now", "waiting", "reconcile"]
