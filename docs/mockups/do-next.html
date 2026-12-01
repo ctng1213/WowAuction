@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do Next Proposal</title>
+<!--
+  Proposal mockup: the Portfolio and Today views become one ranked "Do next" list, in the addon and on the dashboard.
+  Draft 1 (2026-11-29), for the user's review. Names and numbers are placeholders; every total is computed below from the rows,
+  so the page itself checks that the totals reconcile. Once approved, addon.html and dashboard.html are updated to match at the spec merge.
+-->
+<style>
+  :root {
+    --bg: #1b1d22; --panel: #0d0d0f; --panel-hi: #17171b; --border: #6b5a32; --title: #ffd100; --text: #e8e2d0; --muted: #8f8a7c;
+    --pos: #3ddc4f; --neg: #ff4a3d; --amber: #ffb02e; --info: #8fd3ff;
+    --q0: #9d9d9d; --q1: #ffffff; --q2: #1eff00; --q3: #0070dd; --q4: #a335ee;
+    --gold: #e6c34a; --silver: #c8ccd2; --copper: #c2703d;
+    --d-surface: #181612; --d-border: #3d3424; --d-border-hi: #8a6d2f; --d-text: #ece3cc; --d-accent: #ffd100;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 64px; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1 { font: 22px "Palatino Linotype", Georgia, serif; color: var(--title); margin: 0 0 4px; }
+  h2 { font: 17px "Palatino Linotype", Georgia, serif; color: var(--title); margin: 40px 0 6px; border-bottom: 1px solid #3a3424; padding-bottom: 4px; }
+  h3 { font-size: 13px; color: var(--muted); font-weight: normal; margin: 18px 0 6px; }
+  .note { color: #c9c4b6; max-width: 960px; margin: 0 0 10px; } .note b { color: var(--text); }
+  ul.note, ol.note { padding-left: 20px; } .note li { margin: 3px 0; }
+  code { font-family: Consolas, monospace; font-size: 12px; }
+  .stage { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .pos { color: var(--pos); } .neg { color: var(--neg); } .muted { color: var(--muted); } .amber { color: var(--amber); }
+  .q0 { color: var(--q0); } .q1 { color: var(--q1); } .q2 { color: var(--q2); } .q3 { color: var(--q3); } .q4 { color: var(--q4); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .coin { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin: 0 2px 0 1px; }
+  .g { background: var(--gold); } .s { background: var(--silver); } .c { background: var(--copper); }
+  .changed { outline: 1px dashed var(--amber); outline-offset: 2px; }
+  .review { border-left: 3px solid var(--amber); background: #221d12; padding: 8px 12px; max-width: 960px; margin: 10px 0; }
+  .review b { color: var(--amber); }
+  table.plain { border-collapse: collapse; font-size: 12px; max-width: 960px; }
+  table.plain td, table.plain th { padding: 4px 10px; border-bottom: 1px solid #2c2a24; text-align: left; vertical-align: top; }
+  table.plain th { color: var(--muted); font-weight: normal; }
+
+  /* ---------- addon frame (same look as addon.html) ---------- */
+  .frame { background: linear-gradient(var(--panel-hi), var(--panel)); border: 2px solid var(--border); border-radius: 6px;
+           box-shadow: 0 0 0 1px #000, 0 6px 18px rgba(0,0,0,.6); overflow: hidden; display: flex; flex-direction: column; max-width: 100%;
+           font: 13px/1.35 "Friz Quadrata TT", "Palatino Linotype", Georgia, serif; }
+  .titlebar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: #222018; }
+  .titlebar .name { color: var(--title); font-weight: bold; } .titlebar .sub { color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; }
+  .badge { padding: 1px 7px; border-radius: 9px; font-size: 11px; border: 1px solid; white-space: nowrap; }
+  .badge.fresh { color: var(--pos); border-color: #2c6b32; }
+  .refresh { padding: 1px 7px; border: 1px solid var(--border); border-radius: 3px; background: #000; font-size: 11px; white-space: nowrap; }
+  .close { width: 18px; height: 18px; border-radius: 3px; background: #6d1010; color: #fff; text-align: center; line-height: 17px; font-size: 12px; }
+  .tabs { display: flex; gap: 2px; padding: 6px 8px 0; align-items: flex-end; border-bottom: 1px solid var(--border); }
+  .tab { padding: 4px 8px; border: 1px solid var(--border); border-bottom: none; border-radius: 5px 5px 0 0; color: var(--muted); background: #121214; font-size: 12px; }
+  .tab.on { color: var(--title); background: #2a2516; }
+  .tabs .spacer { flex: 1; }
+  .dropdown { padding: 2px 6px; border: 1px solid var(--border); border-radius: 3px; margin: 0 0 4px 4px; background: #000; white-space: nowrap; font-size: 12px; }
+  .dropdown.on { color: var(--title); border-color: var(--title); }
+  .body { flex: 1; overflow: hidden; }
+  .frame table { border-collapse: collapse; width: 100%; font-size: 12px; table-layout: fixed; }
+  .frame th { text-align: left; font-weight: normal; color: var(--title); font-size: 11px; padding: 3px 4px 1px; white-space: nowrap; }
+  .frame th.num { text-align: right; }
+  .frame td { padding: 2px 4px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; line-height: 15px; height: 20px; }
+  .frame td.num, .frame tr.row td:first-child { white-space: nowrap; }
+  .frame tr.row td { border-top: 1px solid #222; }
+  .frame tr.row td:first-child { overflow: visible; text-overflow: clip; }
+  .frame tr.sub td { height: auto; padding-top: 0; color: var(--muted); font-size: 10px; white-space: normal; }
+  .hdr { display: flex; gap: 6px; padding: 5px 8px; font-size: 12px; border-bottom: 1px solid #3a3424; white-space: nowrap; }
+  .hdr .grow { flex: 1; }
+  .hdr b { font-weight: normal; color: var(--muted); }
+  .grp { display: flex; justify-content: space-between; color: var(--title); padding: 6px 8px 1px; font-size: 12px; border-bottom: 1px solid #3a3424; }
+  .more { padding: 2px 8px 2px 48px; font-size: 11px; color: var(--muted); }
+  .line { padding: 3px 8px; font-size: 11px; color: var(--muted); border-top: 1px solid #2a2720; display: flex; gap: 6px; white-space: nowrap; }
+  .line .hov { color: var(--text); border-bottom: 1px dotted var(--muted); cursor: help; }
+  .footer { display: flex; justify-content: space-between; gap: 12px; padding: 5px 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+  .act { font-size: 9px; font-weight: bold; letter-spacing: .4px; padding: 1px 3px; border-radius: 2px; color: #000; }
+  .act.buy { background: #5fb4ff; } .act.post { background: #ffd100; } .act.de { background: #b37bff; } .act.craft { background: #ff9a3d; }
+  .act.mail { background: #8fd3ff; } .act.decide { background: var(--neg); }
+  .tooltip { width: 330px; max-width: 100%; padding: 8px 10px; background: rgba(8,10,24,.94); border: 1px solid #5c6a8a; border-radius: 5px; font: 12px Arial, sans-serif; }
+  .tooltip .h { color: var(--title); margin-bottom: 4px; } .tooltip .l { display: flex; justify-content: space-between; gap: 10px; color: var(--info); }
+  .tooltip .l > span:last-child { color: #fff; text-align: right; } .tooltip .d { color: var(--muted); font-size: 11px; margin: 0 0 3px 10px; }
+  .tooltip hr { border: none; border-top: 1px solid #2c3550; margin: 6px 0; }
+
+  /* ---------- dashboard (same look as dashboard.html) ---------- */
+  .dash { background: radial-gradient(ellipse at 50% -10%, #2a2214 0%, #0e0d0b 55%); border: 1px solid var(--d-border); border-radius: 6px; padding: 18px 20px; max-width: 1240px; color: var(--d-text); font-size: 14px; }
+  .dash h4 { font: 22px "Palatino Linotype", Georgia, serif; color: var(--d-accent); margin: 0 0 10px; }
+  .strip { display: flex; gap: 0; flex-wrap: wrap; border: 1px solid var(--d-border); border-top: 2px solid var(--d-border-hi); border-radius: 6px; background: linear-gradient(#1f1b14, #14120e); margin-bottom: 12px; }
+  .strip > div { padding: 10px 16px; border-right: 1px solid var(--d-border); }
+  .strip .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; } .strip .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .strip .d { color: var(--muted); font-size: 12px; }
+  .ctrls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+  .sel { padding: 4px 10px; border: 1px solid var(--d-border); border-radius: 4px; background: #0b0a08; font-size: 13px; }
+  .sel.on { color: var(--d-accent); border-color: var(--d-border-hi); }
+  .grow { flex: 1; }
+  .card { background: var(--d-surface); border: 1px solid var(--d-border); border-radius: 6px; overflow: hidden; margin-top: 12px; }
+  .card-h { display: flex; gap: 10px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--d-border); background: linear-gradient(#241f16, #1a1711); }
+  .card-h b { flex: 1; font: 15px "Palatino Linotype", Georgia, serif; color: var(--d-accent); font-weight: normal; }
+  .dash table { border-collapse: collapse; width: 100%; }
+  .dash th { text-align: left; font-size: 12px; font-weight: 600; color: #d9b54a; padding: 7px 12px; border-bottom: 1px solid var(--d-border-hi); background: #120f0b; white-space: nowrap; }
+  .dash th.num { text-align: right; }
+  .dash td { padding: 6px 12px; border-bottom: 1px solid var(--d-border); white-space: nowrap; vertical-align: top; }
+  .dash .act2 { display: inline-block; min-width: 52px; text-align: center; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; border: 1px solid currentColor; }
+  .act2.buy { color: #69ccf0; } .act2.post { color: #ffd100; } .act2.de { color: #b55cff; } .act2.craft { color: #ff8000; } .act2.mail { color: #69ccf0; } .act2.decide { color: var(--neg); }
+  .dash .sub { display: block; color: var(--muted); font-size: 12px; }
+  .dash .grprow td { color: var(--d-accent); background: #1d1810; font: 14px "Palatino Linotype", Georgia, serif; }
+  .dash .grprow td > .gt { float: right; color: var(--muted); font: 12px system-ui, sans-serif; }
+  .dash .morerow td { color: var(--muted); font-size: 12px; }
+  .dash .foot { padding: 8px 14px; color: var(--muted); font-size: 13px; display: flex; gap: 18px; flex-wrap: wrap; }
+  .dash .foot a { color: var(--d-text); }
+  .skip { font-size: 11px; padding: 1px 8px; border: 1px solid var(--d-border); border-radius: 3px; color: var(--muted); }
+  .dash .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 4px; }
+  .dash .tile { border: 1px solid var(--d-border); border-radius: 6px; padding: 8px 12px; background: #14120e; }
+  .dash .tile .k { color: var(--muted); font-size: 11px; text-transform: uppercase; } .dash .tile .v { font-size: 18px; }
+  .nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; font: 13px "Palatino Linotype", Georgia, serif; }
+  .nav span { padding: 3px 10px; border: 1px solid transparent; border-radius: 4px; color: var(--muted); }
+  .nav span.on { color: var(--d-accent); border-color: var(--d-border-hi); background: #2b2210; }
+  .crumb { color: var(--muted); font-size: 13px; margin: -4px 0 10px; } .crumb a { color: var(--d-text); }
+</style>
+</head>
+<body>
+
+<h1>Proposal: one ranked “Do next” list for Portfolio and Today</h1>
+<p class="note"><b>Draft 1, 2026-11-29, for your review.</b> Today the Portfolio tab has five sections and up to 10 columns, and the dashboard's Portfolio page has six tiles, four cards and tables up to 17 columns wide. This draft replaces both with <b>one short list of what to do, biggest gain first</b>. Today becomes the top half of that same list. The planner itself does not change: the same rows are funded for the same reasons. Only what is shown, and in what order, changes.</p>
+<p class="note">Dashed amber outlines mark what is new or changed. Every name and number is a placeholder, but the totals are computed on this page from the rows, so they reconcile the same way the real views must. The clock is <b>Mon 10:38</b>, and the logged-in character is <b>Amaya</b>.</p>
+
+<h2>1. The rules, in plain words</h2>
+<table class="plain">
+  <tr><th>Rule</th><th>What it does</th><th>Your decision</th></tr>
+  <tr><td><b>Now</b></td><td>Every action you can take <b>this moment</b>: a buy that is on the AH at a profitable price, a craft whose mats and cooldown are ready, a post, mail to send or collect. It counts even when the profit lands days later, such as buying mats today to craft and post later in the week. It is recalculated live, with no time window.</td><td>You may not be online later, so show what can be done now.</td></tr>
+  <tr><td><b>Later</b></td><td>Actions that cannot be done yet: a cooldown not ready, mail still in transit, or mats from an earlier step not yet in hand. Each row says what it is waiting for, then <b>its path to profit</b>: when it can start, when to post, and the hour it sells best, with how much above its average price that hour pays (“craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00 (+12%)”). Hover any row's When for the item's <b>best times</b>: its top 3 selling windows (price over its average, chance it sells) and top 3 buying windows (price under its average, weeks seen). The market file already carries these for every shortlisted item, so nothing new is estimated or exported.</td><td>Show when it is best to post and sell.</td></tr>
+  <tr><td><b>Timed buys</b></td><td>When the planner timed a buy for a cheaper hour, but buying now still makes a profit, the row is in <b>Now at today's price</b>. Its note says how much more buying at the planned hour would make: “or buy Tue 20:00, when cheaper, for +90s extra profit” (5g 50s then against 4g 60s now).</td><td>Show it now at today's price.</td></tr>
+  <tr><td><b>Order</b></td><td>Ranked by <b>adjusted profit</b>, the planner's existing time-weighted number. Profit within 8 h counts in full; later profit is divided by (1 + 15% + 5% per day of waiting). A later row needs more profit to rank as high. The row still <b>shows expected net</b>; the adjusted value is never shown, even with Details on. Ties go to the sooner sale, then the higher chance, then the item name, character and row id.</td><td>Reuse adjusted; with equal profit, sooner wins.</td></tr>
+  <tr><td><b>How many</b></td><td>The top <b>8</b> in the addon and the top <b>10</b> on the dashboard, cut from the merged ranking. Each group then ends with “+ n more · +X” for its hidden rows. <b>Details</b> removes the cut.</td><td>Top 8–10.</td></tr>
+  <tr><td><b>Hidden still counts</b></td><td>A row hidden by the cut or by Min chance <b>stays funded</b> and still counts in every total (as A84 does today). The cut changes what you see, never what the plan spends.</td><td></td></tr>
+  <tr><td><b>Positions</b></td><td>Stock you already hold joins the list only when it needs an action (collect mail, post, relist after an undercut), ranked by its expected net. When a plan row already covers the same units, you see one row. Positions that only wait become a count; ones that need checking join “need a decision”.</td><td>Merge the actionable ones.</td></tr>
+  <tr><td><b>Mail</b></td><td>A mail step is shown to whoever acts next and ranked by its chain's profit. Its Net cell is “—”, because the profit is counted once, on the row that sells it.</td><td>Ranked by the chain.</td></tr>
+  <tr><td><b>Not funded</b></td><td>The left-out rows shrink to one line: “9 not funded · best: Lesser Mana Potion, needs 1g 24s more room”. Hover it in the addon for the list. The dashboard has a full Not funded page.</td><td>Collapse to one line.</td></tr>
+  <tr><td><b>Header</b></td><td>Three numbers: <b>free</b> (gold in hand), <b>tied up</b> (what open positions cost) and <b>this list</b> (the sum of the Net column of every listed row, shown or cut). Capacity, risk limit and capital base move to Details.</td><td>Free = gold in hand.</td></tr>
+  <tr><td><b>Minimum profit</b></td><td>The planner <b>does not fund</b> a new move whose expected net is under the minimum (a setting, <b>1g</b> by default, changed on the dashboard). Its gold and its line on the AH panel go to bigger moves. These rows are listed under Not funded as “under the 1g minimum”. Stock you already hold is exempt: its post, relist and collect actions always show, because the gold is already spent.</td><td>Planner floor, 1g, adjustable.</td></tr>
+  <tr><td><b>Controls</b></td><td>Risk tolerance, Min profit and Skip per row (dashboard), Min chance and a <b>Details</b> toggle.</td><td>All kept; Min profit added.</td></tr>
+</table>
+
+<h2>2. Addon: the Portfolio tab (640 × 480)</h2>
+<p class="note">The tab keeps its name and place. It is the logged-in character's share of the plan, re-selected live as you play. Seven columns: action · Item · Qty · Cost · Net · Chance · When / why. <b>Nothing is cut off</b>: long text wraps onto a second line, and an extra note (a cheaper hour, the chain a mail is for) gets its own full-width line under its row. Hovering an item shows the game's item tooltip; hovering When shows its text in full, then the item's best times. The window's default size grows to <b>640 × 480</b> (from 440) so 8 rows fit without scrolling; it stays resizable and remembers your size.</p>
+<div class="stage">
+  <div class="frame" style="width:640px;height:480px" id="addon-main"></div>
+</div>
+<div id="addon-math" class="note"></div>
+
+<h2>3. Addon: Details on</h2>
+<p class="note">The Details toggle is remembered per account. It brings back today's capital line, the full position list, and one short sub-line per row with the plan note. The adjusted profit that orders the list is never shown; every number on screen is the expected net. It also removes the 8-row cut. No columns are added, because the window is too narrow. Unclipped here; in game it scrolls.</p>
+<div class="stage"><div class="frame" style="width:640px" id="addon-details"></div></div>
+
+<h2>4. Addon states</h2>
+<div class="stage">
+  <div>
+    <h3>Hovering “not funded”: the left-out rows, best first (up to 10)</h3>
+    <div class="tooltip" id="addon-unfunded-tt"></div>
+  </div>
+  <div>
+    <h3 class="changed">Hovering a row's When: the item's best times, its top 3 selling and buying windows (any row; here Thick Leather)</h3>
+    <div class="tooltip" id="addon-besttimes-tt"></div>
+  </div>
+  <div>
+    <h3>Minimap button tooltip: Now's full count and total, at the window's Min chance</h3>
+    <div class="tooltip" id="addon-minimap-tt"></div>
+  </div>
+</div>
+<div class="stage" style="margin-top:18px">
+  <div>
+    <h3>No plan from AHSync (no <code>PortfolioPlan.lua</code>): the addon's own options, Now only, no capital numbers</h3>
+    <div class="frame changed" style="width:640px" id="addon-noplan"></div>
+  </div>
+</div>
+<div class="stage" style="margin-top:18px">
+  <div>
+    <h3>Nothing new is funded (over the risk limit): the empty block takes the list's place, and the header and lines stay</h3>
+    <div class="frame" style="width:640px" id="addon-empty"></div>
+  </div>
+</div>
+<p class="note">No separate Today tab: the Now group <b>is</b> Today in the addon. The AH side panel's Shopping and Post lists do not change. They stay the full execution lists, with no cut and with unfunded rows tagged.</p>
+
+<h2>5. Dashboard: the Portfolio page</h2>
+<p class="note">The page covers all characters. It replaces the six tiles, Active positions, Top opportunities, Next 7 days and the pool card with a three-number strip and one table. The table adds <b>Character</b> and <b>Skip</b> to the addon's columns and shows the top 10.</p>
+<div class="dash" id="dash-portfolio"></div>
+<div id="dash-math" class="note"></div>
+
+<h2>6. Dashboard: Details on</h2>
+<p class="note">The same page with Details on. It adds back the three capital tiles and the columns Strategy · Each · Sales/day · Supply · Risk (no Adjusted column: the adjusted profit only orders the list), and lists every row (no cut). The full Active positions card and “How the pool was funded” follow, unchanged from today. They are not redrawn here.</p>
+<div class="dash" id="dash-details"></div>
+
+<h2>7. Dashboard: the Today page = the Now slice</h2>
+<p class="note">The Today page is the Now group of the same list, for all characters, with its own top-10 cut. Search, Min chance and Character filters stay. The coverage alerts and the “Needs a decision” card stay too. The four tiles go.</p>
+<div class="dash" id="dash-today"></div>
+
+<h2>8. Dashboard: Not funded (a sub-page of Portfolio, <code>#portfolio/not-funded</code>)</h2>
+<p class="note">Opened from the “9 not funded” link. These rows are in no total. Rows that more room under the risk limit would fund come first, then the ones blocked for another reason, then the ones under the minimum profit, each in the planner's existing order.</p>
+<div class="dash" id="dash-unfunded"></div>
+
+<h2>9. What doesn't change</h2>
+<ul class="note">
+  <li><b>The planner:</b> what gets funded, the risk tolerance and the reasons (SPEC §3.4D). The one engine addition is pricing a timed buy at today's price for the Now row.</li>
+  <li><b>The dashboard's Week page:</b> it stays this batch. It is still the only calendar and the only per-character totals.</li>
+  <li><b>The AH panel:</b> Shopping and Post stay as they are.</li>
+  <li><b>The other tabs and pages:</b> Disenchant, Craft, Flip, Inventory, Reservations and Cooldowns.</li>
+</ul>
+
+<h2>10. Points to check in this review</h2>
+<div class="review">
+  <ol style="margin:0;padding-left:18px">
+    <li><b>Eight rows fit at 640 × 480.</b> With full text wrapping, section 2 needs about 470 px; the default window grows from 440 to 480 (the user, 2026-11-30). With Details on, it scrolls.</li>
+    <li><b>“This list” counts mail as 0.</b> It also counts a position-only action by its own net (Mageweave's +60s, held stock under the minimum). So it can differ from the planner's “funded profit” by what positions add. Do you prefer that, or the planner's funded profit with positions left out?</li>
+    <li><b>A position action ranks by its whole expected net</b> (your earlier choice), not just what the action adds. A relist after an undercut can therefore rank above a new buy worth more. Here that is Brugan's Medium Armor Kit.</li>
+    <li><b>Timed buys in Now at today's price.</b> Thick Leather now nets 4g 60s instead of the planner's 5g 50s on Tuesday. If you buy it now, the next re-plan treats it as done, so it is never bought twice.</li>
+    <li><b>Minimum profit (1g) applies to the expected net of each new move.</b> A craft chain counts as one move (its final sale), so a mail or an intermediate craft is never cut on its own. Held stock is exempt. Today's real plan: 33 of 95 actions with a net clear 1g and carry about 98% of the expected profit, but none of the 68 flip candidates does (the best is 45s), so a 1g floor would fund no flips at all right now.</li>
+    <li><b>Mail steps rank where their chain does.</b> Amaya's “mail Mithril Bar to Brugan” sits next to Brugan's Mithril Spurs craft, with Net “—”.</li>
+  </ol>
+</div>
+
+<script>
+// ---------- formatting ----------
+function money(c, signed) {
+  if (c === null || c === undefined) return '<span class="muted">—</span>';
+  const sign = c < 0 ? '−' : (signed ? '+' : '');
+  const a = Math.abs(c); let out = '';
+  const g = Math.floor(a / 10000), s = Math.floor(a % 10000 / 100), cp = a % 100;
+  if (g) out += g + '<span class="coin g"></span>';
+  if (s) out += s + '<span class="coin s"></span>';
+  if (cp || !out) out += cp + '<span class="coin c"></span>';
+  return sign + out;
+}
+function dmoney(c, signed) {   // dashboard style: 1g 20s
+  if (c === null || c === undefined) return '<span class="muted">—</span>';
+  const sign = c < 0 ? '−' : (signed ? '+' : '');
+  const a = Math.abs(c), g = Math.floor(a / 10000), s = Math.floor(a % 10000 / 100), cp = a % 100, p = [];
+  if (g) p.push(`${g}<span style="color:#c9a227">g</span>`);
+  if (s) p.push(`${s}<span style="color:#9aa0a6">s</span>`);
+  if (cp || !p.length) p.push(`${cp}<span style="color:#b8693a">c</span>`);
+  return sign + p.join(' ');
+}
+const netc = (c, f = money) => c === null ? f(null) : `<span class="pos">${f(c, true)}</span>`;
+const dot = p => p === null ? '' : p >= 75 ? ' <span class="pos">●</span>' : p >= 45 ? ' <span class="amber">◐</span>' : ' <span class="muted">○</span>';
+const chance = p => p === null ? '<span class="muted">—</span>' : `${p}%${dot(p)}`;
+const act = a => `<span class="act ${a}">${a === 'de' ? 'DE' : a.toUpperCase()}</span>`;
+const act2 = a => `<span class="act2 ${a}">${a === 'de' ? 'DE' : a.toUpperCase()}</span>`;
+const item = (n, q) => `<span class="q${q}" title="${n.replace(/"/g, '&quot;')}">${n}</span>`;
+
+// ---------- the clock and the adjusted-profit rule (SPEC §3.4D, unchanged) ----------
+const NOW_MIN = 10 * 60 + 38;            // Mon 10:38, minutes after Mon 00:00
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const waitMin = ([d, h]) => d * 1440 + h * 60 - NOW_MIN;
+const wait100 = s => Math.floor(waitMin(s) * 100 / 1440 + 0.5);              // hundredths of a day, half up
+const premium100 = s => waitMin(s) <= 8 * 60 ? 0 : 1500 + 5 * wait100(s);    // hundredths of a percent; none inside the 8 h window
+const adjusted = (netC, s) => Math.floor(netC * 10000 / (10000 + premium100(s)) + 0.5);
+const saleText = ([d, h]) => (d === 0 ? 'today' : DAYS[d]) + ' ' + String(h).padStart(2, '0') + ':00';
+
+// ---------- the rows: every funded row and every actionable position, all characters ----------
+// net: expected net, copper (null for mail); rankNet: what ranks it (the chain's net for mail); sale: [day after Mon, hour] of the expected sale.
+const ROWS = [
+  { id: 1,  ch: 'Amaya',  a: 'buy',   it: 'Thick Leather', q: 1, qty: 30, cost: 169800, net: 46000, p: 85, sale: [3, 19], now: true,
+    when: 'sell Thu 19:00', why: 'or buy Tue 20:00, when cheaper, for +90s extra profit', note: 'buy now at today\'s price · post Thu 19:00 (+4g 60s)', strat: 'Flip', each: 5660, vol: 140, sup: 320, risk: 5 },
+  { id: 2,  ch: 'Amaya',  a: 'mail',  it: 'Mithril Bar', q: 1, qty: 4, cost: null, net: null, rankNet: 24000, p: null, sale: [2, 19], now: true,
+    when: 'to Brugan', why: 'for Mithril Spurs +2g 40s Wed', note: 'chain: Amaya mails 4 Mithril Bar · Brugan crafts Mithril Spurs ×2 · sells Wed 19:00', strat: 'Craft', each: null, vol: null, sup: null, risk: 0 },
+  { id: 3,  ch: 'Amaya',  a: 'craft', it: 'Elixir of the Mongoose', q: 1, qty: 5, cost: 30000, net: 18000, p: 88, sale: [0, 18], now: true,
+    when: 'sell today 18:00', note: 'craft now from your herbs + vials bought on the AH · post for the 18:00 peak tonight', strat: 'Craft', each: 6000, vol: 35, sup: 20, risk: 1 },
+  { id: 4,  ch: 'Amaya',  a: 'mail',  it: 'Mageweave Cloth', q: 1, qty: 15, cost: null, net: 6000, p: null, sale: [0, 11], now: true, pos: true,
+    when: 'collect: 2g 56s 50c waiting', note: 'your stock: 10 of 25 still listed · 15 sold · held stock is never cut by the minimum', strat: 'Position', each: null, vol: 210, sup: 900, risk: 0 },
+  { id: 5,  ch: 'Amaya',  a: 'buy',   it: 'Rugged Leather', q: 1, qty: 40, cost: 60000, net: 14000, p: 78, sale: [3, 19], now: true,
+    when: 'sell Thu 19:00', note: 'buy now · sell Thu 19:00', strat: 'Flip', each: 1500, vol: 120, sup: 380, risk: 2 },
+  { id: 6,  ch: 'Amaya',  a: 'de',    it: 'Ridge Cleaver of the Bear', q: 2, qty: 1, cost: 15000, net: 10500, p: 100, sale: [0, 18], now: true,
+    when: 'sell shard today 18:00', note: 'disenchant now · post the shard for the 18:00 peak tonight', strat: 'Disenchant', each: 15000, vol: 40, sup: 25, risk: 0 },
+  { id: 7,  ch: 'Amaya',  a: 'buy',   it: 'Thorium Bar', q: 1, qty: 20, cost: 80000, net: 11000, p: 84, sale: [1, 19], now: true,
+    when: 'sell Tue 19:00', note: 'buy now · sell Tue 19:00', strat: 'Flip', each: 4000, vol: 90, sup: 260, risk: 3 },
+  { id: 8,  ch: 'Amaya',  a: 'buy',   it: 'Large Brilliant Shard', q: 3, qty: 6, cost: 72000, net: 12000, p: 80, sale: [5, 19], now: true,
+    when: 'sell Sat 19:00', note: 'buy now · sell Sat 19:00', strat: 'Flip', each: 12000, vol: 30, sup: 45, risk: 2 },
+  { id: 9,  ch: 'Amaya',  a: 'craft', it: 'Runed Copper Rod', q: 2, qty: 1, cost: 37000, net: 16300, p: 82, sale: [6, 18], now: false,
+    when: 'Copper Bar in the mail, 11:38', note: 'waiting: Brugan\'s Copper Bar arrives 11:38 · then craft · sell Sun 18:00', strat: 'Craft', each: 37000, vol: 12, sup: 6, risk: 1,
+    path: 'craft when the Copper Bar arrives (11:38) → post Sun 10:00 → sells best Sun 18:00', best: { it: 'Runed Copper Rod', hour: 'Sun 18:00', how: 12, busiest: 'Sun 20:00', priciest: 'Sun 17:00', priceHow: 15, cheap: 'weekday mornings' } },
+  { id: 10, ch: 'Brugan', a: 'craft', it: 'Silver Rod', q: 1, qty: 1, cost: 12000, net: 40000, p: 90, sale: [0, 18], now: true,
+    when: 'sell today 18:00', note: 'craft now · post for the 18:00 peak tonight', strat: 'Craft', each: 12000, vol: 25, sup: 8, risk: 0 },
+  { id: 11, ch: 'Brugan', a: 'craft', it: 'Mithril Spurs', q: 2, qty: 2, cost: 36000, net: 24000, p: 78, sale: [2, 19], now: false,
+    when: 'Mithril Bar from Amaya', note: 'waiting: Amaya mails 4 Mithril Bar · then craft · sell Wed 19:00', strat: 'Craft', each: 18000, vol: 8, sup: 5, risk: 1,
+    path: 'craft when the Mithril Bar from Amaya arrives → post Wed 11:00 → sells best Wed 19:00', best: { it: 'Mithril Spurs', hour: 'Wed 19:00', how: 8, busiest: 'Wed 20:00', priciest: 'Wed 19:00', priceHow: 8, cheap: 'Sat and Sun' } },
+  { id: 12, ch: 'Brugan', a: 'post',  it: 'Medium Armor Kit', q: 1, qty: 10, cost: null, net: 9000, p: 76, sale: [0, 18], now: true, pos: true,
+    when: 'relist: undercut by 40c', note: 'your stock, already in the plan: one row, not two (relist at 14s 60c) · held stock is never cut by the minimum', strat: 'Position', each: null, vol: 60, sup: 140, risk: 0 },
+];
+// Not funded, in the planner's order: first what more room would fund, then other blocks, then what is under the minimum profit.
+const MIN_PROFIT = 10000;   // 1g, a config setting, changed on the dashboard
+const UNFUNDED = [
+  { ch: 'Brugan', a: 'buy',   it: 'Lesser Mana Potion', q: 1, qty: 50, cost: 150000, net: 11000, p: 81, room: true, why: 'needs 1g 24s more room', detail: 'Over the risk limit: 30% of 355g 80s; 13g 76s left after the rows above' },
+  { ch: 'Amaya',  a: 'buy',   it: 'Elixir of Fortitude', q: 1, qty: 40, cost: 120000, net: 19000, p: 35, why: 'sells 3/day, 40 planned', detail: 'Insufficient liquidity' },
+  { ch: 'Amaya',  a: 'buy',   it: 'Greater Magic Essence', q: 2, qty: 4, cost: 36000, net: 12000, p: 60, why: '1 week of data', detail: 'Forecast too uncertain' },
+  { ch: 'Amaya',  a: 'de',    it: "Grunt's Bracers of Defense", q: 2, qty: 1, cost: 15000, net: 10200, p: 100, why: 'needs Enchanting 150', detail: 'Required profession unavailable: Amaya has Enchanting 142' },
+  { ch: 'Amaya',  a: 'buy',   it: 'Silk Cloth', q: 1, qty: 40, cost: 28000, net: 7300, p: 88, min: true, why: 'under the 1g minimum', detail: 'Expected net 73s' },
+  { ch: 'Amaya',  a: 'de',    it: 'Scouting Gloves of the Monkey', q: 2, qty: 1, cost: 8000, net: 6250, p: 100, min: true, why: 'under the 1g minimum', detail: 'Expected net 62s 50c' },
+  { ch: 'Amaya',  a: 'de',    it: 'Embossed Leather Gloves', q: 2, qty: 1, cost: 5000, net: 3800, p: 100, min: true, why: 'under the 1g minimum', detail: 'Expected net 38s' },
+  { ch: 'Brugan', a: 'buy',   it: 'Coarse Stone', q: 1, qty: 40, cost: 16000, net: 3000, p: 80, min: true, why: 'under the 1g minimum', detail: 'Expected net 30s' },
+  { ch: 'Amaya',  a: 'buy',   it: 'Linen Cloth', q: 1, qty: 20, cost: 7600, net: 2030, p: 92, min: true, why: 'under the 1g minimum', detail: 'Expected net 20s 30c' },
+];
+const DECIDE = [
+  { ch: 'Amaya', a: 'decide', it: 'Heavy Leather', q: 1, qty: 5, why: 'not selling: expired 3× while cheapest · Blacklist or Keep' },
+  { ch: 'Amaya', a: 'decide', it: 'Medium Leather', q: 1, qty: 20, why: 'check bags and mail: 14 of 20 found' },
+];
+const WAITING = { Amaya: ['Wool Cloth ×20 · hold, post Tue 19:00'], Brugan: [] };
+const GOLD = { Amaya: 2100000, Brugan: 1040000 };          // in hand
+const TIED = { Amaya: 70000, Brugan: 348000 };             // what open positions cost (cost left)
+// 314g in hand + 41g 80s tied up = 355g 80s; 30% → 106g 74s limit; − 41g 80s = 64g 94s capacity; the funded rows cost 51g 18s → 13g 76s left.
+const CAPITAL = { base: 3558000, riskPct: 30, limit: 1067400, capacity: 649400, unallocated: 137600 };
+
+// ---------- the ranking rule (the proposal's one new engine rule) ----------
+for (const r of ROWS) r.adj = adjusted(r.net === null ? r.rankNet : r.net, r.sale);
+const tmin = r => waitMin(r.sale);
+const order = (x, y) => (y.adj - x.adj) || (tmin(x) - tmin(y)) || ((y.p ?? -1) - (x.p ?? -1))
+  || x.it.localeCompare(y.it) || x.ch.localeCompare(y.ch) || (x.id - y.id);
+// Cut the merged ranking to the top n, then group it; each group's "+ n more" covers its own hidden rows.
+function list(rows, n, nowOnly) {
+  const ranked = rows.filter(r => !nowOnly || r.now).slice().sort(order);
+  const shown = new Set((n ? ranked.slice(0, n) : ranked).map(r => r.id));
+  const group = now => {
+    const all = ranked.filter(r => r.now === now), vis = all.filter(r => shown.has(r.id)), hid = all.filter(r => !shown.has(r.id));
+    return { all, vis, hid, total: sum(all), hidTotal: sum(hid) };
+  };
+  return { ranked, now: group(true), later: nowOnly ? null : group(false), total: sum(ranked) };
+}
+const sum = rows => rows.reduce((t, r) => t + (r.net || 0), 0);   // mail rows count 0: their chain's net is on the row that sells
+
+// ---------- addon ----------
+const mine = ROWS.filter(r => r.ch === 'Amaya');
+const titlebar = sub => `<div class="titlebar"><span class="name">AHProfit</span><span class="sub">${sub}</span><span class="refresh">Refresh Plan</span><span class="badge fresh">data 2 h old</span><span class="close">✕</span></div>`;
+const tabs = (details) => `<div class="tabs"><span class="tab on">Portfolio</span><span class="tab">Disenchant</span><span class="tab">Craft</span><span class="tab">Cooldowns</span><span class="tab">Flip</span><span class="tab">Inventory</span><span class="tab">Reservations</span><span class="spacer"></span><span class="dropdown">Min 50% ▾</span><span class="dropdown changed${details ? ' on' : ''}">Details</span></div>`;
+const COLS = '<colgroup><col style="width:46px"><col><col style="width:32px"><col style="width:76px"><col style="width:64px"><col style="width:50px"><col style="width:190px"></colgroup>';
+const ahead = `<tr><th></th><th>Item</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Net</th><th class="num">Chance</th><th>When / why</th></tr>`;
+const arow = (r, details) => {
+  // Nothing is cut: the When cell wraps, and an extra note (a cheaper hour, a chain) gets its own full-width line.
+  let h = `<tr class="row"><td>${act(r.a)}</td><td title="hover: the game's item tooltip">${item(r.it, r.q)}</td><td class="num">×${r.qty}</td><td class="num">${money(r.cost)}</td><td class="num">${netc(r.net)}</td><td class="num">${chance(r.p)}</td><td title="hover: this text in full, then the item's best times">${r.when}</td></tr>`;
+  if (r.why) h += `<tr class="sub changed"><td></td><td colspan="6"><span class="amber">${r.why}</span></td></tr>`;
+  if (details) {
+    // The plan note only. The adjusted value orders the list and is never shown: the player sees the expected net.
+    h += `<tr class="sub"><td></td><td colspan="6">${r.note}</td></tr>`;
+  }
+  if (r.path) h += `<tr class="sub changed"><td></td><td colspan="6">${r.path} <span class="amber">(+${r.best.how}% over its average price)</span></td></tr>`;
+  return h;
+};
+const grp = (name, g) => `<div class="grp changed"><span>${name}</span><span class="muted">${g.all.length} action${g.all.length === 1 ? '' : 's'} · ${netc(g.total)}</span></div>`;
+const more = g => g.hid.length ? `<div class="more changed">+ ${g.hid.length} more · ${netc(g.hidTotal)}</div>` : '';
+const bestUnf = UNFUNDED[0];
+const unfLine = rows => `<span class="hov changed">${rows.length} not funded</span> · best: ${item(bestUnf.it, bestUnf.q)}, ${bestUnf.why}`;
+
+function addonView(details) {
+  const L = list(mine, details ? 0 : 8);
+  const hdr = `<div class="hdr changed"><span><b>free</b> ${money(GOLD.Amaya)}</span>·<span><b>tied up</b> ${money(TIED.Amaya)}</span>·<span><b>this list</b> ${netc(L.total)}</span><span class="grow"></span><span class="muted" title="Cross-character numbers are a cached copy of AHSync's snapshot">snapshot 10:38</span></div>`;
+  const capLine = details ? `<div class="line">portfolio ${money(CAPITAL.base)} · ${CAPITAL.riskPct}% risk → limit ${money(CAPITAL.limit)} · capacity ${money(CAPITAL.capacity)} · ${money(CAPITAL.unallocated)} unallocated</div>` : '';
+  const tbl = g => `<table>${COLS}${ahead}${g.vis.map(r => arow(r, details)).join('')}</table>`;
+  const posLines = details
+    ? `<div class="grp"><span>Positions</span><span class="muted">this character · tied up ${money(TIED.Amaya)}</span></div>
+       <table>${COLS}<tr><th></th><th>Item</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Net</th><th></th><th>Stage · next</th></tr>
+       <tr class="row"><td></td><td>${item('Mageweave Cloth', 1)}</td><td class="num">25</td><td class="num">${money(30000)}</td><td class="num">${netc(6000)}</td><td></td><td>Partially sold · collect mail</td></tr>
+       <tr class="row"><td></td><td>${item('Wool Cloth', 1)}</td><td class="num">20</td><td class="num">${money(0)}</td><td class="num">${netc(4720)}</td><td></td><td>Holding · post Tue 19:00</td></tr>
+       <tr class="row"><td></td><td>${item('Medium Leather', 1)}</td><td class="num">20</td><td class="num">${money(40000)}</td><td class="num">${money(null)}</td><td></td><td class="amber">Needs reconciliation</td></tr></table>`
+    : '';
+  return titlebar('Grommash · Horde PvP · plan 14:32') + tabs(details) + `<div class="body">${hdr}${capLine}
+    ${grp('Now', L.now)}${tbl(L.now)}${more(L.now)}
+    ${grp('Later', L.later)}${tbl(L.later)}${more(L.later)}
+    <div class="line"><span class="hov" title="${WAITING.Amaya[0]}">${WAITING.Amaya.length} waiting</span>·<span class="hov changed" title="click: Heavy Leather (not selling), Medium Leather (check bags)">${DECIDE.length} to decide</span>·${unfLine(UNFUNDED.filter(u => u.ch === 'Amaya' || u.room))}</div>
+    ${posLines}</div>
+    <div class="footer"><span>0 hidden by Min chance 50%</span><span>Today = the Now group</span></div>`;
+}
+document.getElementById('addon-main').innerHTML = addonView(false);
+document.getElementById('addon-details').innerHTML = addonView(true);
+
+{ // the arithmetic under section 2, so the totals can be checked by hand
+  const L = list(mine, 8), r1 = ROWS[0];
+  document.getElementById('addon-math').innerHTML = `<b>How the numbers check:</b>
+    Amaya has ${mine.length} rows. Ranked by adjusted profit: ${L.ranked.map(r => `${r.it} ${money(r.adj)}`).join(', ')}.
+    The top 8 are shown, so <b>${L.now.hid.map(r => r.it).join(', ')}</b> (the lowest) is cut. Now's “+ 1 more” is its ${money(L.now.hidTotal)}.
+    Thick Leather sells Thu 19:00, ${(wait100(r1.sale) / 100).toFixed(2)} days from Mon 10:38, so its premium is 15% + 5% × ${(wait100(r1.sale) / 100).toFixed(2)} = ${(premium100(r1.sale) / 100).toFixed(2)}%, and ${money(r1.net)} ÷ ${(1 + premium100(r1.sale) / 10000).toFixed(4)} = ${money(r1.adj)}. That is above Elixir of the Mongoose's ${money(18000)} tonight, so it ranks first even though its profit comes Thursday. Mageweave Cloth (held stock, ${money(6000)}) ranks last, so the cut hides it; it still counts in Now's total.
+    The Mithril Bar mail ranks by its chain (Mithril Spurs ${money(24000)} on Wed → ${money(ROWS[1].adj)}) but adds 0 to the totals.
+    Now = ${L.now.all.filter(r => r.net).map(r => money(r.net)).join(' + ')} = ${netc(L.now.total)}; Later = ${netc(L.later.total)}; this list = ${netc(L.total)}.
+    Tied up = Mageweave ${money(30000)} + Wool (found) ${money(0)} + Medium Leather ${money(40000)} = ${money(TIED.Amaya)}.`;
+}
+
+// addon tooltips
+document.getElementById('addon-unfunded-tt').innerHTML = `<div class="h">Not funded · ${UNFUNDED.filter(u => u.ch === 'Amaya' || u.room).length} rows, best first</div>` +
+  UNFUNDED.filter(u => u.ch === 'Amaya' || u.room).map(u => `<div class="l"><span>${u.a === 'de' ? 'DE' : u.a.toUpperCase()} ${u.it} ×${u.qty}${u.ch !== 'Amaya' ? ' (' + u.ch + ')' : ''}</span><span>${netc(u.net)}</span></div><div class="d">${u.why} · ${u.detail}</div>`).join('') +
+  `<hr><div class="d" style="margin:0">Shown only; never counted in a total. Raise Risk tolerance on the dashboard to fund the first one; lower Min profit there to fund the ones under the minimum.</div>`;
+{
+  const L = list(mine, 0), shown = L.now.all.filter(r => (r.p ?? 100) >= 50);
+  document.getElementById('addon-minimap-tt').innerHTML = `<div class="h">AHProfit</div><div class="l"><span>Now on Amaya</span><span>${shown.length} actions · ${netc(sum(shown))}</span></div><div class="l"><span>Later</span><span>${L.later.all.length} · ${netc(L.later.total)}</span></div><hr><div class="d" style="margin:0">Left-click: open · Right-click: menu</div>`;
+}
+{ // no plan: the addon's own options only
+  const own = [
+    { a: 'craft', it: 'Elixir of the Mongoose', q: 1, qty: 5, cost: 30000, net: 18000, p: 88, when: 'sell today 18:00' },
+    { a: 'de', it: 'Ridge Cleaver of the Bear', q: 2, qty: 1, cost: 15000, net: 10500, p: 100, when: 'sell shard today 18:00' },
+    { a: 'post', it: 'Wool Cloth', q: 1, qty: 20, cost: null, net: 4720, p: 70, when: 'post now at 2s 40c (held stock)' },
+  ].sort((x, y) => y.net - x.net);
+  document.getElementById('addon-noplan').innerHTML = titlebar('Grommash · Horde PvP · no plan') + tabs(false) +
+    `<div class="body"><div class="hdr"><span><b>now</b> ${netc(sum(own))} · ${own.length} actions</span><span class="grow"></span><span class="amber">no plan from AHSync: your own options only</span></div>
+     ${grp('Now', { all: own, total: sum(own) })}<table>${COLS}${ahead}${own.map(r => arow(r, false)).join('')}</table></div>
+     <div class="footer"><span>PortfolioPlan.lua not found · open AHSync to plan across characters</span><span></span></div>`;
+}
+document.getElementById('addon-empty').innerHTML = titlebar('Grommash · Horde PvP · plan 14:32') + tabs(false) +
+  `<div class="body"><div class="hdr"><span><b>free</b> ${money(1400000)}</span>·<span><b>tied up</b> ${money(1088000)}</span>·<span><b>this list</b> ${netc(6000)}</span><span class="grow"></span><span class="muted">snapshot 10:38</span></div>
+   ${grp('Now', { all: [ROWS[3]], total: 6000 })}<table>${COLS}${ahead}${arow(ROWS[3], false)}</table>
+   <div style="padding:16px 20px;text-align:center;color:var(--muted)"><b style="color:var(--text);display:block;margin-bottom:4px">Nothing new is funded</b>108g 80s is tied up, over the 106g 74s risk limit (30% of 355g 80s). New buys start again as positions sell.</div>
+   <div class="line">${unfLine(UNFUNDED.filter(u => u.ch === 'Amaya' || u.room))}</div></div>
+   <div class="footer"><span>0 hidden by Min chance 50%</span><span>Today = the Now group</span></div>`;
+
+{ // best times: the item's top 3 selling and buying windows, already in MarketIntelligence.lua (start:hours:best:how1000:weeks:pct1000)
+  // Every window shows its price each: med30 × the window's how_avg, floor(x + 0.5) (the Gathering rule, §3.4E); a buy window's ratio is under 1.
+  const MED30 = 6950;   // Thick Leather's 30-day median, 69s 50c
+  const each = (w, kind) => Math.floor(MED30 * (100 + (kind === 'sell' ? w.pct : -w.pct)) / 100 + 0.5);
+  const win = (rows, kind) => rows.map((w, i) => `<div class="l"><span>${i + 1}. ${w.when}</span><span>${money(each(w, kind))} · ${w.extra}</span></div>`).join('');
+  const TL = { it: 'Thick Leather',
+    sell: [{ when: 'Thu 17:00–22:00', best: '19:00', pct: 9, extra: '84% sells' }, { when: 'Sun 17:00–21:00', best: '18:00', pct: 7, extra: '80% sells' }, { when: 'Sat 18:00–22:00', best: '19:00', pct: 5, extra: '78% sells' }],
+    buy: [{ when: 'Tue 18:00–22:00', best: '20:00', pct: 6, extra: '5/6 wk' }, { when: 'Wed 03:00–07:00', best: '05:00', pct: 4, extra: '4/6 wk' }, { when: 'Mon 02:00–06:00', best: '04:00', pct: 3, extra: '3/6 wk' }] };
+  document.getElementById('addon-besttimes-tt').innerHTML = `<div class="h">Best times · ${TL.it}</div>
+    <div class="d" style="margin:0 0 2px">to sell (expected price each · chance it sells)</div>${win(TL.sell, 'sell')}
+    <hr><div class="d" style="margin:0 0 2px">to buy (typical price each · weeks seen)</div>${win(TL.buy, 'buy')}
+    <hr><div class="d" style="margin:0">The plan buys Tue 20:00 and sells Thu 19:00 (windows 1). Post 8 h before it, so the listing is up when buyers come.</div>`;
+}
+// ---------- dashboard ----------
+const NAV = ['Portfolio', 'Today', 'Week', 'On the AH', 'Disenchant', 'Craft', 'Flip', 'Gathering', 'Inventory', 'History', 'Rules', 'Characters', 'Status'];
+const nav = on => `<div class="nav">${NAV.map(n => `<span${n === on ? ' class="on"' : ''}>${n}</span>`).join('')}</div>`;
+const totalGold = GOLD.Amaya + GOLD.Brugan, totalTied = TIED.Amaya + TIED.Brugan;
+const strip = (L, label) => `<div class="strip changed">
+  <div><div class="k">Free</div><div class="v">${dmoney(totalGold)}</div><div class="d">Amaya ${dmoney(GOLD.Amaya)} · Brugan ${dmoney(GOLD.Brugan)}</div></div>
+  <div><div class="k">Tied up</div><div class="v">${dmoney(totalTied)}</div><div class="d">in open positions</div></div>
+  <div><div class="k">${label}</div><div class="v pos">${dmoney(L.total, true)}</div><div class="d">${L.ranked.length} actions</div></div></div>`;
+const dhead = details => `<tr><th></th><th>Item</th><th class="num">Qty</th><th>Character</th>${details ? '<th>Strategy</th><th class="num">Each</th>' : ''}<th class="num">Cost</th><th class="num">Expected net</th><th class="num">Chance</th>${details ? '<th class="num">Sales/day</th><th class="num">Supply</th><th class="num">Risk</th>' : ''}<th>When / why</th><th></th></tr>`;
+const NCOL = details => details ? 14 : 9;
+const drow = (r, details) => {
+  const why = (r.why ? `${r.when}<span class="sub amber">${r.why}</span>` : r.when)
+    + (r.path ? `<span class="sub changed">${r.path} · <span class="amber">+${r.best.how}% over its average price</span></span>` : '');
+  return `<tr><td>${act2(r.a)}</td><td>${item(r.it, r.q)}${details ? `<span class="sub">${r.note}</span>` : ''}</td><td class="num">${r.qty}</td><td>${r.ch}</td>
+    ${details ? `<td>${r.strat}</td><td class="num">${dmoney(r.each)}</td>` : ''}<td class="num">${dmoney(r.cost)}</td><td class="num">${netc(r.net, dmoney)}</td>
+    <td class="num">${chance(r.p)}</td>
+    ${details ? `<td class="num">${r.vol ?? '—'}</td><td class="num">${r.sup ?? '—'}</td><td class="num">${r.risk}%</td>` : ''}<td>${why}</td><td><span class="skip">Skip</span></td></tr>`;
+};
+const dgroup = (name, g, details) => !g ? '' : `<tr class="grprow changed"><td colspan="${NCOL(details)}">${name}<span class="gt">${g.all.length} actions · ${netc(g.total, dmoney)}</span></td></tr>`
+  + g.vis.map(r => drow(r, details)).join('')
+  + (g.hid.length ? `<tr class="morerow"><td></td><td colspan="${NCOL(details) - 1}">+ ${g.hid.length} more · ${netc(g.hidTotal, dmoney)} <span class="muted">(${g.hid.map(r => r.it).join(', ')})</span></td></tr>` : '');
+const dfoot = `<div class="foot"><span>1 position waiting</span><span><a>${UNFUNDED.length} not funded</a> · best: ${item(bestUnf.it, bestUnf.q)} (Brugan), ${bestUnf.why}</span><span><a>2 need a decision</a></span><span>0 hidden by Min chance</span></div>`;
+
+function dashPortfolio(details) {
+  const L = list(ROWS, details ? 0 : 10);
+  const tiles = details ? `<div class="tiles"><div class="tile"><div class="k">Capital base</div><div class="v">${dmoney(CAPITAL.base)}</div></div><div class="tile"><div class="k">Risk limit · ${CAPITAL.riskPct}%</div><div class="v">${dmoney(CAPITAL.limit)}</div></div><div class="tile"><div class="k">Remaining capacity</div><div class="v">${dmoney(CAPITAL.capacity)}</div></div></div>` : '';
+  return nav('Portfolio') + `<h4>Portfolio</h4>` + strip(L, 'This list') + tiles +
+    `<div class="ctrls"><span class="sel">Risk tolerance 30% ▾</span><span class="sel changed">Min profit 1g ▾</span><span class="sel">Min chance 0% ▾</span><span class="sel changed${details ? ' on' : ''}">Details ${details ? 'on' : 'off'}</span><span class="grow"></span><span class="muted">portfolio snapshot Mon 10:38</span></div>
+     <div class="card"><div class="card-h"><b>Do next</b><span class="muted">biggest gain first</span></div>
+     <div style="overflow-x:auto"><table>${dhead(details)}${dgroup('Now', L.now, details)}${dgroup('Later', L.later, details)}</table></div>${dfoot}</div>`
+    + (details ? `<div class="card"><div class="card-h"><b>Active positions</b><span class="muted">unchanged from today's page</span></div><div class="foot">… today's 9 columns and foot …</div></div>
+       <div class="card"><div class="card-h"><b>How the pool was funded</b><span class="muted">unchanged from today's page</span></div><div class="foot">… today's 9 columns, cut line and first row left out …</div></div>` : '');
+}
+document.getElementById('dash-portfolio').innerHTML = dashPortfolio(false);
+document.getElementById('dash-details').innerHTML = dashPortfolio(true);
+{
+  const L = list(ROWS, 10);
+  const ms = ROWS.find(r => r.it === 'Mithril Spurs'), mb = ROWS.find(r => r.it === 'Mithril Bar');
+  document.getElementById('dash-math').innerHTML = `<b>How the numbers check:</b> ${ROWS.length} rows across both characters, ranked: ${L.ranked.map(r => `${r.it} ${dmoney(r.adj)}`).join(', ')}.
+    The top 10 are shown; the cut hides ${L.now.hid.map(r => r.it).join(', ')}, so Now ends with “+ ${L.now.hid.length} more · ${dmoney(L.now.hidTotal, true)}”.
+    <b>Tie:</b> Mithril Spurs and the Mithril Bar mail both score ${dmoney(ms.adj)} and sell at the same hour, so the chance breaks it (78% against none) and the craft comes first.
+    Silver Rod (${dmoney(40000)} tonight) ranks above Thick Leather (${dmoney(46000)} on Thursday, adjusted ${dmoney(ROWS[0].adj)}): the sooner profit wins unless the later one is big enough.
+    This list = Now ${dmoney(L.now.total)} + Later ${dmoney(L.later.total)} = ${dmoney(L.total)}. Free = ${dmoney(GOLD.Amaya)} + ${dmoney(GOLD.Brugan)}. Tied up = Amaya ${dmoney(TIED.Amaya)} + Brugan ${dmoney(TIED.Brugan)}.`;
+}
+{
+  const L = list(ROWS, 10, true);
+  document.getElementById('dash-today').innerHTML = nav('Today') + `<h4>Today</h4>
+    <div class="strip changed"><div><div class="k">Now</div><div class="v pos">${dmoney(L.now.total, true)}</div><div class="d">${L.now.all.length} actions you can do now</div></div><div><div class="k">Free</div><div class="v">${dmoney(totalGold)}</div><div class="d">gold in hand</div></div></div>
+    <div class="ctrls"><span class="sel" style="min-width:200px">Search items…</span><span class="sel">Min chance 0% ▾</span><span class="sel">Character: all ▾</span><span class="grow"></span><span class="muted">portfolio snapshot Mon 10:38</span></div>
+    <div class="card"><div class="card-h"><b>Now</b><span class="muted">the Portfolio page's Now group</span></div><table>${dhead(false)}${dgroup('Now', L.now, false)}</table></div>
+    <div class="card"><div class="card-h"><b>Needs a decision</b><span class="muted">unchanged</span></div><table>${DECIDE.map(d => `<tr><td>${act2('decide')}</td><td>${item(d.it, d.q)}</td><td class="num">${d.qty}</td><td>${d.ch}</td><td>${d.why}</td></tr>`).join('')}</table></div>`;
+}
+{
+  const room = UNFUNDED.filter(u => u.room), blocked = UNFUNDED.filter(u => !u.room && !u.min), under = UNFUNDED.filter(u => u.min);
+  const urow = u => `<tr><td>${act2(u.a)}</td><td>${item(u.it, u.q)}</td><td class="num">${u.qty}</td><td>${u.ch}</td><td class="num">${dmoney(u.cost)}</td><td class="num">${netc(u.net, dmoney)}</td><td class="num">${chance(u.p)}</td><td>${u.why}<span class="sub">${u.detail}</span></td></tr>`;
+  const h = `<tr><th></th><th>Item</th><th class="num">Qty</th><th>Character</th><th class="num">Cost</th><th class="num">Expected net</th><th class="num">Chance</th><th>Reason · detail</th></tr>`;
+  document.getElementById('dash-unfunded').innerHTML = nav('Portfolio') + `<div class="crumb"><a>Portfolio</a> › Not funded</div><h4 class="changed">Not funded</h4>
+    <div class="card"><div class="card-h"><b>Would fund with more room (${room.length})</b><span class="muted">raise Risk tolerance, or wait for positions to sell</span></div><table>${h}${room.map(urow).join('')}</table></div>
+    <div class="card"><div class="card-h"><b>Blocked (${blocked.length})</b><span class="muted">more gold would not fund these</span></div><table>${h}${blocked.map(urow).join('')}</table></div>
+    <div class="card changed"><div class="card-h"><b>Under the 1g minimum (${under.length})</b><span class="muted">lower Min profit to fund these</span></div><table>${h}${under.map(urow).join('')}</table></div>`;
+}
+</script>
+</body>
+</html>
