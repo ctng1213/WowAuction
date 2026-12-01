@@ -79,6 +79,22 @@ Decided in M2 (2026-11-30):
 - **The rule's inputs are plain records** (`do_next.Row`, `Timed`, `Settings`): every text that needs the clock (slot, post and window times) comes in already written, so the twin needs no clock formatting. The best-times lines take `med30`, the window's `how1000`, its chance or weeks and the item's weeks of data.
 - **A bottom-line short reason** is made from the D.6 status text (`short_reason`), with the risk and gold reasons' "more room" passed in; an unknown status shows as itself.
 
+Decided in M3 (2026-11-30):
+
+- **No `positions` column.** The kind lives in the snapshot's position rows (JSON), which the hourly pass already rewrites (`positions_pass.reevaluate` → `replace_snapshot_positions`); a ten-field row stored before M3 exports an empty kind until the next plan run or hourly pass.
+- **The kind** (`position_views.next_kind`): reconcile while it needs reconciliation; now for the facts' own action, Ready to sell, an undercut listing, a processing step or plan step whose time has come; else waiting.
+- **`cost_now` is per batch**: each buy-for-later batch is priced on the run's book after its earlier batches (`candidates.book_cost`, per unit, cheapest first); a row's `cost_now` is the sum over its funded batches. `CANDIDATE_SCHEMA_VERSION` 3.
+- **A113's source:** `tracking_pass._now_prices` reads the funded buy-for-later candidates from `export_candidates` and gives each opportunity's first candidate id ceil(Σ cost_now ÷ Σ units); an opportunity whose book lacked a batch's units gets none.
+- **The weeks of data** is the most weeks any hour of the item's `how` was seen (`market_lua.data_weeks`), so no window shows more weeks than the total.
+- **DN6's data agrees on both sides:** sell stock is generated from held lots (bags, bank, mail), never from listed units, so a listed position (relist) is never covered by a funded stock row; the feeders mark `stock` for `sell_stock` rows (the `K` strategy on both sides) and match by character and key.
+
+Found by the independent review of M1–M3 (2026-11-30), fixed in M3:
+
+- **An early purchase had no lower time bound**: any old unmatched purchase of the item could complete a new timed buy. It now counts only from 24 h before the plan run that made the action (`OpenAction.run_at`).
+- **Inside 24 h of the slot the planned price ruled**, so a Now offer taken at today's price never matched and the re-plan could buy again. Before its slot an offered buy now matches at or below the higher of the planned and today's unit price.
+- **`book_cost` priced gear by the unit**; gear is bought by the whole auction (`flips.buyable`, R30), so it now takes whole auctions.
+- **Open for M4**: the addon's empty block still says "every candidate is excluded" where the dashboard shows 6a; the new tab's empty state (DN14) uses `eligibility.empty_state`'s reasons, so M4 ports 6a to the addon.
+
 ## 2. Working rules
 
 - **Scenario first.** Each test is named after its ID. Its ID leaves `tests/pending_scenarios.txt` in the same commit.

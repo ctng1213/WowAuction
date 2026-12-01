@@ -234,3 +234,16 @@ def test_PF30_a_window_sale_needs_price_history_and_every_sale_a_known_sales_rat
     dust_unknown = replace(green, volume_unknown="Strange Dust")
     de = opportunity(universe(empty_world(), gen_inputs(skills=enchanter, de={LINEN: dust_unknown})), f"disenchant:{LINEN}:")
     assert static_reason(de.batches[0].eligibility, 7) == "Sales volume unknown (Strange Dust)"
+
+
+def test_DN5_a_timed_buys_batches_are_priced_on_todays_book_cheapest_first():
+    from ahsync.engine.candidates import book_cost
+    book = [(5200, 10, 0), (5600, 12, 0), (6000, 20, 0)]            # unit price, stack, band; cheapest first
+    assert book_cost(book, 0, 10) == 52_000                         # the first batch: the cheapest stack
+    assert book_cost(book, 10, 10) == 56_000                        # the second: after the first's 10
+    assert book_cost(book, 20, 10) == 2 * 5600 + 8 * 6000           # it crosses into the next stack
+    assert book_cost(book, 0, 30) == 10 * 5200 + 12 * 5600 + 8 * 6000
+    assert book_cost(book, 30, 20) is None and book_cost([], 0, 1) is None   # the book lacks the units
+    gear = [(900, 1, 0), (950, 2, 0), (1000, 1, 0)]                  # gear is bought by the whole auction (R30)
+    assert book_cost(gear, 0, 2, commodity=False) == 900 + 2 * 950    # the second auction is taken whole
+    assert book_cost(gear, 1, 1, commodity=False) == 2 * 950 and book_cost(gear, 4, 1, commodity=False) is None

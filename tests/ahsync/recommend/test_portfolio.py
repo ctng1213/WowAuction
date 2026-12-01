@@ -156,5 +156,5 @@ def test_EX17_EX18_a_run_stores_its_exported_candidates_and_its_portfolio_snapsh
     assert (snap["snapshot_ms"], snap["settings"]) == (NOW, [300, 150, 50, 8, 20, 20, 7])
     assert (snap["capital_base"], snap["committed"]) == (505_400, 5400)
     assert snap["allocated"] == plan.selection.gold == sum(snap["reserved"].values())
-    assert snap["positions"] == [["Brugan-G:1:0", "Brugan-G", BAR, "Holding", 6, 6, 5400, 300.0, None, "hold"]]
+    assert snap["positions"] == [["Brugan-G:1:0", "Brugan-G", BAR, "Holding", 6, 6, 5400, 300.0, None, "hold", "waiting"]]
     assert portfolio.portfolio_export(None, cfg, NOW, []) == ([], None) and portfolio.export_rows(None, 5) == []

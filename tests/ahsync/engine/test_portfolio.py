@@ -180,7 +180,7 @@ def test_EX18_the_config_version_is_stable_and_changes_with_any_portfolio_settin
 
 def test_a_version_1_candidate_reads_with_no_window_end():
     body = json.loads(candidate_to_json(rod_candidate(window_end_ms=NOW + HOUR)))
-    assert body["window_end_ms"] == NOW + HOUR and body["v"] == 2
+    assert body["window_end_ms"] == NOW + HOUR and body["v"] == 3
     del body["window_end_ms"]
     body["v"] = 1
     assert candidate_from_json(json.dumps(body)).window_end_ms is None

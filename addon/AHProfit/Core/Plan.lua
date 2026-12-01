@@ -361,12 +361,14 @@ function Plan.Characters()
 end
 
 --- Decode one position string (SPEC §3.5 `positions`, EX18).
----@param text string  "positionId;key;state;units;unitsLeft;costLeft;netNow;targetMs;nextAction"
----@return table       { id, key, state, units, unitsLeft, costLeft, netNow, target, nextAction }; empty fields nil
+---@param text string  "positionId;key;state;units;unitsLeft;costLeft;netNow;targetMs;nextAction;kind"
+---@return table       { id, key, state, units, unitsLeft, costLeft, netNow, target, nextAction, kind ("now",
+---                    "waiting" or "reconcile"; nil from an older file, EX26) }; empty fields nil
 function Plan.DecodePosition(text)
   local f = Fields(text)
   return { id = f[1], key = tonumber(f[2]), state = f[3], units = tonumber(f[4]), unitsLeft = tonumber(f[5]),
-           costLeft = tonumber(f[6]), netNow = tonumber(f[7]), target = tonumber(f[8]), nextAction = Optional(f[9] or "") }
+           costLeft = tonumber(f[6]), netNow = tonumber(f[7]), target = tonumber(f[8]), nextAction = Optional(f[9] or ""),
+           kind = Optional(f[10] or "") }
 end
 
 --- A character's open positions (EX18).

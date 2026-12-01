@@ -260,7 +260,7 @@ def test_EX17_EX18_the_published_candidates_graph_and_snapshot_reach_both_files(
     plan = (folder / "PortfolioPlan.lua").read_text(encoding="utf-8")
     assert f'["{M}"] = "{now};300;150;50;8;20;20;7;7;355800;41800;64940;62500;",' in plan   # stored before minProfit
     assert f'["Brugan-G"] = "104000,{now - HOUR}",' in plan and '["Amaya-Grommash"] = 25200,' in plan
-    assert f'"stock:Brugan-G:2840;{BAR};Holding;6;6;3000;3157;{now};post",' in plan
+    assert f'"stock:Brugan-G:2840;{BAR};Holding;6;6;3000;3157;{now};post;",' in plan   # a row stored before its kind (EX26)
 
 
 def test_FM40_the_export_drops_the_lowest_alternatives_until_the_file_fits_its_budget():

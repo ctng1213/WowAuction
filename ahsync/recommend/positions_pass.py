@@ -217,10 +217,10 @@ def position_json(v: PositionView) -> list:
 
     Returns:
         [position_id, character, key, state, units, units left, cost left, net now float copper or None,
-        window ms or None, next action].
+        window ms or None, next action, next action's kind ("now", "waiting" or "reconcile", EX26)].
     """
     return [v.position_id, v.char_id, v.key, v.state, v.units, v.units_left, v.cost_left, v.net_now, v.window_ms,
-            v.next_action]
+            v.next_action, v.kind]
 
 
 def reevaluate(db: Database, cfg: Config, now_ms: int, offset_ms: int = 0) -> int:

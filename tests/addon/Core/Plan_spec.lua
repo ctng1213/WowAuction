@@ -177,6 +177,8 @@ describe("Plan", function()
     assert_eq(p.minProfit, 0, "the mockup world plans with no minimum (PF31)")
     assert_eq(Plan.DecodePortfolio("1;300;150;50;8;20;20;7;9;355800;41800;64940;62500").minProfit, nil, "an older file")
     assert_eq(Plan.DecodePortfolio("1;300;150;50;8;20;20;7;9;355800;41800;64940;62500;10000").minProfit, 10000)
+    assert_eq(Plan.DecodePosition("p;4338;Partially sold;25;10;3000;600;;collect mail;now").kind, "now")   -- EX26
+    assert_eq(Plan.DecodePosition("p;4338;Partially sold;25;10;3000;600;;collect mail").kind, nil)       -- older file
     assert_eq(Plan.Portfolio("forever.pve.horde.us"), nil)
     local MON10 = 1728259200000 + 10 * HOUR
     assert_eq({ Plan.Gold(A) }, { 210000, MON10 })
@@ -186,7 +188,8 @@ describe("Plan", function()
     local brugan = Plan.Positions(B)
     assert_eq(#brugan, 4)
     assert_eq(brugan[1], { id = "Brugan-Grommash:1728189480000:1", key = 7920, state = "Listed", units = 1,
-                           unitsLeft = 1, costLeft = 30000, netNow = 4500, nextAction = "undercut: relist at 4g 49s 99c" })
+                           unitsLeft = 1, costLeft = 30000, netNow = 4500, nextAction = "undercut: relist at 4g 49s 99c",
+                           kind = "now" })
     assert_eq({ brugan[4].key, brugan[4].state, brugan[4].target, brugan[4].nextAction },
               { 2772, "Processing", 1728586800000, "smelt today · post Thu 11:00 for the 19:00 peak" })
     local leather = Plan.Positions(A)[2]

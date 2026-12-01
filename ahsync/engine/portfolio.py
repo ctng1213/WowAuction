@@ -20,7 +20,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, fields
 
 HOUR_MS = 3_600_000
-CANDIDATE_SCHEMA_VERSION = 2          # 2: window_end_ms, the export's windowEndMs (EX17)
+CANDIDATE_SCHEMA_VERSION = 3          # 3: cost_now, a timed buy's price now (EX26); 2: window_end_ms (EX17)
 # Strategy code (in ids and records) -> the Strategy column's label (SPEC §3.4D.3).
 STRATEGIES: dict[str, str] = {
     "flip": "Flip",
@@ -121,6 +121,9 @@ class Candidate:
     built_ms: int = 0                              # the intelligence's built_ms
     method_versions: tuple[tuple[str, int], ...] = ()   # (method, version), by name
     window_end_ms: int | None = None               # when the selling window it sells in ends; None selling now (EX17)
+    cost_now: int | None = None                    # a buy for later: what its units cost on the run's book now,
+                                                   # cheapest first after the earlier batches; None when the book
+                                                   # lacks them or it is no timed buy (DN5, EX26)
 
     @property
     def cand_id(self) -> str:

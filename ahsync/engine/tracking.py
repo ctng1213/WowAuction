@@ -4,7 +4,8 @@
   kind and item that is still open for matching: a buy, craft or mail within 24 h of its slot; a
   post from 24 h before its post time to the end of its selling window. A buy matches only at or
   below the planned price; a post at any price; a mail only to its planned recipient (T21). A timed
-  buy offered now (its `now_price` known) also matches any time earlier, at or below today's unit
+  buy offered now (its `now_price` known) also matches any time before its slot from the run that planned
+  it (less 24 h), at or below the higher of its planned and today's unit price
   price, so an early purchase opens its position and the re-plan never buys twice (A113). One event
   matches one action.
 - Matching the full quantity makes an action done; part of it, partial.
@@ -40,6 +41,7 @@ class OpenAction:
     slot_ms: int                   # when it was planned (a post: its post time)
     window_end_ms: int | None      # a post's selling window end
     to_char: str | None = None     # a mail's recipient (C22); None for other kinds
+    run_at: int | None = None      # the plan run that made it, UTC ms: an early purchase can't be older (A113)
     now_price: int | None = None   # a timed buy the Do next list offers now: the most an early purchase pays each,
                                    # today's unit price (A113); None for every other action
 
@@ -117,7 +119,8 @@ def _open_for(a: OpenAction, e: DoneEvent) -> bool:
 
     Returns:
         A post: from 24 h before its post time to its window's end (24 h after its post time without one);
-        any other kind: within 24 h of its slot; a timed buy offered now (now_price known), also any time before.
+        any other kind: within 24 h of its slot; a timed buy offered now (now_price known), also any time before
+        its slot back to 24 h before the run that planned it.
     """
     if a.kind == "post":
         end = a.window_end_ms if a.window_end_ms is not None else a.slot_ms + MATCH_WINDOW_MS
@@ -133,9 +136,11 @@ def _early(a: OpenAction, e: DoneEvent) -> bool:
         e: The event.
 
     Returns:
-        True for a buy with a known now_price and an event before its matching window opens.
+        True for a buy with a known now_price and run time, and an event before its slot but no more than 24 h
+        before that run: a purchase made before the offer existed (an old one, never matched) is not this buy.
     """
-    return a.kind == "buy" and a.now_price is not None and e.at_ms < a.slot_ms - MATCH_WINDOW_MS
+    return (a.kind == "buy" and a.now_price is not None and a.run_at is not None
+            and a.run_at - MATCH_WINDOW_MS <= e.at_ms < a.slot_ms)
 
 
 def _fits(a: OpenAction, e: DoneEvent, done: int) -> bool:
@@ -155,7 +160,7 @@ def _fits(a: OpenAction, e: DoneEvent, done: int) -> bool:
         return False
     if a.kind == "mail" and a.to_char is not None and e.to_char != a.to_char:
         return False
-    limit = a.now_price if _early(a, e) else a.price
+    limit = max(a.price or 0, a.now_price or 0) if _early(a, e) else a.price      # the offer's price, or a cheaper one
     return a.kind != "buy" or (e.price is not None and limit is not None and e.price <= limit)
 
 

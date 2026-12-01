@@ -102,6 +102,7 @@ class PositionView:
     window_ms: int | None          # the latest recommended selling window's start (else the original), UTC ms
     next_action: str
     found: bool = False
+    kind: str = "waiting"          # its next action: "now" (doable now), "waiting" or "reconcile" (§3.4D.11, EX26)
 
 
 def when(ms: int, c: Clock) -> str:
@@ -284,6 +285,32 @@ def _next(p: Position, o: Outlook, c: Clock, ready: bool) -> str:
     return sell_now_text(o.market) if ready else _plan_text(p, o, c)
 
 
+def next_kind(p: Position, o: Outlook, c: Clock, ready: bool) -> str:
+    """Whether a position's next action can be done now (SPEC §3.4D.11 "The rows", EX26).
+
+    Args:
+        p: The position.
+        o: The outlook.
+        c: The clock.
+        ready: Whether it is Ready to sell.
+
+    Returns:
+        "reconcile" while it needs reconciliation; "now" when its next action can be done at this moment (the
+        facts' own action such as collecting mail, finishing a purchase, relisting an undercut listing, selling
+        now, or a plan or processing step whose time has come); else "waiting".
+    """
+    if p.state == RECONCILE:
+        return "reconcile"
+    if p.next_action or ready:
+        return "now"
+    if p.listed and not p.held:
+        return "waiting" if relist_price(o.mine, o.market.book if o.market else ()) is None else "now"
+    if p.state == PROCESSING:
+        return "now" if o.process_ms is None or o.process_ms <= c.now_ms else "waiting"
+    first = min((s.at_ms for s in o.steps), default=None)
+    return "now" if first is not None and first <= c.now_ms else "waiting"
+
+
 def evaluate(p: Position, o: Outlook, c: Clock) -> PositionView:
     """A position as section A and the addon show it (SPEC §3.4D.9).
 
@@ -309,7 +336,8 @@ def evaluate(p: Position, o: Outlook, c: Clock) -> PositionView:
     if p.state == PROCESSING and o.then is not None and o.then.window_start_ms is not None:
         window = o.then.window_start_ms
     return PositionView(p.position_id, p.char_id, p.key, READY if ready else p.state, p.units, p.units_left,
-                        p.cost_total, p.cost_left, net, window, _next(p, o, c, ready))
+                        p.cost_total, p.cost_left, net, window, _next(p, o, c, ready),
+                        kind=next_kind(p, o, c, ready))
 
 
 def found_rows(holdings: Sequence[tuple[str, int, int]], paid: Mapping[int, int],
