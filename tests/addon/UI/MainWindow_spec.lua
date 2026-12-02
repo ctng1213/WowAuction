@@ -68,19 +68,16 @@ describe("MainWindow", function()
     assert_eq(frame:IsShown(), false)
   end)
 
-  it("without a portfolio snapshot the Portfolio tab shows the plan's actions due now, with volume and the age badge", function()
+  it("A111 without a portfolio snapshot the Portfolio tab shows the plan's actions due now as the Now group", function()
     local MainWindow = Boot()
     Stubs.Slash("/ahp")
-    local row, coins = FirstRow("today"), AHProfit.ViewModel.WithCoins
-    assert_eq({ row.action, row.item, row.qty, row.each, row.total, row.net, row.chance, row.volume, row.who },
-              { "POST", "Linen Cloth", "×20", coins("55c"), coins("11s"), coins("+10s 46c"), row.chance, "48/day", nil })
-    assert_eq(row.chance:match("^92%% |T.-:7:7:0:0:8:8:0:8:0:8:(%d+:%d+:%d+)|t$"), "61:219:79")   -- the high (green) dot
+    local coins = AHProfit.ViewModel.WithCoins
+    assert_eq(UIWorld.DoNextTexts(), { "head: Now", "POST Linen Cloth | ×20 | — | +10s 46c | 92% | post now" })
     local ui = MainWindow.Frames()
     local clock = select(2, AHProfit.ViewModel.Clock(NOW, AHProfit.Adapter.LocalOffsetMs(NOW)))   -- A106
-    assert_eq({ ui.age:GetText(), ui.sub:GetText(), ui.footer:GetText(), ui.budget:GetText() },
-              { "data 1 h old", "Grommash · Horde · plan " .. clock, coins("1 action · expected +10s 46c"),
-                "Budget " .. coins("12g 34s 56c") })
-    assert_eq(ui.rows[2]:IsShown(), false)
+    assert_eq({ ui.age:GetText(), ui.sub:GetText(), ui.footer:GetText(), ui.budget:GetText(), ui.topText:GetText() },
+              { "data 1 h old", "Grommash · Horde · plan " .. clock, "0 hidden by Min chance 50%",
+                "Today = the Now group", coins("now +10s 46c · 1 action") })
   end)
 
   it("the tab bar reads Portfolio, Disenchant, Craft, Cooldowns, Flip, Inventory, Reservations; /ahp portfolio opens Portfolio", function()
@@ -92,7 +89,8 @@ describe("MainWindow", function()
     MainWindow.ShowTab("flip")
     Stubs.Slash("/ahp portfolio")
     local ui = MainWindow.Frames()
-    assert_eq({ ui.frame:IsShown(), ui.chance:IsShown(), ui.headers.today:IsShown(), ui.top:IsShown() }, { true, true, true, false })
+    assert_eq({ ui.frame:IsShown(), ui.chance:IsShown(), ui.headers.today:IsShown(), ui.top:IsShown() },
+              { true, true, false, true }, "the Do next list, with or without a snapshot (A111)")
     MainWindow.ShowTab("flip")
     assert_eq({ ui.headers.flip:IsShown(), ui.headers.today:IsShown(), ui.chance:IsShown() }, { true, false, false })
   end)
@@ -109,7 +107,7 @@ describe("MainWindow", function()
     MainWindow.NextMinChance()
     MainWindow.NextMinChance()
     assert_eq({ ui.chance:GetText():match("^Min chance: (%d+)%%"), ui.footer:GetText() },
-              { "75", AHProfit.ViewModel.WithCoins("1 action · expected +10s 46c") })
+              { "75", "0 hidden by Min chance 75%" })
   end)
 
   it("every column header on every tab has a tooltip text", function()
@@ -135,6 +133,7 @@ describe("MainWindow", function()
   it("UI27 hovering an item row shows the item's tooltip; a row's own tip wins; a heading shows none", function()
     local MainWindow = Boot()
     Stubs.Slash("/ahp")
+    MainWindow.ShowTab("inventory")                      -- a tab of rows (the Do next list's hovers: DoNextTab_spec)
     local row = MainWindow.Frames().rows[1]
     row:GetScript("OnEnter")(row)
     assert_eq({ Stubs.tooltip.shown, Stubs.tooltip.owner == row, Stubs.tooltip.hyperlink }, { true, true, "item:2589" })
@@ -173,20 +172,19 @@ describe("MainWindow", function()
                      char = "Brugan-Grommash" } })
     Stubs.Login()
     Stubs.Slash("/ahp")
-    local ui = AHProfit.MainWindow.Frames()
-    assert_eq({ FirstRow("today").qty, ui.rows[2]:IsShown(), ui.headerCells.today.who }, { "×1", false, nil })
+    assert_eq(UIWorld.DoNextTexts(), { "head: Now", "POST Linen Cloth | ×1 | — | +40c | 90% | post now" })
   end)
 
-  it("A15 with no plan at all, Today shows the addon's own row for what you carry", function()
+  it("A15 with no plan at all, the Now group shows the addon's own row for what you carry", function()
     Stubs.Reset()
     _G.AHProfitPlan = nil
     Stubs.world.containers = { [0] = { size = 2, slots = { [1] = { id = 2589, count = 20 } } } }
     UIWorld.Market({ [2589] = UIWorld.Item(45, 86, 48, { postPrice = 45, sellValue = 42, chance = 0.9 }) }, NOW)
     Stubs.Login()
     Stubs.Slash("/ahp")
-    local row, ui = FirstRow("today"), AHProfit.MainWindow.Frames()
-    assert_eq({ row.action, row.qty, row.net, row.chance:match("^%d+%%") }, { "POST", "×20", AHProfit.ViewModel.WithCoins("+8s 40c"), "90%" })
-    assert_eq(ui.rows[2].note:GetText(), "post now · AHSync has no plan for it")
+    assert_eq(UIWorld.DoNextTexts(), { "head: Now", "POST Linen Cloth | ×20 | 12c | +8s 40c | 90% | post now",
+                                       "note: post now · AHSync has no plan for it" })
+    assert_eq(AHProfit.MainWindow.Frames().budget:GetText(), "no plan from AHSync: your own options only")
   end)
 
   it("A2 a finished AH scan drops gone flips from the open window and says so", function()
@@ -197,7 +195,7 @@ describe("MainWindow", function()
     AHProfitDB.inventory["Amaya-Grommash"] = nil                    -- nothing carried: only the flip's buy
     AHProfit.Plan.Reset()
     MainWindow.Refresh()
-    assert_eq(MainWindow.Frames().footer:GetText(), AHProfit.ViewModel.WithCoins("0 actions · expected 0c · 1 gone"))
+    assert_eq(MainWindow.Frames().footer:GetText(), "0 hidden by Min chance 50% · 1 gone")
   end)
 
   it("A9 with no plan, a known recipe and its mats in the bags, Today offers the craft and not the mats", function()
@@ -210,9 +208,9 @@ describe("MainWindow", function()
     AHProfitDB.knownRecipes["Amaya-Grommash"] = "2663"
     AHProfitDB.recipes.Blacksmithing = { [2663] = { product = 6217, yieldMin = 1, yieldMax = 1, reagents = "2840,2" } }
     Stubs.Slash("/ahp")
-    local ui = AHProfit.MainWindow.Frames()
-    assert_eq({ FirstRow("today").action, FirstRow("today").item, FirstRow("today").qty }, { "CRAFT", "Copper Rod", "×3" })
-    assert_eq({ ui.rows[2].note:GetText(), ui.rows[3]:IsShown() }, { "from your own mats · AHSync has no plan for it", false })
+    local texts = UIWorld.DoNextTexts()
+    assert_eq({ #texts, texts[2]:match("^CRAFT Copper Rod | ×3 |") ~= nil, texts[3] },
+              { 3, true, "note: from your own mats · AHSync has no plan for it" })
   end)
 
   it("A27 the Craft tab lists each known recipe that pays, with its mats", function()
@@ -370,11 +368,10 @@ describe("MainWindow", function()
     AHProfitDB.recipes.Survival = { [6413] = { product = 4471, yieldMin = 1, yieldMax = 1, reagents = "4470,1" } }
     Stubs.Slash("/ahp")
     local ui, kinds = AHProfit.MainWindow.Frames(), {}
-    for i = 1, 4 do
-      local c = ui.rows[i].cells.today
-      if ui.rows[i]:IsShown() and c.item:IsShown() then kinds[#kinds + 1] = c.action:GetText() .. " " .. c.item:GetText() end
+    for _, t in ipairs(UIWorld.DoNextTexts()) do
+      if t:match("^%u+ ") then kinds[#kinds + 1] = t:match("^(.-) |") end
     end
-    assert_eq(kinds, { "POST Linen Cloth" })                     -- the wood's vendor sale is on Inventory, not Today (A73)
+    assert_eq(kinds, { "POST Linen Cloth" })                     -- the wood's vendor sale is on Inventory, not Now (A73)
     AHProfit.MainWindow.ShowTab("inventory")
     local notes = {}
     for _, row in ipairs(ui.rows) do
@@ -461,12 +458,12 @@ describe("MainWindow", function()
     AHProfitDB.inventory["Amaya-Grommash"].bank = "2589,5,0"
     Stubs.Slash("/ahp")
     local ui = AHProfit.MainWindow.Frames()
-    --- The Today rows as "item ×qty".
+    --- The Now rows as "item ×qty".
     local function Rows()
       local out = {}
-      for _, r in ipairs(ui.rows) do
-        local c = r.cells.today
-        if r:IsShown() and c.item:IsShown() then out[#out + 1] = c.item:GetText() .. " " .. c.qty:GetText() end
+      for _, t in ipairs(UIWorld.DoNextTexts()) do
+        local item, qty = t:match("^%u+ (.-) | (×%d+) |")
+        if item then out[#out + 1] = item .. " " .. qty end
       end
       table.sort(out)
       return out
@@ -495,7 +492,7 @@ describe("MainWindow", function()
     Stubs.ITEM_NAMES[4471] = nil
   end)
 
-  it("A52 record lines under each row and a Needs a decision section for items not selling", function()
+  it("A52 without a snapshot an item not selling is in the bottom line's to decide, as with one (A109)", function()
     Stubs.Reset()
     Stubs.ITEM_NAMES[2318] = "Heavy Leather"
     UIWorld.Market({ [2589] = UIWorld.Item(45, 86, 48), [2318] = UIWorld.Item(50, 70, 10) }, NOW)
@@ -505,18 +502,9 @@ describe("MainWindow", function()
                              [2589] = "0;Your record (30 d): 2 of 2 sold" }
     Stubs.Login()
     Stubs.Slash("/ahp")
-    local ui, texts = AHProfit.MainWindow.Frames(), {}
-    for _, r in ipairs(ui.rows) do
-      if r:IsShown() then
-        if r.note:IsShown() then texts[#texts + 1] = "note: " .. r.note:GetText()
-        elseif r.dayLabel:IsShown() then texts[#texts + 1] = "header: " .. r.dayLabel:GetText()
-        else texts[#texts + 1] = r.cells.today.action:GetText() .. " " .. r.cells.today.item:GetText() end
-      end
-    end
-    assert_eq(texts, { "POST Linen Cloth", "note: Your record (30 d): 2 of 2 sold",
-                       "POST Heavy Leather", "note: Your record (30 d): 0 of 3 sold · expired 3× while cheapest",
-                       "header: Needs a decision", "DECIDE Heavy Leather",
-                       "note: Your record (30 d): 0 of 3 sold · expired 3× while cheapest", "note: right-click: Blacklist or Keep" })
+    local texts = UIWorld.DoNextTexts()
+    assert_eq({ texts[2]:match("^(.-) |"), texts[3]:match("^(.-) |"), texts[#texts] },
+              { "POST Linen Cloth", "POST Heavy Leather", "bottom: 1 to decide" })
     Stubs.ITEM_NAMES[2318] = nil
   end)
 
@@ -568,12 +556,17 @@ describe("MainWindow", function()
     Stubs.Login()
     Stubs.Slash("/ahp")
     local MainWindow = AHProfit.MainWindow
+    --- The quantity of the first row shown, or the first line's text.
+    local function First()
+      local t = UIWorld.DoNextTexts()[1]
+      return t:match("| (×%d+) |") or t
+    end
     MainWindow.Frames().list:GetScript("OnMouseWheel")(MainWindow.Frames().list, -1)
-    assert_eq(FirstRow("today").qty, "×4")                -- one notch is 3 lines: the 4th best is first
+    assert_eq(First(), "×2")             -- one notch is 3 lines: Now, the column headings and the best row scroll off
     MainWindow.Scroll(100)
-    assert_eq(FirstRow("today").qty, "×9")                -- stops when the last 12 show
+    assert_eq(First(), "×3")             -- stops when the last line shows: 22 lines, 18 fit the 364 px list
     MainWindow.Scroll(-100)
-    assert_eq(FirstRow("today").qty, "×1")
+    assert_eq(First(), "head: Now")
     local computes, sell = 0, AHProfit.Options.Sell
     AHProfit.Options.Sell = function(...) computes = computes + 1 return sell(...) end
     MainWindow.Scroll(3)
@@ -590,11 +583,11 @@ describe("MainWindow", function()
     UIWorld.Market({ [2589] = UIWorld.Item(45, 86, 48, { postPrice = 45, sellValue = 42, chance = 0.9 }) }, NOW)
     Stubs.Login()
     Stubs.Slash("/ahp")
-    assert_eq(AHProfit.MainWindow.Frames().rows[1]:IsShown(), false)
+    assert_eq(UIWorld.DoNextTexts(), {})
     Stubs.world.containers = { [0] = { size = 2, slots = { [1] = { id = 2589, count = 20 } } } }
     Stubs.FireEvent("BAG_UPDATE_DELAYED")
     Stubs.Advance(1)
-    assert_eq(FirstRow("today").qty, "×20")
+    assert_eq(UIWorld.DoNextTexts()[2]:match("| (×%d+) |"), "×20")
   end)
 
   it("names come from the saved link first, then the client cache, then the key", function()
@@ -606,13 +599,17 @@ describe("MainWindow", function()
     AHProfitDB.itemNames = { [2589] = "2,Linen Cloth of the Whale" }
     Stubs.world.uncached[2840] = true
     Stubs.Slash("/ahp")
-    local ui = AHProfit.MainWindow.Frames()
-    assert_eq({ ui.rows[1].cells.today.item:GetText(), ui.rows[2].cells.today.item:GetText() },
-              { "Linen Cloth of the Whale", "Item 2840" })
+    --- The Now rows' item names, best first.
+    local function Names()
+      local out = {}
+      for _, t in ipairs(UIWorld.DoNextTexts()) do out[#out + 1] = t:match("^%u+ (.-) |") end
+      return out
+    end
+    assert_eq(Names(), { "Linen Cloth of the Whale", "Item 2840" })
     Stubs.world.uncached[2840] = nil                       -- the client fetched it
     Stubs.FireEvent("GET_ITEM_INFO_RECEIVED", 2840, true)
     Stubs.Advance(1)
-    assert_eq(ui.rows[2].cells.today.item:GetText(), "Copper Bar")
+    assert_eq(Names(), { "Linen Cloth of the Whale", "Copper Bar" })
     assert_eq(Stubs.IsRegistered("GET_ITEM_INFO_RECEIVED"), false)   -- every name is known: stop listening
   end)
 

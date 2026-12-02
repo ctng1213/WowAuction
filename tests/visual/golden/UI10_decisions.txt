@@ -16,106 +16,22 @@ Frame AHProfitWindow 640,300 640x480
   Button AHProfitWindowTabReservations 977,336 76x22 "Reservations"
   Texture - 642,358 636x1
   Button AHProfitWindowMinChance 1140,336 130x20 "Min chance: 50%   "
-  Button AHProfitWindowDetails 1080,336 56x20 "Details" (hidden)
-  Frame AHProfitWindowHeadertoday 650,360 606x20
-    FontString - 654,360 52x20
-    Button - 654,360 52x20
-    FontString - 1218,360 34x20 "Risk"
-    Button - 1218,360 34x20
-    FontString - 1163,360 52x20 "Volume"
-    Button - 1163,360 52x20
-    FontString - 1114,360 46x20 "Chance"
-    Button - 1114,360 46x20
-    FontString - 1023,360 88x20 "Net"
-    Button - 1023,360 88x20
-    FontString - 964,360 56x20 "Total"
-    Button - 964,360 56x20
-    FontString - 909,360 52x20 "Each"
-    Button - 909,360 52x20
-    FontString - 878,360 28x20 "Qty"
-    Button - 878,360 28x20
-    FontString - 709,360 166x20 "Item"
-    Button - 709,360 166x20
+  Button AHProfitWindowDetails 1080,336 56x20 "Details"
+  Frame AHProfitWindowHeadertoday 650,360 606x20 (hidden)
   Frame AHProfitWindowHeaderdisenchant 650,360 606x20 (hidden)
   Frame AHProfitWindowHeadercraft 650,360 606x20 (hidden)
   Frame AHProfitWindowHeaderflip 650,360 606x20 (hidden)
   Frame AHProfitWindowHeaderinventory 650,360 606x20 (hidden)
   Frame AHProfitWindowHeaderreservations 650,360 606x20 (hidden)
   Frame AHProfitWindowHeadercooldowns 650,360 606x20 (hidden)
-  Button AHProfitWindowTop 650,360 606x20 (hidden)
-  Frame AHProfitWindowList 650,382 620x240
-    Frame AHProfitWindowRow1 650,382 606x20
-      Texture - 652,382 602x1
-      FontString - 654,382 48x20 "POST"
-      FontString - 1218,382 34x20 "—"
-      FontString - 1163,382 52x20 "48/day"
-      FontString - 1114,382 46x20 "92%   "
-      FontString - 1023,382 88x20 "+10  "
-      FontString - 964,382 56x20 "11  "
-      FontString - 909,382 52x20 "55  "
-      FontString - 878,382 28x20 "×20"
-      FontString - 705,382 170x20 "Linen Cloth"
-      Texture - 654,386 48x12
-      Button - 653,382 178x24 (hidden)
-      Button - 834,378 40x28 (hidden)
-      Button - 877,378 58x28 (hidden)
-      Button - 938,378 66x28 (hidden)
-      Button - 1007,378 54x28 (hidden)
-      Button - 1064,378 56x28 (hidden)
-      Button - 1123,378 66x28 (hidden)
-      Button - 1192,378 60x28 (hidden)
-    Frame AHProfitWindowRow2 650,402 606x20
-      Button - 653,402 178x24 (hidden)
-      Button - 834,398 40x28 (hidden)
-      Button - 877,398 58x28 (hidden)
-      Button - 938,398 66x28 (hidden)
-      Button - 1007,398 54x28 (hidden)
-      Button - 1064,398 56x28 (hidden)
-      Button - 1123,398 66x28 (hidden)
-      Button - 1192,398 60x28 (hidden)
-      FontString - 654,406 106x12 "Needs a decision"
-      FontString - 1252,407 0x10
-      Texture - 652,421 602x1
-    Frame AHProfitWindowRow3 650,422 606x20
-      Texture - 652,422 602x1
-      FontString - 654,422 48x20 "DECIDE"
-      FontString - 1218,422 34x20
-      FontString - 1163,422 52x20 "—"
-      FontString - 1114,422 46x20 "—"
-      FontString - 1023,422 88x20 "—"
-      FontString - 964,422 56x20 "—"
-      FontString - 909,422 52x20 "—"
-      FontString - 878,422 28x20
-      FontString - 705,422 170x20 "Heavy Leather"
-      Texture - 654,426 48x12
-      Button - 653,422 178x24 (hidden)
-      Button - 834,418 40x28 (hidden)
-      Button - 877,418 58x28 (hidden)
-      Button - 938,418 66x28 (hidden)
-      Button - 1007,418 54x28 (hidden)
-      Button - 1064,418 56x28 (hidden)
-      Button - 1123,418 66x28 (hidden)
-      Button - 1192,418 60x28 (hidden)
-    Frame AHProfitWindowRow4 650,442 606x20
-      Button - 653,442 178x24 (hidden)
-      Button - 834,438 40x28 (hidden)
-      Button - 877,438 58x28 (hidden)
-      Button - 938,438 66x28 (hidden)
-      Button - 1007,438 54x28 (hidden)
-      Button - 1064,438 56x28 (hidden)
-      Button - 1123,438 66x28 (hidden)
-      Button - 1192,438 60x28 (hidden)
-      FontString - 705,442 547x20 "Your record (30 d): 0 of 3 sold · expired 3× while cheapest · price −14% · qty 1/8"
-    Frame AHProfitWindowRow5 650,462 606x20
-      Button - 653,462 178x24 (hidden)
-      Button - 834,458 40x28 (hidden)
-      Button - 877,458 58x28 (hidden)
-      Button - 938,458 66x28 (hidden)
-      Button - 1007,458 54x28 (hidden)
-      Button - 1064,458 56x28 (hidden)
-      Button - 1123,458 66x28 (hidden)
-      Button - 1192,458 60x28 (hidden)
-      FontString - 705,462 547x20 "right-click: Blacklist or Keep"
+  Button AHProfitWindowTop 650,360 606x20
+    FontString - 654,365 116x10 "now +13   · 2 actions"
+  Frame AHProfitWindowList 650,382 620x364
+    Frame AHProfitWindowRow1 650,382 606x20 (hidden)
+    Frame AHProfitWindowRow2 650,402 606x20 (hidden)
+    Frame AHProfitWindowRow3 650,422 606x20 (hidden)
+    Frame AHProfitWindowRow4 650,442 606x20 (hidden)
+    Frame AHProfitWindowRow5 650,462 606x20 (hidden)
     Frame AHProfitWindowRow6 650,482 606x20 (hidden)
     Frame AHProfitWindowRow7 650,502 606x20 (hidden)
     Frame AHProfitWindowRow8 650,522 606x20 (hidden)
@@ -123,6 +39,73 @@ Frame AHProfitWindow 640,300 640x480
     Frame AHProfitWindowRow10 650,562 606x20 (hidden)
     Frame AHProfitWindowRow11 650,582 606x20 (hidden)
     Frame AHProfitWindowRow12 650,602 606x20 (hidden)
+    Frame AHProfitDoNextLine1 650,382 606x20
+      Texture - 650,401 606x1
+      Button - 697,382 130x20 (hidden)
+      Button - 1064,382 190x20 (hidden)
+      FontString - 654,385 20x12 "Now"
+      FontString - 1159,386 94x10 "2 actions · +13  "
+      Button - 654,382 0x20 (hidden)
+      Button - 654,382 0x20 (hidden)
+      Button - 654,382 0x20 (hidden)
+    Frame AHProfitDoNextLine2 650,402 606x18
+      FontString - 1064,406 190x10 "When / why"
+      FontString - 1011,406 50x10 "Chance"
+      FontString - 944,406 64x10 "Net"
+      FontString - 865,406 76x10 "Cost"
+      FontString - 830,406 32x10 "Qty"
+      FontString - 697,406 130x10 "Item"
+      Button - 697,402 130x18 (hidden)
+      Button - 1064,402 190x18 (hidden)
+      Button - 654,401 0x20 (hidden)
+      Button - 654,401 0x20 (hidden)
+      Button - 654,401 0x20 (hidden)
+    Frame AHProfitDoNextLine3 650,420 606x20
+      Texture - 650,439 606x1
+      Texture - 652,423 42x14
+      FontString - 652,423 42x14 "POST"
+      FontString - 1064,424 190x10 "post now"
+      FontString - 1011,424 50x10 "92%   "
+      FontString - 944,424 64x10 "+10  "
+      FontString - 865,424 76x10 "—"
+      FontString - 830,424 32x10 "×20"
+      FontString - 697,424 130x10 "Linen Cloth"
+      Button - 697,420 130x20
+      Button - 1064,420 190x20
+      Button - 654,420 0x20 (hidden)
+      Button - 654,420 0x20 (hidden)
+      Button - 654,420 0x20 (hidden)
+    Frame AHProfitDoNextLine4 650,440 606x20
+      Button - 697,440 130x20 (hidden)
+      Button - 1064,440 190x20 (hidden)
+      Button - 654,440 67x20
+        FontString - 654,445 61x10 "1 to decide"
+      Button - 721,440 0x20 (hidden)
+      Button - 721,440 0x20 (hidden)
+    Frame AHProfitDoNextLine5 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine6 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine7 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine8 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine9 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine10 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine11 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine12 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine13 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine14 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine15 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine16 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine17 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine18 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine19 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine20 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine21 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine22 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine23 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine24 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine25 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine26 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine27 650,460 606x20 (hidden)
+    Frame AHProfitDoNextLine28 650,460 606x20 (hidden)
   Button AHProfitWindowCdChar1 650,362 84x20 (hidden)
   Button AHProfitWindowCdChar2 736,362 84x20 (hidden)
   Button AHProfitWindowCdChar3 822,362 84x20 (hidden)
@@ -136,5 +119,5 @@ Frame AHProfitWindow 640,300 640x480
   Button AHProfitWindowCdChar11 994,384 84x20 (hidden)
   Button AHProfitWindowCdChar12 1080,384 84x20 (hidden)
   Texture - 642,751 636x1
-  FontString - 652,760 549x10 "1 action · expected +10   · 1 hidden (chance < 50%)"
-  FontString - 1213,760 55x10 "Budget 0  "
+  FontString - 652,760 489x10 "1 hidden by Min chance 50%"
+  FontString - 1153,760 116x10 "Today = the Now group"

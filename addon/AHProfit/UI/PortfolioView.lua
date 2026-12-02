@@ -506,13 +506,54 @@ function PortfolioView.Build(result, snapshot, positions, ctx)
                          capacity = result.capacity or 0, left = result.capacityLeft or 0, offsetMs = ctx.offsetMs } }
 end
 
+local OWN_VERB = { post = "post", buy = "buy", craft = "craft", de = "disenchant" }
+
+--- One Today row (ViewModel.Today) as a Do next row, for the tab without a snapshot (A111): due now, When "post now"
+--- (a mail: "to Amaya"), its Today note and its chain's lines, "; " between them, as its Details sub-line (PlanNote); a volume-unknown
+--- row has no chance, so Min chance never hides it.
+---@param t table    A ViewModel.Today row
+---@param ctx table  { nowMs, charId }
+---@return table     A DoNext row, own = true
+local function OwnRow(t, ctx)
+  local chance = (t.sortChance or -1) >= 0 and not t.volumeUnknown and t.sortChance / 100 or nil
+  local detail = {}
+  if t.note and t.note ~= "" and t.kind ~= "mail" then detail[1] = t.note end
+  for _, line in ipairs(t.notes or {}) do detail[#detail + 1] = line end
+  return { rowId = t.id, charId = ctx.charId, action = t.kind, item = t.item, quality = t.quality, key = t.key,
+           qty = t.units, cost = (t.spendCopper or 0) > 0 and t.spendCopper or nil,
+           net = t.kind ~= "mail" and t.netCopper or nil, rankNet = t.netCopper, chance = chance, conf = t.confidence,
+           readyMs = ctx.nowMs, when = t.kind == "mail" and (t.note or "mail") or ((OWN_VERB[t.kind] or t.kind) .. " now"),
+           stock = false, position = false, saleText = "now", verb = t.kind, own = true,
+           detail = #detail > 0 and table.concat(detail, "; ") or nil }
+end
+
+PortfolioView.NO_PLAN = "no plan from AHSync: your own options only"
+
+--- The tab's list without a portfolio snapshot (A111): Now only, from the plan's actions due now and the addon's own
+--- options, in the Do next columns and cut; the header is the Now group's total and count, with no capital numbers.
+---@param today table  ViewModel.Today's result, built with Min chance 0 (the list applies it)
+---@param ctx table    { nowMs, offsetMs, charId, details, minChance (percent), decisions, noPlan (boolean) }
+---@return table       Build's view shape: { header, list, excluded, waiting, reconcile, decisions, detailCtx, own }
+function PortfolioView.OwnBuild(today, ctx)
+  local rows = {}
+  for _, t in ipairs(today.rows) do rows[#rows + 1] = OwnRow(t, ctx) end
+  local s = { nowMs = ctx.nowMs, minProfit = 0, premiumBase = 0, premiumPerDay = 0, immediateHours = 8 }
+  local list = DoNext.Build(rows, s, (not ctx.details) and PortfolioView.CUT or nil, (ctx.minChance or 0) / 100)
+  local n = #list.now.rows
+  return { header = { text = "now " .. SignedMoney(list.now.total) .. " · " .. n .. (n == 1 and " action" or " actions"),
+                      amber = false, hover = PortfolioView.HOVER },
+           list = list, excluded = {}, waiting = {}, reconcile = {}, decisions = ctx.decisions or {}, tied = 0,
+           positions = {}, own = true, right = ctx.noPlan and PortfolioView.NO_PLAN or nil,
+           detailCtx = { charId = ctx.charId or "", capacity = 0, left = 0, offsetMs = ctx.offsetMs } }
+end
+
 --- A row's Details sub-line: its plan note only (D.11, A108): "buy now at today's price · sell Thu 19:00 (+4g 60s)",
 --- "buy Tue 20:00 · sell Thu 19:00", "craft now · sell today 18:00"; a position's stage; a mail's chain.
 ---@param p table  A placed row (DoNext.Place's)
 ---@return string|nil
 function PortfolioView.PlanNote(p)
   local r = p.row
-  if r.position then return r.detail end
+  if r.position or r.own then return r.detail end                 -- the tab without a snapshot (A111)
   if r.action == "mail" then return nil end
   local sale = r.saleText == "now" and "sell now" or ("sell " .. r.saleText)
   if p.now and r.timed then return "buy now at today's price · " .. sale .. " (" .. SignedMoney(p.net) .. ")" end

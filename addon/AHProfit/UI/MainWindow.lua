@@ -790,9 +790,9 @@ end
 
 --- This character's Today list with its count and expected total at the window's Min chance (the minimap tooltip, UI20).
 ---@param charId string
----@return table  WindowLines.Today's result
+---@return table  WindowLines.NowLater's { count, total, later }
 function MainWindow.Today(charId)
-  return WindowLines.Today(charId, view.minChance)
+  return WindowLines.NowLater(view.minChance)       -- the logged-in character's (charId names the cache, A103)
 end
 
 --- The window's Min chance filter, percent (the minimap hover's Today list uses it too, A103).

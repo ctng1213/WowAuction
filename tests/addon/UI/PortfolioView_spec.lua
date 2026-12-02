@@ -142,6 +142,26 @@ describe("PortfolioView", function()
     World.Unname(Stubs)
   end)
 
+  it("A113 buying Thick Leather now, before its Tue 20:00 slot, opens a local position at once: its row leaves Now", function()
+    World.Name(Stubs)
+    local o = World.DoNext()
+    local tue = World.At(1, 20)
+    o.actions = { o.actions[1], "t1;buy;4304;30;57;" .. tue .. ";5500;;;pending;;;;;" }   -- the funded timed buy's action
+    World.Boot(Stubs, o)
+    local before = View()
+    assert_eq({ Placed(before, "Thick Leather").now, before.list.now.shown[1].row.item, before.header.text },
+              { true, "Thick Leather", "free 21g · tied up 70s · this list +88s 42c · snapshot 10:38" },
+              "offered now at today's price, first in Now")
+    AHProfitDB.events = { { id = World.AMAYA .. ":" .. (World.NOW + 60000) .. ":1", char = World.AMAYA, type = "purchase",
+                            at = World.NOW + 60000, key = World.THICK, qty = 30, price = 57, confirmed = true } }
+    AHProfit.Adapt.Reselect()                                        -- the purchase event reselects (A81)
+    local after = View()
+    assert_eq({ Placed(after, "Thick Leather"), after.list.now.shown[1].row.item, after.header.text },
+              { nil, before.list.now.shown[2].row.item, "free 21g · tied up 87s 10c · this list +43s 62c · snapshot 10:38" },
+              "the row left, the next moved up; tied up is 70s + 30 × 57c = 87s 10c; the list lost its +44s 80c")
+    World.Unname(Stubs)
+  end)
+
   it("FM38 after a /reload with the older plan file, the addon's newer events still win over the snapshot", function()
     local o = World.Mockup()
     local A = World.AMAYA

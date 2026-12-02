@@ -1,9 +1,9 @@
 -- Layout snapshots of the /ahp window (SPEC §8.4 layer 2, UI1-UI4, UI6, UI9-UI16, UI19, UI32). Each scenario draws the
 -- window with the stub frames, runs the automatic layout checks and compares the frame tree with
 -- tests/visual/golden/<scenario>.txt. `python tools/visual.py --update` accepts a change, and
--- `--html` draws it for comparison with docs/mockups/addon.html. UI1-UI4, UI6, UI9, UI10 and UI15 draw the Portfolio
--- tab without a portfolio snapshot (the plan's actions due now, as the old Today tab); UI16, UI19 and UI32 draw it
--- with one: the Do next list (SPEC §3.4D.11).
+-- `--html` draws it for comparison with docs/mockups/addon.html. UI1-UI4, UI6, UI10 and UI15 draw the Portfolio tab
+-- without a portfolio snapshot (the Do next list's Now group of the plan's due actions, A111); UI16, UI19 and UI32 draw
+-- it with one (SPEC §3.4D.11). UI9 checks the window's fixed size.
 
 local Stubs = require("wow_stubs")
 local Layout = require("layout")
@@ -67,6 +67,18 @@ local function NoteAndItem(ui, tab)
   return nil, rects[ui.rows[1].cells[tab].item].x
 end
 
+--- The x of the Do next list's first shown note line and of the first row's Item column (UI14, A111).
+---@param ui table
+---@return number|nil, number|nil
+local function DoNextNoteAndItem(ui)
+  local rects, note, item = Layout.Resolve(ui.frame), nil, nil
+  for _, line in ipairs(ui.doNext.lines) do
+    if line:IsShown() and line.badgeText:IsShown() and not item then item = rects[line.cells.item].x end
+    if line:IsShown() and line.body:IsShown() and item and not note then note = rects[line.body].x end
+  end
+  return note, item
+end
+
 describe("MainWindow layout", function()
   it("UI1 the Portfolio tab without a snapshot, 12 mixed actions", function()
     local ui = Open(12)
@@ -77,15 +89,16 @@ describe("MainWindow layout", function()
   it("UI2 40 actions: 12 rows drawn and a scroll bar", function()
     local ui = Open(40)
     Layout.Golden("UI2_scroll", ui.frame)
-    assert_eq({ ui.rows[12]:IsShown(), ui.thumb:IsShown() }, { true, true })
+    local shown = 0
+    for _, line in ipairs(ui.doNext.lines) do if line:IsShown() then shown = shown + 1 end end
+    assert_eq({ shown > 12, ui.thumb:IsShown() }, { true, true }, "the list fills the window and scrolls")
   end)
 
-  it("UI3 a long item name in the narrow window is cut with an ellipsis", function()
+  it("UI3 a long item name wraps onto a second line in the Do next list; nothing is cut", function()
     local ui = Open(3)
-    ui.frame:SetSize(560, 360)
     local snapshot = Layout.Golden("UI3_truncate", ui.frame)
-    assert_eq(snapshot:find("Scouting Gloves of the Monkey", 1, true), nil)
-    assert_eq(snapshot:find('"Scou[^"]*…"') ~= nil, true)
+    assert_eq({ snapshot:find("Scouting Gloves of the Monkey", 1, true) ~= nil, snapshot:find("…", 1, true) },
+              { true, nil }, "A111: the same columns as UI32, which wrap instead of cutting")
   end)
 
   it("UI4 without MarketIntelligence.lua: no rows, and how to fix it", function()
@@ -94,10 +107,10 @@ describe("MainWindow layout", function()
     assert_eq({ ui.empty:GetText(), ui.rows[1]:IsShown() }, { "No market data yet. Run AHSync, then /reload.", false })
   end)
 
-  it("UI9 the window at its minimum size, 560 x 360", function()
+  it("UI9 the window keeps its fixed size, 640 x 480: it can be moved, not resized", function()
     local ui = Open(12)
-    ui.frame:SetSize(560, 360)
-    Layout.Golden("UI9_minimum", ui.frame)
+    assert_eq({ ui.frame:GetWidth(), ui.frame:GetHeight(), ui.frame.resizable }, { 640, 480, nil },
+              "fixed since 2026-12-01 (the user, after mockups of a resizable window)")
   end)
 
   it("UI11 the Craft tab at the minimum size: a recipe covered by owned mats shows Mats \"—\"", function()
@@ -115,8 +128,8 @@ describe("MainWindow layout", function()
     UIWorld.Plan({ { id = "f", kind = "buy", key = 2589, qty = 20, price = 38, at = NOW, net = 210, vendor = true } })
     Stubs.Login()
     Stubs.Slash("/ahp portfolio")
-    note, item = NoteAndItem(AHProfit.MainWindow.Frames(), "today")
-    assert_eq({ note, item }, { item, item }, "Portfolio without a snapshot: after the badge")
+    note, item = DoNextNoteAndItem(AHProfit.MainWindow.Frames())
+    assert_eq({ note ~= nil, note }, { true, item }, "Portfolio without a snapshot: the Do next note, after the badge")
   end)
 
   it("UI13 the Flip tab at the minimum size: the seven tabs fit beside the Min chance box", function()
@@ -170,10 +183,15 @@ describe("MainWindow layout", function()
     Stubs.Login()
     Stubs.Slash("/ahp")
     local ui = AHProfit.MainWindow.Frames()
-    local row = ui.rows[2]                                        -- the header, then the DECIDE row
-    row:GetScript("OnMouseUp")(row, "RightButton")
+    local row                                                     -- the bottom line's "1 to decide" (A52, A109)
+    for _, line in ipairs(ui.doNext.lines) do
+      for _, part in ipairs(line.parts) do
+        if line:IsShown() and part:IsShown() and part.data and part.data.part == "decide" then row = part end
+      end
+    end
+    row:GetScript("OnMouseUp")(row, "LeftButton")
     Layout.Golden("UI6_row_menu", AHProfit.RowMenu.Frames().frame)
-    assert_eq(row.cells.today.action:GetText(), "DECIDE")
+    assert_eq({ row.caption:GetText(), AHProfit.RowMenu.Frames().frame:IsShown() }, { "1 to decide", true })
     Stubs.ITEM_NAMES[2318] = nil
   end)
 
@@ -209,9 +227,10 @@ describe("MainWindow layout", function()
     Stubs.Slash("/ahp")
     local ui = AHProfit.MainWindow.Frames()
     Layout.Golden("UI15_chain", ui.frame)
-    assert_eq({ ui.rows[1].cells.today.action:GetText(), ui.rows[2].note:GetText(), ui.rows[4].note:GetText(),
-                ui.rows[5]:IsShown() },
-              { "CRAFT", AHProfit.ViewModel.WithCoins("buy 76 Empty Vial from a vendor · 15s 20c"), "then: post Sun 08:53, for the 16:53 peak", false })
+    local texts = UIWorld.DoNextTexts()
+    assert_eq({ #texts, texts[2]:match("^(.-) |"), texts[3] },
+              { 3, "CRAFT Fish Bowl", "note: buy 76 Empty Vial from a vendor · 15s 20c; buy 76 Raw Brilliant Smallfish on "
+                .. "the AH · 57s; then: post Sun 08:53, for the 16:53 peak" }, "one row, its chain as its Details line (A111)")
     Stubs.ITEM_NAMES[3371], Stubs.ITEM_NAMES[6303], Stubs.ITEM_NAMES[6370] = nil, nil, nil
   end)
 

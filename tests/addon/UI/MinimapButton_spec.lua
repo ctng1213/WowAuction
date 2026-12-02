@@ -118,4 +118,23 @@ describe("MinimapButton", function()
     Stubs.Advance(31)
     assert_eq(dot.shown, true)
   end)
+
+  it("A112 the hover's Now and Later lines are the window's Now and Later headings, whatever Min chance hides", function()
+    local World = require("portfolio_world")
+    World.Name(Stubs)
+    World.Boot(Stubs, World.DoNext())
+    AHProfit.MinimapButton.Forget()
+    local button = AHProfit.MinimapButton.Frame()
+    button.scripts.OnEnter(button)
+    local coins = AHProfit.ViewModel.WithCoins
+    local now, later = Stubs.tooltip.doubles[2], Stubs.tooltip.doubles[3]
+    assert_eq({ { now[1], now[2] }, { later[1], later[2] } },
+              { { "Now on Amaya", coins("8 actions · +81s 12c") }, { "Later", coins("1 · +7s 30c") } },
+              "the cut row included (the window shows 7 and \"+ 1 more\")")
+    local high = AHProfit.WindowLines.NowLater(95)
+    local lines = AHProfit.WindowLines.Lines("portfolio", World.NOW, 314000, 95, nil, false).lines
+    assert_eq({ high.count .. " actions · " .. high.total, high.later.count },
+              { lines[1].right, 1 }, "at 95% still the Now heading's numbers, which count the hidden rows too")
+    World.Unname(Stubs)
+  end)
 end)

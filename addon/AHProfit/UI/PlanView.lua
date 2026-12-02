@@ -194,6 +194,7 @@ local function Row(a, cells, look, totalGold, offsetMs)
     price = a.price, units = a.qty, postNetCopper = a.net or 0,   -- numbers, for the AH panel (A29, A31)
     durationH = a.duration,                                         -- the auction duration to set (A56)
     status = a.status, note = cells.note, netCopper = ViewModel.RoundHalfUp(net or 0),
+    spendCopper = spend,                                            -- the Do next fallback's Cost (A111)
   }
 end
 

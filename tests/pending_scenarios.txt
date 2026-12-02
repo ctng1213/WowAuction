@@ -95,4 +95,3 @@ SM23 SM24
 
 # Do next batch (SPEC §3.4D.11; mockup docs/mockups/do-next.html, approved 2026-11-29)
 D109-D114
-A111-A113

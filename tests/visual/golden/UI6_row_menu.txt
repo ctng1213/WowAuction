@@ -1,11 +1,11 @@
-Frame AHProfitRowMenu 690,422 190x220
-  FontString - 698,430 174x12 "Heavy Leather"
-  Button AHProfitRowMenuKeepAll 696,450 178x20 "Keep all for myself"
-  Button AHProfitRowMenuKeepSome 696,472 178x20 "Keep at least…"
-  EditBox AHProfitRowMenuAmount 704,496 60x20 (hidden)
-  Button AHProfitRowMenuOK 774,496 50x20 "OK" (hidden)
-  Button AHProfitRowMenuSell 696,522 178x20 "Sell normally"
-  Button AHProfitRowMenuNoBuy 696,548 178x20 "Don't buy or craft it"
-  Button AHProfitRowMenuIgnore 696,570 178x20 "Ignore it completely"
-  Button AHProfitRowMenuKeepSelling 696,592 178x20 "Keep selling it (start fresh)"
-  Button AHProfitRowMenuCancel 696,616 178x20 "Cancel"
+Frame AHProfitRowMenu 694,402 190x220
+  FontString - 702,410 174x12 "Heavy Leather"
+  Button AHProfitRowMenuKeepAll 700,430 178x20 "Keep all for myself"
+  Button AHProfitRowMenuKeepSome 700,452 178x20 "Keep at least…"
+  EditBox AHProfitRowMenuAmount 708,476 60x20 (hidden)
+  Button AHProfitRowMenuOK 778,476 50x20 "OK" (hidden)
+  Button AHProfitRowMenuSell 700,502 178x20 "Sell normally"
+  Button AHProfitRowMenuNoBuy 700,528 178x20 "Don't buy or craft it"
+  Button AHProfitRowMenuIgnore 700,550 178x20 "Ignore it completely"
+  Button AHProfitRowMenuKeepSelling 700,572 178x20 "Keep selling it (start fresh)"
+  Button AHProfitRowMenuCancel 700,596 178x20 "Cancel"

@@ -113,7 +113,7 @@ function DoNextLines.Lines(view, opts)
   --- Append one line.
   ---@param line table
   local function Add(line) lines[#lines + 1] = line end
-  if opts.details then
+  if opts.details and view.capital then                -- the tab without a snapshot has none (A111)
     Add({ lineKind = "capital", text = view.capital, height = DoNextLines.Height({ view.capital }, { opts.noteWidth }) })
   end
   GroupLines("Now", view.list.now, opts, Add)
