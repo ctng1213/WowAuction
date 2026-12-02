@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 KINDS = ("owned", "vendor", "ah", "crafted")      # tie order at an equal unit cost
 MAX_CRAFT_DEPTH = 3
 MAX_CRAFTS = 100        # backstop; product_net's falling chance to sell normally stops crafts first
+PLAY_SESSION_S = 2 * 3600   # SPEC §3.4F.10: one play session's use of a short cooldown (the user, 2026-12-01)
 
 
 @dataclass(frozen=True)
@@ -105,6 +106,7 @@ class Recipe:
     reagents: tuple[tuple[int, int], ...]  # (key, count) per craft
     crafters: tuple[str, ...]              # characters who know it, sorted
     cooldown_s: int | None = None          # None = unknown (no limit applied); 0 = none
+    cooldown_group: str | None = None      # the catalog's shared cooldown, e.g. "transmute"; None = its own
 
     @property
     def avg_yield(self) -> float:
@@ -336,6 +338,33 @@ def _record(option: CraftOption, pool: Pool, key: int, f: Fill) -> None:
         option.crafted[key] = pool.crafted(key)
 
 
+def uses_per_plan(cooldown_s: int | None) -> int | None:
+    """How many times one crafter may use a cooldown recipe in one plan (SPEC §3.4F.10, CD34).
+
+    Args:
+        cooldown_s: The recipe's cooldown, seconds; None (unknown) or 0 (none) for no cooldown.
+
+    Returns:
+        max(1, floor(PLAY_SESSION_S ÷ cooldown_s)): 1 for any cooldown of 2 h or more, 12 for 10 minutes;
+        None without a cooldown (no cap).
+    """
+    if not cooldown_s:
+        return None
+    return max(1, PLAY_SESSION_S // cooldown_s)
+
+
+def cooldown_key(recipe: Recipe) -> str:
+    """The cooldown a recipe uses up: its catalog group, else its own spell (SPEC §3.4F.10, CD36).
+
+    Args:
+        recipe: The recipe.
+
+    Returns:
+        "transmute" for a grouped transmute; the spell id as text without a group ("18560").
+    """
+    return recipe.cooldown_group or str(recipe.spell)
+
+
 def craft_option(recipe: Recipe, market: Market, by_product: Mapping[int, Sequence[Recipe]],
                  product_net: Callable[[int], float], budget: float | None = None,
                  max_depth: int = MAX_CRAFT_DEPTH, max_crafts: int = MAX_CRAFTS) -> CraftOption:
@@ -358,7 +387,8 @@ def craft_option(recipe: Recipe, market: Market, by_product: Mapping[int, Sequen
     """
     option = CraftOption(recipe.spell, recipe.crafters[0] if recipe.crafters else "")
     pool = Pool(market, by_product, 1, frozenset({recipe.product}) if recipe.product else frozenset(), max_depth)
-    limit = len(recipe.crafters) if recipe.cooldown_s else max_crafts    # one per cooldown per character
+    uses = uses_per_plan(recipe.cooldown_s)                            # SPEC §3.4F.10, CD34
+    limit = max_crafts if uses is None else min(max_crafts, len(recipe.crafters) * uses)
     while option.crafts < limit:
         state = pool.snapshot()
         fills = [(key, pool.take(key, count)) for key, count in recipe.reagents]

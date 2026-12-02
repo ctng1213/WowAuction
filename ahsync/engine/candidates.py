@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ahsync.engine import fees, sellprob
 from ahsync.engine.capacity import slot_of
@@ -68,6 +68,8 @@ class GenInputs:
     names: Mapping[int, str]                           # item key -> name
     cost_each: Mapping[int, float]                     # item key -> what you paid per unit, account-wide (D.8)
     built_ms: int = 0                                  # the intelligence's built_ms
+    cooldown_ready: Mapping[tuple[str, str], int] = field(default_factory=dict)   # (character, craft.cooldown_key)
+                                                       # -> ready at, UTC ms; absent = ready (SPEC §3.4F.10)
 
 
 @dataclass(frozen=True)

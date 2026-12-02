@@ -11,9 +11,10 @@ Money is integer copper except Net / use and Per week, which are float copper (S
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
+from ahsync.engine.craft import Recipe
 from ahsync.engine.fees import sale_net
 
 # The professions a character can have (SPEC §2.2.1 Professions.NAMES), in name order: the Profession filter's list.
@@ -433,3 +434,44 @@ def catalog_keys(recipes: Sequence[CooldownRecipe]) -> set[int]:
     for r in recipes:
         keys |= {r.product} | {k for k, _ in r.reagents} | ({r.tool} if r.tool is not None else set())
     return keys
+
+
+def with_catalog(recipe: Recipe, by_spell: Mapping[int, CooldownRecipe]) -> Recipe:
+    """A known recipe with the catalog's cooldown filled in (SPEC §3.4F.10, CD35).
+
+    Args:
+        recipe: A recipe as captured (the client never reports a cooldown, so cooldown_s is usually None).
+        by_spell: The catalog's valid rows, by spell id.
+
+    Returns:
+        The recipe with the catalog's cooldown_s when its own is unknown, and always the catalog's group;
+        unchanged for a spell the catalog lacks.
+    """
+    row = by_spell.get(recipe.spell)
+    if row is None:
+        return recipe
+    cooldown = row.cooldown_s if recipe.cooldown_s is None else recipe.cooldown_s
+    return replace(recipe, cooldown_s=cooldown, cooldown_group=row.group)
+
+
+def ready_by_key(stored: Mapping[tuple[str, int], tuple[int, str, int]], by_spell: Mapping[int, CooldownRecipe]
+                 ) -> dict[tuple[str, str], int]:
+    """Each character's ready time per cooldown the planner tracks (SPEC §3.4F.10, CD38).
+
+    Args:
+        stored: (character id, spell id) -> (ready at UTC ms, source, observed at UTC ms), as state stores them.
+        by_spell: The catalog's valid rows, by spell id.
+
+    Returns:
+        (character id, craft.cooldown_key: the group, or the spell id as text) -> ready at, UTC ms: the newest
+        observation of any member, as ready_at; a spell the catalog lacks is ignored (§3.4F.7).
+    """
+    newest: dict[tuple[str, str], tuple[int, int]] = {}
+    for (char_id, spell), (ready_ms, _source, seen_ms) in sorted(stored.items()):
+        row = by_spell.get(spell)
+        if row is None:
+            continue
+        key = (char_id, row.group or str(spell))
+        if key not in newest or (seen_ms, ready_ms) > newest[key]:
+            newest[key] = (seen_ms, ready_ms)
+    return {key: ready for key, (_seen, ready) in newest.items()}

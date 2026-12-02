@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 import pytest
 
+from ahsync.engine import craft
 from ahsync.engine.craft import Market, Pool, Recipe, craft_option, fill, gather, steps, vendor_first, walk_book
 from tests.support.gen import cases
 
@@ -291,3 +293,16 @@ def test_C19_the_crafter_is_who_holds_the_most_mats_and_mail_brings_the_rest():
     assert gather({linen: 13.0}, held, ["Amaya-G", "Brugan-G"]) == ("Amaya-G", {linen: (("Cara-G", 6), ("Brugan-G", 3))})
     assert gather({linen: 2.0}, held, ["Amaya-G", "Brugan-G"]) == ("Amaya-G", {})       # ties go to the first crafter
     assert gather({linen: 1.0}, {}, ["Brugan-G"]) == ("Brugan-G", {}) and gather({}, held, []) == ("", {})
+
+
+def test_CD34_a_cooldown_is_used_as_often_as_two_hours_of_play_allow_at_least_once():
+    assert [craft.uses_per_plan(s) for s in (86400, 7200, 3600, 600, 420)] == [1, 1, 2, 12, 17]
+    assert (craft.uses_per_plan(None), craft.uses_per_plan(0)) == (None, None)        # no cooldown: no cap
+    fire = craft.Recipe(25146, 7068, 3, 3, ((7077, 1),), ("Amaya-G", "Tessa-G"), 600)
+    market = craft.Market({7077: [(100, 1000.0)]}, {}, {}, {})
+    option = craft.craft_option(fire, market, {}, lambda n: 1000.0 * n)
+    assert option.crafts == 24                                                      # 12 a crafter, two crafters
+    assert craft.craft_option(replace(fire, cooldown_s=None), market, {}, lambda n: 1000.0 * n).crafts \
+        == craft.MAX_CRAFTS
+    assert (craft.cooldown_key(replace(fire, cooldown_group="transmute")), craft.cooldown_key(fire)) \
+        == ("transmute", "25146")
