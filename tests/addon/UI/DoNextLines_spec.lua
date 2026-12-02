@@ -129,7 +129,8 @@ describe("DoNextLines", function()
       "3. Sat 17:00–21:00 · 5s 88c · +52c", "to buy (price each · vs now 5s 36c · weeks seen)",
       "1. Tue 18:00–22:00 · 5s 26c · −10c · 5/6 wk", "2. Wed 03:00–07:00 · 5s 38c · +2c · 4/6 wk",
       "3. Mon 02:00–06:00 · 5s 43c · +7c · 3/6 wk", "The plan buys Tue 20:00 and sells Thu 19:00 (windows 1)" },
-      "5s 60c × 1.09 = 6s 10.4c → 6s 10c, − 5s 36c now = +74c; × 0.94 = 5s 26.4c → 5s 26c, −10c; the Fri window "
+      "the plan's price: level 5s 60c × 1.09 (trend 0) = 6s 10.4c → 6s 10c, − 5s 36c now = +74c; × 0.94 = 5s 26c, "
+      .. "−10c; not med30 (6s); the Fri window "
       .. "seen 1 week is skipped; Tue 20:00 and Thu 19:00 are in the first windows")
     local colours = {}
     for i, line in ipairs(tip.lines) do colours[i] = line.colour end

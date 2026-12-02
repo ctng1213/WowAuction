@@ -278,15 +278,6 @@ function DoNext.PathLine(start, post, best, how1000)
   return start .. " → post " .. post .. " → sells best " .. best .. " (" .. signed .. " its average price)"
 end
 
---- A window's price each: med30 × its ratio, half up (do_next.window_price, the Gathering rule).
----@param med30 number|nil  The 30-day median, copper
----@param how1000 number
----@return number|nil
-function DoNext.WindowPrice(med30, how1000)
-  if med30 == nil then return nil end
-  return math.floor(med30 * how1000 / 1000 + 0.5)
-end
-
 --- Whether a window has the sample to be shown in the best-times hover (do_next.window_shown, DN12).
 ---@param weeks number  Weeks it was seen
 ---@return boolean      true at DoNext.MIN_WINDOW_WEEKS or more
@@ -316,26 +307,22 @@ end
 --- One selling window in the best-times hover (do_next.sell_window_line, DN12).
 ---@param n number               Its place among the shown windows
 ---@param window string          "Thu 17:00–22:00"
----@param med30 number|nil
----@param how1000 number
+---@param price number|nil       Its expected price each as the plan prices that hour (DoNextLines.WindowPrice), copper
 ---@param nowCopper number|nil   The current market price each; nil when not listed
 ---@return string                "1. Thu 17:00–22:00 · 75s 76c · +6s 26c"
-function DoNext.SellWindowLine(n, window, med30, how1000, nowCopper)
-  local price = DoNext.WindowPrice(med30, how1000)
+function DoNext.SellWindowLine(n, window, price, nowCopper)
   return n .. ". " .. window .. " · " .. Money(price) .. VersusNow(price, nowCopper)
 end
 
 --- One buying window in the best-times hover (do_next.buy_window_line, DN12).
 ---@param n number
 ---@param window string
----@param med30 number|nil
----@param how1000 number
+---@param price number|nil        Its expected price each as the plan prices that hour, copper
 ---@param weeks number            Weeks it was seen
 ---@param dataWeeks number|nil    The item's weeks of data; nil from an older market file
 ---@param nowCopper number|nil    The current market price each; nil when not listed
 ---@return string                 "1. Tue 18:00–22:00 · 65s 33c · −4s 17c · 5/6 wk" ("5 wk" without the total)
-function DoNext.BuyWindowLine(n, window, med30, how1000, weeks, dataWeeks, nowCopper)
-  local price = DoNext.WindowPrice(med30, how1000)
+function DoNext.BuyWindowLine(n, window, price, weeks, dataWeeks, nowCopper)
   local seen = dataWeeks and (weeks .. "/" .. dataWeeks .. " wk") or (weeks .. " wk")
   return n .. ". " .. window .. " · " .. Money(price) .. VersusNow(price, nowCopper) .. " · " .. seen
 end

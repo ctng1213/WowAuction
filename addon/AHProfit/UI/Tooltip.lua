@@ -85,16 +85,13 @@ local function DisenchantValue(key, bound)
   return can, can and Disenchant.ExpectedValue(outcomes, values) or nil, mats
 end
 
---- A window's expected price, as the plan prices it (`plan.slot_price`: the level × how with the trend to its best
---- hour, kept within the level's bounds; TT6, TT7, TT51, R21).
+--- A window's expected price, as the plan prices it; shared with the Do next hover (DoNextLines.WindowPrice).
 ---@param item table
 ---@param w table
 ---@param nowMs number
 ---@return number|nil  Copper; nil without a level
 local function WindowPrice(item, w, nowMs)
-  if not item.level then return nil end
-  return Prices.SlotPrice(item.level, w.how, item.trend or 0, Prices.DaysUntilSlot(w.best, nowMs), nil, item.low,
-                          item.high)
+  return AHProfit.DoNextLines.WindowPrice(item, w, nowMs)
 end
 
 --- The best sell and buy windows' facts for the Do line (TT21, TT14); the Best Time lines are ShownWindows'.

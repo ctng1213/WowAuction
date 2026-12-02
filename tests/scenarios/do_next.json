@@ -2113,13 +2113,12 @@
    "params": [
     1,
     "Thu 17:00–22:00",
-    6950,
-    1090,
+    7576,
     6950
    ]
   },
   "expect": "1. Thu 17:00–22:00 · 75s 76c · +6s 26c",
-  "why": "69s 50c × 1.09 = 75s 75.5c, half up 75s 76c; 75s 76c − 69s 50c now = +6s 26c"
+  "why": "its price 75s 76c; 75s 76c − 69s 50c now = +6s 26c"
  },
  {
   "id": "DN12",
@@ -2130,17 +2129,16 @@
    "params": [
     3,
     "Sat 18:00–22:00",
-    6950,
-    1050,
+    7298,
     7500
    ]
   },
   "expect": "3. Sat 18:00–22:00 · 72s 98c · −2s 2c",
-  "why": "69s 50c × 1.05 = 72s 97.5c, half up 72s 98c; 72s 98c − 75s now = −2s 2c"
+  "why": "72s 98c − 75s now = −2s 2c"
  },
  {
   "id": "DN12",
-  "name": "no median shows a dash and no change",
+  "name": "no price shows a dash and no change",
   "call": "text",
   "args": {
    "fn": "sell_window_line",
@@ -2148,12 +2146,11 @@
     1,
     "Thu 17:00–22:00",
     null,
-    1090,
     6950
    ]
   },
   "expect": "1. Thu 17:00–22:00 · —",
-  "why": "med30 unavailable, so there is no price to compare"
+  "why": "no price level, so no price to compare"
  },
  {
   "id": "DN12",
@@ -2164,13 +2161,12 @@
    "params": [
     2,
     "Sun 17:00–21:00",
-    6950,
-    1070,
+    7437,
     null
    ]
   },
   "expect": "2. Sun 17:00–21:00 · 74s 37c",
-  "why": "69s 50c × 1.07 = 74s 36.5c, half up; no current price"
+  "why": "its price 74s 37c; no current price"
  },
  {
   "id": "DN12",
@@ -2181,15 +2177,14 @@
    "params": [
     1,
     "Tue 18:00–22:00",
-    6950,
-    940,
+    6533,
     5,
     6,
     6950
    ]
   },
   "expect": "1. Tue 18:00–22:00 · 65s 33c · −4s 17c · 5/6 wk",
-  "why": "69s 50c × 0.94 = 65s 33c; 65s 33c − 69s 50c now = −4s 17c"
+  "why": "65s 33c − 69s 50c now = −4s 17c; seen 5 of 6 weeks"
  },
  {
   "id": "DN12",
@@ -2200,15 +2195,14 @@
    "params": [
     3,
     "Mon 02:00–06:00",
-    6950,
-    970,
+    6742,
     3,
     6,
     6950
    ]
   },
   "expect": "3. Mon 02:00–06:00 · 67s 42c · −2s 8c · 3/6 wk",
-  "why": "69s 50c × 0.97 = 67s 41.5c, half up 67s 42c; − 69s 50c = −2s 8c"
+  "why": "67s 42c − 69s 50c = −2s 8c"
  },
  {
   "id": "DN12",
@@ -2219,8 +2213,7 @@
    "params": [
     1,
     "Tue 18:00–22:00",
-    6950,
-    940,
+    6533,
     5,
     null,
     null

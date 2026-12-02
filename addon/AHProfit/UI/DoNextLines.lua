@@ -220,8 +220,22 @@ local function Tone(w)
   return TONE_COLOUR[DoNext.WindowTone(w.pct)] or "text"
 end
 
+--- A window's expected price, as the plan prices it (`plan.slot_price`: the level × how with the trend to its best
+--- hour, kept within the level's bounds; TT6, TT7, TT51, R21). Both best-times hovers use it, the Do next row's When
+--- and the item tooltip's Best Buy / Best Sell Time (the user, 2026-12-01: "they should be consistent").
+---@param item table   A market item { level, trend, low, high }
+---@param w table      One of its windows { how, best }
+---@param nowMs number
+---@return number|nil  Copper; nil without a level
+function DoNextLines.WindowPrice(item, w, nowMs)
+  if not item.level then return nil end
+  local Prices = AHProfit.Engine.Prices
+  return Prices.SlotPrice(item.level, w.how, item.trend or 0, Prices.DaysUntilSlot(w.best, nowMs), nil, item.low,
+                          item.high)
+end
+
 --- Hovering a row's When (A110, DN12): its text in full, then the item's best times: its top 3 selling windows
---- with the expected price each and its change against the current price, its top 3 buying windows the same way
+--- with the expected price each (WindowPrice, the plan's) and its change against the current price, its top 3 buying windows the same way
 --- with the weeks seen, each coloured by its chance (DoNext.WindowTone), a heading saying why when a side has no
 --- window, and the windows the plan uses. From the market file's windows seen in 2 weeks or more only.
 ---@param p table        DoNext.Place's
@@ -235,13 +249,13 @@ function DoNextLines.BestTimesTip(p, item, ctx)
   local sell, buy = Shown(item and item.sellWindows), Shown(item and item.buyWindows)
   lines[#lines + 1] = { text = DoNext.WindowsHeading("sell", now, #sell), colour = "muted" }
   for i, w in ipairs(sell) do
-    lines[#lines + 1] = { text = DoNext.SellWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs), item.med30,
-                                                       math.floor(w.how * 1000 + 0.5), now), colour = Tone(w) }
+    lines[#lines + 1] = { text = DoNext.SellWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs),
+                                                       DoNextLines.WindowPrice(item, w, ctx.nowMs), now), colour = Tone(w) }
   end
   lines[#lines + 1] = { text = DoNext.WindowsHeading("buy", now, #buy), colour = "muted" }
   for i, w in ipairs(buy) do
-    lines[#lines + 1] = { text = DoNext.BuyWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs), item.med30,
-                                                      math.floor(w.how * 1000 + 0.5), w.weeks, item.dataWeeks, now),
+    lines[#lines + 1] = { text = DoNext.BuyWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs),
+                                                      DoNextLines.WindowPrice(item, w, ctx.nowMs), w.weeks, item.dataWeeks, now),
                           colour = Tone(w) }
   end
   if r.saleMs and r.saleMs > ctx.nowMs and r.saleText then

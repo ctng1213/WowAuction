@@ -414,19 +414,6 @@ def path_line(start: str, post: str, best: str, how1000: int) -> str:
     return f"{start} → post {post} → sells best {best} ({'+' if pct >= 0 else '−'}{abs(pct)}% {word} its average price)"
 
 
-def window_price(med30: int | None, how1000: int) -> int | None:
-    """A window's price each: the 30-day median times its average ratio (the Gathering rule, §3.4E; DN12).
-
-    Args:
-        med30: The item's 30-day median, copper; None when unavailable.
-        how1000: The window's how_avg in thousandths.
-
-    Returns:
-        floor(med30 × how1000 ÷ 1000 + 0.5), copper; None without a median.
-    """
-    return None if med30 is None else math.floor(med30 * how1000 / 1000 + 0.5)
-
-
 def window_shown(weeks: int) -> bool:
     """Whether a window has the sample to be shown in the best-times hover (DN12): seen in at least 2 weeks.
 
@@ -458,7 +445,7 @@ def _versus_now(price: int | None, now_copper: int | None) -> str:
     """A window line's change against the current market.
 
     Args:
-        price: The window's price each, copper; None without a median.
+        price: The window's price each, copper; None without one.
         now_copper: The current market price each, copper; None when not listed.
 
     Returns:
@@ -467,34 +454,32 @@ def _versus_now(price: int | None, now_copper: int | None) -> str:
     return "" if price is None or now_copper is None else f" · {signed_money(price - now_copper)}"
 
 
-def sell_window_line(n: int, window: str, med30: int | None, how1000: int, now_copper: int | None) -> str:
+def sell_window_line(n: int, window: str, price: int | None, now_copper: int | None) -> str:
     """One selling window in the best-times hover (DN12).
 
     Args:
         n: Its place among the shown windows, from 1.
         window: Its day and hours, e.g. "Thu 17:00–22:00".
-        med30: The item's 30-day median, copper; None when unavailable.
-        how1000: Its how_avg in thousandths.
+        price: Its expected price each as the plan prices that hour (plan.slot_price, as the item tooltip's TT38),
+            copper; None without a price level.
         now_copper: The current market price each (the live scan's when newer, else the export's), copper; None
             when not listed.
 
     Returns:
         "1. Thu 17:00–22:00 · 75s 76c · +6s 26c": its price each, then what it gets over (or under) selling at
-        the current price; "—" for the price without a median, and no change part when either is unknown.
+        the current price; "—" for the price without one, and no change part when either is unknown.
     """
-    price = window_price(med30, how1000)
     return f"{n}. {window} · {money(price)}{_versus_now(price, now_copper)}"
 
 
-def buy_window_line(n: int, window: str, med30: int | None, how1000: int, weeks: int, data_weeks: int | None,
+def buy_window_line(n: int, window: str, price: int | None, weeks: int, data_weeks: int | None,
                     now_copper: int | None) -> str:
     """One buying window in the best-times hover (DN12).
 
     Args:
         n: Its place among the shown windows, from 1.
         window: Its day and hours, e.g. "Tue 18:00–22:00".
-        med30: The item's 30-day median, copper; None when unavailable.
-        how1000: Its how_avg in thousandths.
+        price: Its expected price each as the plan prices that hour (as sell_window_line), copper; None without one.
         weeks: The weeks it was seen.
         data_weeks: The item's weeks of data; None when the market file doesn't carry them.
         now_copper: The current market price each, copper; None when not listed.
@@ -503,7 +488,6 @@ def buy_window_line(n: int, window: str, med30: int | None, how1000: int, weeks:
         "1. Tue 18:00–22:00 · 65s 33c · −4s 17c · 5/6 wk": its typical price each, what it saves (−) against
         buying at the current price, and the weeks seen ("5 wk" without the total).
     """
-    price = window_price(med30, how1000)
     seen = f"{weeks} wk" if data_weeks is None else f"{weeks}/{data_weeks} wk"
     return f"{n}. {window} · {money(price)}{_versus_now(price, now_copper)} · {seen}"
 

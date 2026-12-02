@@ -128,7 +128,7 @@ function World.DoNext()
   c[6].costNow = 17100
   c[8].id = "buy_later:4306:" .. A .. ":-/h" .. World.At(2, 18) / H .. "/h" .. World.At(5, 19) / H .. ":1"
   o.items[World.SILK] = World.Item(140, { sell = "137:5:139:1120:4:840" })
-  o.items[World.THICK] = World.Item(536, { med30 = 560, dataWeeks = 6,       -- a 1-week buy window, not shown
+  o.items[World.THICK] = World.Item(536, { med30 = 600, level = 560, dataWeeks = 6,   -- a 1-week buy window, not shown
     sell = "89:5:91:1090:5:840/161:4:162:1070:4:800/137:4:139:1050:4:780",
     buy = "42:4:44:940:5:900/98:2:99:900:1:1000/51:4:53:960:4:600/2:4:4:970:3:300" })
   o.positions = { "pos:" .. A .. ":4338;4338;Partially sold;25;10;3000;600;;collect mail: 15 sold, 25s 65c waiting;now",
