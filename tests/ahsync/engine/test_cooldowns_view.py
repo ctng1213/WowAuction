@@ -70,7 +70,7 @@ def test_CD8_the_default_order_is_by_profit_per_day_then_ah_price_then_recipe_na
         ("Essence of Earth", "Transmute: Fire to Earth"), ("Essence of Earth", "Transmute: Life to Earth"),
         ("Elemental Fire", "Transmute: Elemental Fire"),
         ("Snowball", "SnowMaster 9000"), ("Essence of Fire", "Transmute: Air to Fire"),
-        ("Living Essence", "Transmute: Earth to Life")]
+        ("Living Essence", "Transmute: Earth to Life"), ("item 251290", "Transmute: Legionite")]   # unpriced, unnamed (CD40)
     assert [round(r["per_day"]) for r in base()["rows"][:9]] == [
         67750, 34750, 18500, 13750, 8350, 6975, 4500, -3400, -20500]
 
@@ -87,9 +87,9 @@ def test_CD9_one_use_locks_the_whole_transmute_group_and_elemental_fire_keeps_it
     assert who(p, EARTH_TO_WATER)[0] == "Tessa 1 d 2 h"
     assert who(p, FIRE)[0] == "Tessa Ready"
     assert who(p, GOLD)[:2] == ["Amaya Ready", "Sorvin Ready"]
-    assert [r["cooldown"]["sub"] for r in p["rows"] if r["profession"] == "Alchemy" and r["spell"] != FIRE] == ["shared"] * 11
+    assert [r["cooldown"]["sub"] for r in p["rows"] if r["profession"] == "Alchemy" and r["spell"] != FIRE] == ["shared"] * 12     # Legionite joined the group (CD40)
     assert row(p, FIRE)["cooldown"]["sub"] == ""
-    assert row(p, ARCANITE)["cooldown"]["hover"].startswith("one cooldown for all 11 transmutes")
+    assert row(p, ARCANITE)["cooldown"]["hover"].startswith("one cooldown for all 12 transmutes")
 
 
 def test_CD10_below_skill_not_learned_needs_item_and_not_read():
@@ -195,4 +195,4 @@ def test_CD21_the_profession_filter_lists_all_twelve_and_one_without_rows_says_s
         "All professions", "Alchemy", "Blacksmithing", "Cooking", "Enchanting", "Engineering", "First Aid", "Fishing",
         "Herbalism", "Leatherworking", "Mining", "Skinning", "Tailoring"]
     assert p["views"]["Blacksmithing|all"] == {"keys": [], "notice": "Blacksmithing: no cooldown recipes."}
-    assert p["header"] == "15 recipes · 6 characters"
+    assert p["header"] == "16 recipes · 6 characters"

@@ -6,6 +6,6 @@ from ahsync.recommend.cooldown_catalog import CATALOG_PATH, catalog_by_spell, re
 
 def test_the_planner_reads_the_shipped_catalog_by_spell_and_nothing_from_a_missing_file(tmp_path):
     by_spell = catalog_by_spell()
-    assert len(by_spell) == len(read_catalog(CATALOG_PATH)[0]) == 15
+    assert len(by_spell) == len(read_catalog(CATALOG_PATH)[0]) == 16
     assert (by_spell[17561].cooldown_s, by_spell[17561].group) == (86400, "transmute")
     assert catalog_by_spell(tmp_path / "missing.json") == {}                  # no catalog: no cooldown, as before

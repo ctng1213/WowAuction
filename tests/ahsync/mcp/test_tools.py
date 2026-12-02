@@ -148,4 +148,4 @@ def test_a_search_that_matches_nothing_still_takes_a_valid_sort_and_nested_cuts_
 def test_CD20_the_assistants_cooldowns_page_is_rendered_with_its_clock(ctx):
     out = get_page(ctx, {"page": "cooldowns", "limit": 3})["data"]
     assert len(out["rows"]) == 3 and "who" in out["rows"][0] and "standings" not in out["rows"][0]
-    assert out["header"].startswith("15 recipes")
+    assert out["header"].startswith("16 recipes")

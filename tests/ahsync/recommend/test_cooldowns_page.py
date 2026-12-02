@@ -96,7 +96,7 @@ def test_CD1_the_page_holds_only_catalog_rows_and_reads_each_characters_stored_d
     db = WorldDb()
     items = {12360: ItemInfo(12360, "Arcanite Bar", 2, 60, 7, None, None, 20)}
     staged = page.cooldowns_page(db, "m", ["Amaya-Grommash", "Brugan-Grommash"], {}, items, db.now)
-    assert len(staged["rows"]) == 15 and 12359 not in {r["product"] for r in staged["rows"]}   # Thorium: a mat only
+    assert len(staged["rows"]) == 16 and 12359 not in {r["product"] for r in staged["rows"]}   # Thorium: a mat only
     arcanite = next(r for r in staged["rows"] if r["spell"] == 17187)
     assert (arcanite["item"], arcanite["mats"], arcanite["net"]) == ("Arcanite Bar", 292000, 135500)
     assert arcanite["standings"] == [{"char": "Amaya-Grommash", "name": "Amaya", "skill": 280, "state": "timed",
@@ -104,5 +104,5 @@ def test_CD1_the_page_holds_only_catalog_rows_and_reads_each_characters_stored_d
     salt = next(r for r in staged["rows"] if r["spell"] == 19566)
     assert [(st["name"], st["state"], st["bank"]) for st in salt["standings"]] == [("Brugan", "timed", True)]
     assert salt["item"] == "item 15409"                                            # no name known yet
-    assert staged["export"]["17187"] == "292000;135500;67750" and staged["version"] == 1
-    assert db.status["cooldown_catalog"][2] == {"text": "cooldown catalog: 15 recipes"}
+    assert staged["export"]["17187"] == "292000;135500;67750" and staged["version"] == 2
+    assert db.status["cooldown_catalog"][2] == {"text": "cooldown catalog: 16 recipes"}

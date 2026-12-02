@@ -49,7 +49,7 @@ describe("CooldownsView", function()
     -- by Profit / day: Arcanite 6g 77s 50c; Undeath to Water 1g 85s; Gold 83s 50c; Truesilver 69s 75c; Earth to Water
     -- 45s; Water to Air -34s; Water to Undeath -2g 5s; then without one, by price: Earth 2g 40s (Fire, Life),
     -- Elemental Fire 1g 20s (under 1 day); then the unpriced by recipe name
-    assert_eq(Spells(rows), { 17187, 17563, 11479, 11480, 17561, 17562, 17564, 17560, 17565, 25146, 17559, 17566 })
+    assert_eq(Spells(rows), { 17187, 17563, 11479, 11480, 17561, 17562, 17564, 17560, 17565, 25146, 17559, 17566, 1317279 })
     assert_eq((vm.CooldownBar(CW.DB(), AMAYA, { live = true, offsetMs = 0 })),
               "Amaya · Alchemy 280 · Herbalism: no cooldown recipes · live")
     local arcanite = Row(rows, 17187)

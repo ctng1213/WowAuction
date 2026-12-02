@@ -118,6 +118,32 @@ describe("Options", function()
               { 5600, "your mats topped up from the AH: 20s · AHSync has no plan for it" })
   end)
 
+  it("CD42 the catalog gives a transmute its cooldown and group: one transmute an alchemist, none while it cools", function()
+    local Options = Boot()
+    local db, me = { knownRecipes = { ["Amaya-Grommash"] = "17187,1317279,2663" }, recipes = { Alchemy = {
+      [17187] = { product = 12360, yieldMin = 1, yieldMax = 1, reagents = "12359,1;12363,1" },
+      [1317279] = { product = 251290, yieldMin = 1, yieldMax = 1, reagents = "248819,1;251291,1" } },
+      Blacksmithing = { [2663] = { product = 6217, yieldMin = 1, yieldMax = 1, reagents = "2840,2" } } } }, "Amaya-Grommash"
+    local recipes = Options.KnownRecipes(db, me, NOW)
+    local seen = {}
+    for _, r in ipairs(recipes) do seen[#seen + 1] = { r.spell, r.cooldown, r.cooldownKey } end
+    assert_eq(seen, { { 2663, nil, nil }, { 17187, 172800, "transmute" }, { 1317279, 172800, "transmute" } },
+              "the client reports no cooldown: the addon's catalog fills it, Legionite in Arcanite's group (CD40)")
+    local items = { [12360] = { postPrice = 450000, chance = 1 }, [251290] = { postPrice = 300000, chance = 1 },
+                    [12359] = { sellValue = 1000 }, [12363] = { sellValue = 1000 }, [248819] = { sellValue = 1000 },
+                    [251291] = { sellValue = 1000 } }
+    local units = { [12359] = 5, [12363] = 5, [248819] = 5, [251291] = 5 }
+    local rows = Options.Crafts({ recipes[2], recipes[3] }, units, Ctx({}, items, {}))
+    assert_eq({ #rows, rows[1].key, rows[1].qty }, { 1, 12360, 1 },
+              "one transmute in all, the better (Arcanite), once: the 5 mats would make 5 of each without the cooldown")
+    db.cooldowns = { [me] = "17187," .. (NOW + 86400000) .. ",c," .. (NOW - 1000) }      -- Arcanite used: the group cools
+    seen = {}
+    for _, r in ipairs(Options.KnownRecipes(db, me, NOW)) do seen[#seen + 1] = r.spell end
+    assert_eq(seen, { 2663 }, "both transmutes left out until tomorrow; the rod has no cooldown")
+    db.cooldowns = { [me] = "17187," .. (NOW - 1000) .. ",c," .. (NOW - 90000000) }      -- ready again
+    assert_eq(#Options.KnownRecipes(db, me, NOW), 3)
+  end)
+
   it("A27 each known recipe that pays is costed on its own against what you carry", function()
     local Options = Boot()
     local rod = { spell = 2663, product = 6217, yieldMin = 1, yieldMax = 1, reagents = { { 2840, 2 } }, crafters = 1 }

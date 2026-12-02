@@ -110,25 +110,54 @@ function Options.Sell(units, ctx)
   return out
 end
 
---- The character's known recipes that make an item, from SavedVariables.
----@param db table      AHProfitDB
+--- The character's known recipes that make an item, from SavedVariables, with the cooldown catalog's cooldown and
+--- shared group filled in (the client never reports a cooldown; SPEC §3.4F.10, CD42).
+---@param db table           AHProfitDB
 ---@param charId string
----@return table[]      { spell, product, yieldMin, yieldMax, cooldown, reagents = { { key, count } } }, by spell
-function Options.KnownRecipes(db, charId)
+---@param nowMs number|nil   With it, a cooldown recipe whose cooldown (or group's) is stored as ready later is left out
+---@return table[]           { spell, product, yieldMin, yieldMax, cooldown, cooldownKey ("transmute", the spell as text,
+---                          or nil without a cooldown), reagents = { { key, count } }, crafters = 1 }, by spell
+function Options.KnownRecipes(db, charId, nowMs)
   local known, out = {}, {}
+  local catalog = AHProfit.Capture.Cooldowns.Catalog()
   for spell in ((db.knownRecipes or {})[charId] or ""):gmatch("%d+") do known[tonumber(spell)] = true end
   for _, definitions in pairs(db.recipes or {}) do
     for spell, r in pairs(definitions) do
       if known[spell] and r.product then
         local reagents = {}
         for key, count in (r.reagents or ""):gmatch("(%-?%d+),(%d+)") do reagents[#reagents + 1] = { tonumber(key), tonumber(count) } end
-        out[#out + 1] = { spell = spell, product = r.product, yieldMin = r.yieldMin or 1, yieldMax = r.yieldMax or r.yieldMin or 1,
-                          cooldown = r.cooldown, reagents = reagents, crafters = 1 }
+        local row = catalog[spell]                                       -- SPEC §3.4F.10, CD42: the catalog fills it
+        local cooldown = r.cooldown or (row and row.cooldownS)
+        local recipe = { spell = spell, product = r.product, yieldMin = r.yieldMin or 1,
+                         yieldMax = r.yieldMax or r.yieldMin or 1, cooldown = cooldown, reagents = reagents, crafters = 1,
+                         cooldownKey = Craft.UsesPerPlan(cooldown) and ((row and row.group) or tostring(spell)) or nil }
+        if not (nowMs and recipe.cooldownKey and Options.ReadyAt(db, charId, recipe.cooldownKey, catalog) > nowMs) then
+          out[#out + 1] = recipe
+        end
       end
     end
   end
   table.sort(out, function(a, b) return a.spell < b.spell end)
   return out
+end
+
+--- When a character can use a cooldown again: the newest stored observation of any catalog spell with that key, its
+--- group or its own spell (as the Cooldowns tab's ReadyAt, SPEC §3.4F.2, CD42).
+---@param db table
+---@param charId string
+---@param key string       A recipe's cooldownKey: "transmute", or a spell id as text
+---@param catalog table    spell -> row (Cooldowns.Catalog)
+---@return number          UTC ms; 0 when nothing is stored (ready)
+function Options.ReadyAt(db, charId, key, catalog)
+  local best = nil
+  for spell, r in pairs(AHProfit.Capture.Cooldowns.Decode((db.cooldowns or {})[charId])) do
+    local row = catalog[spell]
+    if row and ((row.group or tostring(spell)) == key)
+       and (best == nil or r.at > best.at or (r.at == best.at and r.readyAt > best.readyAt)) then
+      best = r
+    end
+  end
+  return best and best.readyAt or 0
 end
 
 --- n -> expected net of n crafts' output posted now (recommend.pages._product_net). The addon has no
@@ -295,6 +324,9 @@ function Options.Crafts(recipes, units, ctx)
     end
     if not best then break end
     local r = table.remove(left, bestAt)
+    if r.cooldownKey then                                -- one use of a shared cooldown: the best takes it (CD42)
+      for i = #left, 1, -1 do if left[i].cooldownKey == r.cooldownKey then table.remove(left, i) end end
+    end
     for key, used in pairs(best.ownedUsed) do
       owned[key] = owned[key] - used
       reserved[key] = (reserved[key] or 0) + used

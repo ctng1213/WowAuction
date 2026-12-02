@@ -4,7 +4,7 @@
 -- reagents "key,count/key,count" by key; an empty group or tool = none; toolUse 1 = the tool's
 -- Use spell (no recipe to learn), empty = a recipe.
 AHProfit.Data = AHProfit.Data or {}
-AHProfit.Data.COOLDOWNS_VERSION = 1
+AHProfit.Data.COOLDOWNS_VERSION = 2
 AHProfit.Data.COOLDOWNS = {
   "11479;Transmute: Iron to Gold;Alchemy;225;86400;transmute;3577;1;1;3575,1;9149;",
   "11480;Transmute: Mithril to Truesilver;Alchemy;225;172800;transmute;6037;1;1;3860,1;9149;",
@@ -21,4 +21,5 @@ AHProfit.Data.COOLDOWNS = {
   "19566;Salt Shaker;Leatherworking;250;259200;;15409;1;1;8150,1;15846;1",
   "21935;SnowMaster 9000;Engineering;190;86400;;17202;1;1;159,1;17716;1",
   "25146;Transmute: Elemental Fire;Alchemy;300;600;;7068;3;3;7077,1;9149;",
+  "1317279;Transmute: Legionite;Alchemy;275;172800;transmute;251290;1;1;248819,1/251291,1;9149;",
 }
