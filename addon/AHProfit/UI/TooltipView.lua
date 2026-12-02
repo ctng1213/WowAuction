@@ -256,11 +256,8 @@ local function WindowLine(side, n, w, cur, dataWeeks, offsetMs)
   local text = n .. ". " .. AHProfit.DoNextLines.WindowText(w, offsetMs) .. " · " .. ViewModel.Money(w.price)
   local spans = {}
   if w.price and cur then
-    local delta = ViewModel.SignedMoney(w.price - cur)
-    text = text .. " · " .. delta
-    local sign = ViewModel.RoundHalfUp(w.price - cur)
-    if side == "buy" then sign = -sign end                  -- buying: cheaper than now is the good side
-    if sign ~= 0 then spans[1] = { delta, sign > 0 and "pos" or "neg" } end
+    text = text .. " · " .. ViewModel.SignedMoney(w.price - cur)
+    spans[1] = AHProfit.DoNextLines.DeltaSpan(side, w.price, cur)      -- as the Do next hover (A110)
   end
   if side == "buy" then text = text .. " · " .. w.weeks .. (dataWeeks and ("/" .. dataWeeks) or "") .. " wk" end
   if w.now then text = text .. " · now" end

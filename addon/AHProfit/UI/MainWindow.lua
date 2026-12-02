@@ -756,6 +756,22 @@ function MainWindow.Render()
   end
 end
 
+--- A tooltip line's text with parts in their own colour (A110: a window's change against now); the rest keeps the
+--- line's colour, which WoW restores after each part.
+---@param text string
+---@param spans table[]|nil  { part of the text, colour name in COLORS }
+---@return string
+local function PaintSpans(text, spans)
+  for _, span in ipairs(spans or {}) do
+    local at, c = text:find(span[1], 1, true), COLORS[span[2]]
+    if at and c then
+      text = text:sub(1, at - 1) .. string.format("|cff%02x%02x%02x%s|r", c[1] * 255, c[2] * 255, c[3] * 255, span[1])
+             .. text:sub(at + #span[1])
+    end
+  end
+  return text
+end
+
 --- Show a Portfolio tooltip (an excluded row's, UI19) on a row: names and reasons coloured as the mockup does.
 ---@param owner table
 ---@param tip table  PortfolioView.ExcludedTooltip's
@@ -763,7 +779,7 @@ function MainWindow.ShowTip(owner, tip)
   local lines = {}
   for i, line in ipairs(tip.lines) do
     if line.text then
-      lines[i] = { text = line.text, rgb = COLORS[line.colour] or COLORS.white, wrap = line.wrap }
+      lines[i] = { text = PaintSpans(line.text, line.spans), rgb = COLORS[line.colour] or COLORS.white, wrap = line.wrap }
     else
       lines[i] = { left = VM.WithCoins(line.left), right = VM.WithCoins(line.right), leftRgb = COLORS.muted,
                    rightRgb = COLORS.white }

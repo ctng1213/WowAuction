@@ -234,8 +234,23 @@ function DoNextLines.WindowPrice(item, w, nowMs)
                           item.high)
 end
 
+--- A window line's change against now in its own colour (TT38, A110; the user, 2026-12-01): green on the better
+--- side (a selling window above now, a buying window below it), red on the worse; none when it rounds to 0.
+---@param side string        "sell" | "buy"
+---@param price number|nil   The window's price each, copper
+---@param cur number|nil     The price now, copper
+---@return table|nil         { text as the line writes it ("+74c", "−10c"), "pos" | "neg" }; nil without a change
+function DoNextLines.DeltaSpan(side, price, cur)
+  if price == nil or cur == nil then return nil end
+  local sign = AHProfit.ViewModel.RoundHalfUp(price - cur)
+  if side == "buy" then sign = -sign end                  -- buying: cheaper than now is the good side
+  if sign == 0 then return nil end
+  return { AHProfit.ViewModel.SignedMoney(price - cur), sign > 0 and "pos" or "neg" }
+end
+
 --- Hovering a row's When (A110, DN12): its text in full, then the item's best times: its top 3 selling windows
---- with the expected price each (WindowPrice, the plan's) and its change against the current price, its top 3 buying windows the same way
+--- with the expected price each (WindowPrice, the plan's) and its change against the current price (DeltaSpan's
+--- colour), its top 3 buying windows the same way
 --- with the weeks seen, each coloured by its chance (DoNext.WindowTone), a heading saying why when a side has no
 --- window, and the windows the plan uses. From the market file's windows seen in 2 weeks or more only.
 ---@param p table        DoNext.Place's
@@ -249,14 +264,16 @@ function DoNextLines.BestTimesTip(p, item, ctx)
   local sell, buy = Shown(item and item.sellWindows), Shown(item and item.buyWindows)
   lines[#lines + 1] = { text = DoNext.WindowsHeading("sell", now, #sell), colour = "muted" }
   for i, w in ipairs(sell) do
-    lines[#lines + 1] = { text = DoNext.SellWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs),
-                                                       DoNextLines.WindowPrice(item, w, ctx.nowMs), now), colour = Tone(w) }
+    local price = DoNextLines.WindowPrice(item, w, ctx.nowMs)
+    lines[#lines + 1] = { text = DoNext.SellWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs), price, now),
+                          colour = Tone(w), spans = { DoNextLines.DeltaSpan("sell", price, now) } }
   end
   lines[#lines + 1] = { text = DoNext.WindowsHeading("buy", now, #buy), colour = "muted" }
   for i, w in ipairs(buy) do
-    lines[#lines + 1] = { text = DoNext.BuyWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs),
-                                                      DoNextLines.WindowPrice(item, w, ctx.nowMs), w.weeks, item.dataWeeks, now),
-                          colour = Tone(w) }
+    local price = DoNextLines.WindowPrice(item, w, ctx.nowMs)
+    lines[#lines + 1] = { text = DoNext.BuyWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs), price, w.weeks,
+                                                      item.dataWeeks, now),
+                          colour = Tone(w), spans = { DoNextLines.DeltaSpan("buy", price, now) } }
   end
   if r.saleMs and r.saleMs > ctx.nowMs and r.saleText then
     local _, sellN = PortfolioView.WindowAt(sell, r.saleMs)

@@ -132,8 +132,11 @@ describe("DoNextLines", function()
       "the plan's price: level 5s 60c × 1.09 (trend 0) = 6s 10.4c → 6s 10c, − 5s 36c now = +74c; × 0.94 = 5s 26c, "
       .. "−10c; not med30 (6s); the Fri window "
       .. "seen 1 week is skipped; Tue 20:00 and Thu 19:00 are in the first windows")
-    local colours = {}
-    for i, line in ipairs(tip.lines) do colours[i] = line.colour end
+    local colours, deltas = {}, {}
+    for i, line in ipairs(tip.lines) do colours[i], deltas[i] = line.colour, line.spans and line.spans[1] or false end
+    assert_eq(deltas, { false, false, { "+74c", "pos" }, { "+63c", "pos" }, { "+52c", "pos" }, false,
+                        { "−10c", "pos" }, { "+2c", "neg" }, { "+7c", "neg" }, false },
+              "the change in its own colour: selling above now green, buying below now green, buying above red")
     assert_eq(colours, { "title", "muted", "pos", "pos", "amber", "muted", "pos", "amber", "neg", "muted" },
               "84 % and 80 % green, 78 % amber; bought at the price 90 % of weeks green, 60 % amber, 30 % red")
     local wool = AHProfit.DoNextLines.BestTimesTip({ row = { item = "Wool Cloth" }, when = "hold" }, nil,

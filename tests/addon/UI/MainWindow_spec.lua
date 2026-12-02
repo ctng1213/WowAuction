@@ -154,6 +154,17 @@ describe("MainWindow", function()
     assert_eq(Stubs.tooltip.shown, false)
   end)
 
+  it("A110 a hover line's change against now is painted in its own colour; the rest keeps the line's", function()
+    local MainWindow = Boot()
+    MainWindow.ShowTip(UIParent, { title = "sell Thu 19:00", lines = {
+      { text = "1. Tue 18:00–22:00 · 5s 26c · −10c · 5/6 wk", colour = "amber", spans = { { "−10c", "pos" } } },
+      { text = "2. Wed 03:00–07:00 · 5s 38c · +2c · 4/6 wk", colour = "amber", spans = { { "+2c", "neg" } } },
+      { text = "3. Mon 02:00–06:00 · 5s 36c · 0c · 3/6 wk", colour = "amber", spans = {} } } })
+    assert_eq({ Stubs.tooltip.lines[2], Stubs.tooltip.lines[3], Stubs.tooltip.lines[4] },
+              { "1. Tue 18:00–22:00 · 5s 26c · |cff3ddb4f−10c|r · 5/6 wk",
+                "2. Wed 03:00–07:00 · 5s 38c · |cffff493d+2c|r · 4/6 wk", "3. Mon 02:00–06:00 · 5s 36c · 0c · 3/6 wk" })
+  end)
+
   it("only the logged-in character's actions show, and there is no Who column", function()
     Stubs.Reset()
     UIWorld.Market({ [2589] = UIWorld.Item(45, 86, 48) }, NOW)
