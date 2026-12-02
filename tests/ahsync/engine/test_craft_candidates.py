@@ -10,7 +10,7 @@ from ahsync.engine.plan import Lot
 from ahsync.engine.eligibility import profession_detail, static_reason
 from ahsync.engine.week import WeekInputs, prepare
 from tests.support import plans
-from tests.support.portfolio_worlds import (BAR, DUST, GLOVES, NAMES, NOW, ROD, ROD_RECIPE, RUNED, S,
+from tests.support.portfolio_worlds import (BAR, DAY, DUST, GLOVES, NAMES, NOW, ROD, ROD_RECIPE, RUNED, S,
                                             empty_world, facts, gen_inputs, opportunity, universe)
 
 
@@ -167,3 +167,42 @@ def test_a_recipes_mat_closure_follows_your_recipes_to_the_depth_limit():
     world = CraftWorld((rod, smelt), {ROD: [rod], BAR: [smelt]}, craft.Market({}, {}, {}, {}), {})
     assert crafting.mat_closure(rod, world, 3) == {BAR, DUST, 2770}           # dust reached twice, counted once
     assert crafting.mat_closure(rod, world, 1) == {BAR, DUST}                 # no deeper than the limit
+
+
+FIRE, EARTH, WATER, UNDEATH = 7078, 7076, 7080, 12808       # Essences of Fire, Earth, Water and Undeath
+TRANSMUTES = (craft.Recipe(17560, EARTH, 1, 1, ((FIRE, 1),), ("Amaya-G",), 86400, "transmute"),
+              craft.Recipe(17563, WATER, 1, 1, ((UNDEATH, 1),), ("Amaya-G",), 86400, "transmute"))
+ESSENCES = {FIRE: "Essence of Fire", EARTH: "Essence of Earth", WATER: "Essence of Water", UNDEATH: "Essence of Undeath"}
+
+
+def transmute_world(crafters=("Amaya-G",)) -> WeekInputs:
+    """Fire to Earth and Undeath to Water, known by the crafters; every mat on the AH, both products selling well."""
+    recipes = tuple(replace(r, crafters=crafters) for r in TRANSMUTES)
+    market = craft.Market({FIRE: [(1000, 500.0)], UNDEATH: [(1000, 500.0)]}, {}, {}, {})
+    sells = {EARTH: facts(EARTH, 24000, supply_now=200), WATER: facts(WATER, 30000, supply_now=200)}
+    return empty_world(world=CraftWorld(recipes, {}, market, sells), facts=sells)
+
+
+def transmutes(result) -> list[tuple[str, int, int]]:
+    """The plan's transmute crafts as (crafter, product, qty)."""
+    return [(a.char_id, a.key, a.qty) for a in result.actions if a.kind == "craft" and a.key in (EARTH, WATER)]
+
+
+def test_CD36_one_transmute_per_alchemist_in_all_the_better_one_the_rest_alternatives():
+    result = plans.plan(transmute_world(), NOW, names=ESSENCES)
+    assert transmutes(result) == [("Amaya-G", WATER, 1)]                          # one in all, Water pays more
+    assert any(a.reason.startswith("Resources already claimed: Amaya's transmute cooldown (")
+               for a in result.alternatives)
+    before = plans.plan(replace(transmute_world(), world=replace(transmute_world().world, recipes=tuple(
+        replace(r, cooldown_s=None, cooldown_group=None) for r in transmute_world().world.recipes))), NOW, names=ESSENCES)
+    assert sum(q for _, _, q in transmutes(before)) > 2                             # no cooldown: no limit
+
+
+def test_CD37_a_crafter_whose_cooldown_is_not_ready_now_is_left_out_another_ready_one_crafts():
+    later = plans.plan(transmute_world(), NOW, names=ESSENCES, cooldown_ready={("Amaya-G", "transmute"): NOW + DAY})
+    assert transmutes(later) == [] and not any("transmute" in a.reason for a in later.alternatives)
+    past = plans.plan(transmute_world(), NOW, names=ESSENCES, cooldown_ready={("Amaya-G", "transmute"): NOW - DAY})
+    assert transmutes(past) == [("Amaya-G", WATER, 1)]
+    both = plans.plan(transmute_world(("Amaya-G", "Tessa-G")), NOW, names=ESSENCES,
+                      cooldown_ready={("Amaya-G", "transmute"): NOW + DAY})
+    assert transmutes(both) == [("Tessa-G", WATER, 1)]

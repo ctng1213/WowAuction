@@ -182,3 +182,16 @@ def test_R33_the_craft_and_disenchant_caps_count_your_listings_as_yours_not_othe
         state.conn.execute("INSERT INTO own_auctions(char_id, key, price, stack, band, count, seen, end_ms) "
                            "VALUES ('Amaya-G', ?, 600, 20, 4, 8, ?, ?)", (DUST, NOW, NOW + 20 * 3_600_000))
     assert disenchant_page(state, chars, STATS, ITEMS, 500_000, NOW, cfg)["rows"] == []    # 160 of 200 are yours
+
+
+def test_CD39_a_cooldown_recipe_is_never_crafted_inside_another_recipes_chain():
+    from ahsync.recommend.cooldown_catalog import catalog_by_spell
+    from ahsync.recommend.pages import engine_recipes, intermediates
+    from ahsync.state.reads import RecipeRow
+    rows = [RecipeRow("Alchemy", 17561, 7080, 1, 1, None, ((7076, 1),), ("Amaya-G",)),
+            RecipeRow("Mining", 2657, 2840, 1, 1, None, ((2770, 1),), ("Brugan-G",)),
+            RecipeRow("Enchanting", 7421, None, 1, 1, None, ((10940, 1),), ("Amaya-G",))]
+    recipes = engine_recipes(rows, catalog_by_spell())
+    assert [(r.spell, r.cooldown_s, r.cooldown_group) for r in recipes] == [(17561, 86400, "transmute"),
+                                                                           (2657, None, None)]   # no enchants
+    assert {k: [r.spell for r in rs] for k, rs in intermediates(recipes).items()} == {2840: [2657]}

@@ -66,6 +66,16 @@ class StateReader(Protocol):
             Recipes with reagents and crafters.
         """
 
+    def recipe_cooldowns(self, char_ids: list[str]) -> dict[tuple[str, int], tuple[int, str, int]]:
+        """When each character can use its cooldown spells again (SPEC §3.4F.3).
+
+        Args:
+            char_ids: Character ids.
+
+        Returns:
+            (char id, spell id) -> (ready at, UTC ms; source; observed at, UTC ms).
+        """
+
     def reserves(self, char_ids: list[str]) -> dict[tuple[str, int], int]:
         """Items the characters keep for themselves.
 

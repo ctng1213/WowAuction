@@ -11,12 +11,14 @@ from collections.abc import Sequence
 
 from ahsync.config import Config, market_settings
 from ahsync.engine import capacity, craft, disenchant, fees, profile, sellprob, views
+from ahsync.engine.cooldowns import CooldownRecipe, with_catalog
 from ahsync.engine.de_table import DE_TABLE
 from ahsync.engine.plan import PlanAction
 from ahsync.engine.planned_crafts import chain_lines, craft_chains
 from ahsync.engine.sellprob import Supply
 from ahsync.history.reads import ItemInfo, suffix_names_of
 from ahsync.intel.contract import ItemIntel, others_supply, price_acceptance
+from ahsync.recommend.cooldown_catalog import catalog_by_spell
 from ahsync.recommend.listings import listed_units
 from ahsync.state.reads import RecipeRow, StateReader
 
@@ -294,6 +296,36 @@ def _chain_rows(state: StateReader, recipes: list[RecipeRow], planned: Sequence[
     return out
 
 
+def engine_recipes(rows: Sequence, by_spell: dict[int, CooldownRecipe]) -> tuple[craft.Recipe, ...]:
+    """The known recipes with a product, as the engine takes them, the catalog's cooldowns filled (SPEC §3.4F.10).
+
+    Args:
+        rows: state.known_recipes' rows.
+        by_spell: The cooldown catalog by spell (CD35).
+
+    Returns:
+        craft.Recipe per row with a product, in the rows' order.
+    """
+    return tuple(with_catalog(craft.Recipe(r.spell, r.product, r.yield_min, r.yield_max, r.reagents, r.crafters,
+                                           r.cooldown_s), by_spell) for r in rows if r.product is not None)
+
+
+def intermediates(recipes: Sequence[craft.Recipe]) -> dict[int, list[craft.Recipe]]:
+    """Product -> the recipes a chain may craft it with: never a cooldown recipe (SPEC §3.4F.10, CD39).
+
+    Args:
+        recipes: The known recipes.
+
+    Returns:
+        Product key -> its recipes without a cooldown, in the given order.
+    """
+    by_product: dict[int, list[craft.Recipe]] = {}
+    for r in recipes:
+        if craft.uses_per_plan(r.cooldown_s) is None:
+            by_product.setdefault(r.product, []).append(r)
+    return by_product
+
+
 def craft_page(state: StateReader, char_ids: list[str], stats: dict[int, ItemIntel], items: dict[int, ItemInfo],
                total_gold: int, now_ms: int, cfg: Config, planned: Sequence[PlanAction] = (), offset_ms: int = 0,
                room: int | None = None) -> dict:
@@ -317,11 +349,8 @@ def craft_page(state: StateReader, char_ids: list[str], stats: dict[int, ItemInt
         best net first, then the page's own ideas, profit highest first (ties: spell id).
     """
     recipes = [r for r in state.known_recipes(char_ids) if r.product is not None]
-    engine_recipes = {r.spell: craft.Recipe(r.spell, r.product, r.yield_min, r.yield_max, r.reagents, r.crafters,
-                                            r.cooldown_s) for r in recipes}
-    by_product: dict[int, list[craft.Recipe]] = {}
-    for r in engine_recipes.values():
-        by_product.setdefault(r.product, []).append(r)
+    engine = {r.spell: r for r in engine_recipes(recipes, catalog_by_spell())}       # SPEC §3.4F.10, CD35
+    by_product = intermediates(list(engine.values()))                                # CD39
     market = craft_market(state, char_ids, stats, items)
     names = {k: i.name for k, i in items.items()}
     held = {(c, k): float(q) for c, k, q in state.owned_lots(char_ids)}
@@ -333,16 +362,16 @@ def craft_page(state: StateReader, char_ids: list[str], stats: dict[int, ItemInt
     for r in [r for r in recipes if r.product not in chain_products]:
         left = _craft_room(r, stats, have, now_ms, cfg, mine)
         net = _product_net(stats.get(r.product), r, items, now_ms, cfg)
-        option = craft.craft_option(engine_recipes[r.spell], market, by_product, net,
+        option = craft.craft_option(engine[r.spell], market, by_product, net,
                                     budget=room, max_depth=cfg.max_craft_depth,
                                     max_crafts=left[0])                                   # D45
         if not option.crafts:                                                             # D46
             why = left[1] or ("mats" if option.missing else "risk" if craft.craft_option(
-                engine_recipes[r.spell], market, by_product, net, max_depth=cfg.max_craft_depth, max_crafts=1).crafts
+                engine[r.spell], market, by_product, net, max_depth=cfg.max_craft_depth, max_crafts=1).crafts
                 else "pay")
             skipped[why] = skipped.get(why, 0) + 1
             continue
-        crafter, mail = craft.gather(option.owned_used, held, engine_recipes[r.spell].crafters)
+        crafter, mail = craft.gather(option.owned_used, held, engine[r.spell].crafters)
         crafter = crafter or option.crafter
         skill = state.skill_of(crafter, r.profession)
         value_each = _product_net(stats.get(r.product), r, items, now_ms, cfg)(1)

@@ -108,3 +108,25 @@ def test_can_make_names_a_missing_tool_and_an_unread_cooldown():
 def test_catalog_keys_are_every_product_mat_and_tool():
     kept, _ = cooldowns.catalog([ARCANITE, MOONCLOTH, SALT])
     assert cooldowns.catalog_keys(kept) == {12360, 12359, 12363, 14342, 14256, 15409, 8150, 15846}
+
+
+def test_CD35_the_catalog_fills_an_unknown_cooldown_and_always_gives_the_group():
+    from ahsync.engine.craft import Recipe
+    by_spell = {r.spell: r for r in cooldowns.catalog(read_catalog(CATALOG_PATH)[0])[0]}
+    water = cooldowns.with_catalog(Recipe(17561, 7080, 1, 1, ((7076, 1),), ("Amaya-G",)), by_spell)
+    assert (water.cooldown_s, water.cooldown_group) == (86400, "transmute")
+    moon = cooldowns.with_catalog(Recipe(18560, 14342, 1, 1, ((14256, 2),), ("Mira-G",), 3600), by_spell)
+    assert (moon.cooldown_s, moon.cooldown_group) == (3600, None)                  # captured wins; no group
+    rod = Recipe(7818, 6217, 1, 1, ((2840, 2),), ("Brugan-G",))
+    assert cooldowns.with_catalog(rod, by_spell) is rod
+
+
+def test_CD38_ready_times_by_cooldown_key_take_the_newest_observation_of_a_member():
+    by_spell = {r.spell: r for r in cooldowns.catalog(read_catalog(CATALOG_PATH)[0])[0]}
+    stored = {("Amaya-G", 17561): (1000, "c", 10), ("Amaya-G", 17187): (900, "g", 20),
+              ("Amaya-G", 25146): (500, "c", 5), ("Amaya-G", 99999): (7000, "c", 30),
+              ("Tessa-G", 17561): (800, "c", 9)}
+    assert cooldowns.ready_by_key(stored, by_spell) == {("Amaya-G", "transmute"): 900, ("Amaya-G", "25146"): 500,
+                                                        ("Tessa-G", "transmute"): 800}
+    assert cooldowns.ready_by_key({("Amaya-G", 17561): (1000, "c", 10), ("Amaya-G", 17187): (900, "g", 5)},
+                                  by_spell) == {("Amaya-G", "transmute"): 1000}   # the older observation loses
