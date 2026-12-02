@@ -12,6 +12,7 @@ local ViewModel = AHProfit.ViewModel
 local Timing = AHProfit.Engine.Timing
 
 local DoNext = {}
+DoNext.MIN_WINDOW_WEEKS = 2       -- a best-times window seen fewer weeks is not shown (do_next.MIN_WINDOW_WEEKS, DN12)
 AHProfit.DoNext = DoNext
 
 local NO_SALE = 2 ^ 53                       -- sorts a row without a sale hour after every dated one
@@ -277,38 +278,77 @@ function DoNext.PathLine(start, post, best, how1000)
   return start .. " → post " .. post .. " → sells best " .. best .. " (" .. signed .. " its average price)"
 end
 
---- A window's price each: med30 × its ratio, half up (do_next.window_price, the Gathering rule).
----@param med30 number|nil  The 30-day median, copper
----@param how1000 number
----@return number|nil
-function DoNext.WindowPrice(med30, how1000)
-  if med30 == nil then return nil end
-  return math.floor(med30 * how1000 / 1000 + 0.5)
+--- Whether a window has the sample to be shown in the best-times hover (do_next.window_shown, DN12).
+---@param weeks number  Weeks it was seen
+---@return boolean      true at DoNext.MIN_WINDOW_WEEKS or more
+function DoNext.WindowShown(weeks)
+  return weeks >= DoNext.MIN_WINDOW_WEEKS
+end
+
+--- A window's colour in the best-times hover (do_next.window_tone, DN12): a selling window's chance it sells in
+--- 24 h, a buying window's share of weeks it offered its price.
+---@param pct1000 number|nil  Thousandths; nil when unknown
+---@return string|nil         "good" (80 % or more), "fair" (50 % or more), "poor"; nil when unknown
+function DoNext.WindowTone(pct1000)
+  if pct1000 == nil then return nil end
+  if pct1000 >= 800 then return "good" end
+  return pct1000 >= 500 and "fair" or "poor"
+end
+
+--- A window line's change against the current market (do_next._versus_now).
+---@param price number|nil      The window's price each, copper
+---@param nowCopper number|nil  The current market price each, copper
+---@return string               " · +6s 26c", or "" when either is unknown
+local function VersusNow(price, nowCopper)
+  if price == nil or nowCopper == nil then return "" end
+  return " · " .. SignedMoney(price - nowCopper)
+end
+
+DoNext.WINDOW_COLOUR_NOTE = "colour: the chance at that price"   -- under the hover's title (do_next.WINDOW_COLOUR_NOTE)
+
+--- A window line's weeks part (do_next._seen, DN12).
+---@param weeks number          Weeks it was seen
+---@param dataWeeks number|nil  The item's weeks of data; nil from an older market file
+---@return string               " · 5/6 wk", or " · 5 wk" without the total
+local function Seen(weeks, dataWeeks)
+  return dataWeeks and (" · " .. weeks .. "/" .. dataWeeks .. " wk") or (" · " .. weeks .. " wk")
 end
 
 --- One selling window in the best-times hover (do_next.sell_window_line, DN12).
----@param n number
----@param window string        "Thu 17:00–22:00"
----@param med30 number|nil
----@param how1000 number
----@param pct1000 number|nil   The chance it sells in 24 h, thousandths
----@return string              "1. Thu 17:00–22:00 · 75s 76c · 84% sells"
-function DoNext.SellWindowLine(n, window, med30, how1000, pct1000)
-  local chance = pct1000 and (" · " .. math.floor(pct1000 / 10 + 0.5) .. "% sells") or ""
-  return n .. ". " .. window .. " · " .. Money(DoNext.WindowPrice(med30, how1000)) .. chance
+---@param n number               Its place among the shown windows
+---@param window string          "Thu 17:00–22:00"
+---@param price number|nil       Its expected price each as the plan prices that hour (DoNextLines.WindowPrice), copper
+---@param weeks number           Weeks it was seen
+---@param dataWeeks number|nil   The item's weeks of data; nil from an older market file
+---@param nowCopper number|nil   The current market price each; nil when not listed
+---@return string                "1. Thu 17:00–22:00 · 75s 76c · +6s 26c · 5/6 wk"
+function DoNext.SellWindowLine(n, window, price, weeks, dataWeeks, nowCopper)
+  return n .. ". " .. window .. " · " .. Money(price) .. VersusNow(price, nowCopper) .. Seen(weeks, dataWeeks)
 end
 
 --- One buying window in the best-times hover (do_next.buy_window_line, DN12).
 ---@param n number
 ---@param window string
----@param med30 number|nil
----@param how1000 number
+---@param price number|nil        Its expected price each as the plan prices that hour, copper
 ---@param weeks number            Weeks it was seen
 ---@param dataWeeks number|nil    The item's weeks of data; nil from an older market file
----@return string                 "1. Tue 18:00–22:00 · 65s 33c · 5/6 wk" ("5 wk" without the total)
-function DoNext.BuyWindowLine(n, window, med30, how1000, weeks, dataWeeks)
-  local seen = dataWeeks and (weeks .. "/" .. dataWeeks .. " wk") or (weeks .. " wk")
-  return n .. ". " .. window .. " · " .. Money(DoNext.WindowPrice(med30, how1000)) .. " · " .. seen
+---@param nowCopper number|nil    The current market price each; nil when not listed
+---@return string                 "1. Tue 18:00–22:00 · 65s 33c · −4s 17c · 5/6 wk" ("5 wk" without the total)
+function DoNext.BuyWindowLine(n, window, price, weeks, dataWeeks, nowCopper)
+  return n .. ". " .. window .. " · " .. Money(price) .. VersusNow(price, nowCopper) .. Seen(weeks, dataWeeks)
+end
+
+--- The heading over one side of the best-times hover (do_next.windows_heading, DN12).
+---@param side string            "sell" | "buy"
+---@param nowCopper number|nil   The current market price each; nil when not listed
+---@param shown number           Windows of that side shown
+---@return string                "to sell (price each · vs now 69s 50c · weeks seen)"; with none shown, why
+function DoNext.WindowsHeading(side, nowCopper, shown)
+  if shown == 0 then
+    return side == "sell" and "to sell: no hour sells better than another" or "to buy: no hour is reliably cheaper"
+  end
+  local now = nowCopper and (" · vs now " .. Money(nowCopper)) or ""
+  return "to " .. side .. " (price each" .. now .. " · weeks seen)"
 end
 
 --- The best-times hover's last line (do_next.plan_windows_line, DN12).

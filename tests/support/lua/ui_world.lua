@@ -95,4 +95,39 @@ function UIWorld.Portfolio(candidates, snapshotMs, gold)
   AHProfitPlan.checksum = (tonumber(count) + 2) .. ":" .. (tonumber(length) + #portfolio + #goldText)
 end
 
+--- The Portfolio tab's shown Do next lines as texts, top down, coins as text (A111): a row is
+--- "BADGE Item | qty | cost | net | chance | when" (the chance without its dot), a group "head: Now", a note
+--- "note: …", the bottom line "bottom: …".
+---@return string[]
+function UIWorld.DoNextTexts()
+  local out = {}
+  --- Coin icons back to their letters.
+  local function NoCoins(text)
+    return (text:gsub("|T[^|]-GoldIcon[^|]-|t", "g"):gsub("|T[^|]-SilverIcon[^|]-|t", "s"):gsub("|T[^|]-CopperIcon[^|]-|t", "c"))
+  end
+  local VM = { WithoutCoins = NoCoins }
+  local ui = AHProfit.MainWindow.Frames()
+  for _, line in ipairs((ui.doNext or { lines = {} }).lines) do
+    if line:IsShown() then
+      local c = line.cells
+      if line.badgeText:IsShown() then
+        local chance = (c.chance:GetText() or ""):gsub("|T.-|t", ""):gsub("%s+$", "")
+        out[#out + 1] = table.concat({ line.badgeText:GetText() .. " " .. c.item:GetText(), c.qty:GetText() or "",
+          VM.WithoutCoins(c.cost:GetText() or ""), VM.WithoutCoins(c.net:GetText() or ""), chance,
+          c.when:GetText() or "" }, " | ")
+      elseif line.cells.item:IsShown() then           -- the column headings: left out
+      elseif line.label:IsShown() then
+        out[#out + 1] = "head: " .. line.label:GetText()
+      elseif line.body:IsShown() then
+        out[#out + 1] = "note: " .. VM.WithoutCoins(line.body:GetText() or "")
+      else
+        local parts = {}
+        for _, part in ipairs(line.parts) do if part:IsShown() then parts[#parts + 1] = part.caption:GetText() end end
+        out[#out + 1] = "bottom: " .. table.concat(parts, "")
+      end
+    end
+  end
+  return out
+end
+
 return UIWorld

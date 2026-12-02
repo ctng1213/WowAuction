@@ -87,6 +87,7 @@ end
 
 local FUNCTIONS = { hidden_line = "HiddenLine", header_line = "HeaderLine", path_line = "PathLine",
                     sell_window_line = "SellWindowLine", buy_window_line = "BuyWindowLine",
+                    windows_heading = "WindowsHeading", window_shown = "WindowShown", window_tone = "WindowTone",
                     plan_windows_line = "PlanWindowsLine", bottom_line = "BottomLine", short_reason = "ShortReason" }
 
 describe("DoNext shared scenarios", function()
@@ -96,8 +97,8 @@ describe("DoNext shared scenarios", function()
       local a = s.args
       if s.call == "text" then
         local params = {}
-        for i = 1, 6 do params[i] = Plain(a.params[i]) end
-        assert_eq(DoNext[FUNCTIONS[a.fn]](params[1], params[2], params[3], params[4], params[5], params[6]),
+        for i = 1, 7 do params[i] = Plain(a.params[i]) end
+        assert_eq(DoNext[FUNCTIONS[a.fn]](params[1], params[2], params[3], params[4], params[5], params[6], params[7]),
                   Value(s.expect), s.why)
         return
       end

@@ -118,6 +118,15 @@ function Methods:SetText(text) self.text = text end
 --- The text.
 ---@return string|nil
 function Methods:GetText() return self.text end
+
+--- A font string's text width, as layout.lua estimates it (0.55 of the font size a visible character).
+---@return number  px
+function Methods:GetStringWidth()
+  local text = tostring(self.text or "")
+  text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "  ")
+  local _, chars = text:gsub("[^\128-\191]", "")
+  return chars * (self.fontSize or 12) * 0.55
+end
 --- Use a font template; its size is recorded.
 ---@param template string|table  e.g. "GameFontNormalSmall"
 function Methods:SetFontObject(template) self.fontSize = UI.FONT_SIZES[template] or 12 end

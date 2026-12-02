@@ -99,16 +99,13 @@ describe("PlanView", function()
                      chance = 80, peak = T + 13 * HOUR } })
     Stubs.Login()
     Stubs.Slash("/ahp")
-    local ui = AHProfit.MainWindow.Frames()
-    local cells = ui.rows[1].cells.today
-    assert_eq({ cells.action:GetText(), cells.item:GetText(), cells.qty:GetText(), ui.rows[2].note:GetText() },
-              { "MAIL", "Copper Bar", "×6", "to Amaya" })
+    assert_eq(UIWorld.DoNextTexts()[2], "MAIL Copper Bar | ×6 | — | — | — | to Amaya")
     assert_eq(AHProfit.Plan.IncomingMail("Brugan-Grommash"), {})
     Stubs.world.player.name = "Amaya"
     AHProfit.MainWindow.Refresh()
-    cells = ui.rows[1].cells.today
-    assert_eq({ cells.action:GetText(), cells.item:GetText(), ui.rows[2].note:GetText() },
-              { "CRAFT", "Copper Rod", "6 Copper Bar from Brugan · not mailed yet" })
+    local texts = UIWorld.DoNextTexts()
+    assert_eq({ texts[2]:match("^(.-) |"), texts[3]:match("^note: (6 Copper Bar from Brugan · not mailed yet)") },
+              { "CRAFT Copper Rod", "6 Copper Bar from Brugan · not mailed yet" })
     assert_eq(#AHProfit.Plan.IncomingMail("Amaya-Grommash"), 1)
   end)
 end)

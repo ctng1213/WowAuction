@@ -57,6 +57,13 @@ local function LiveItem(key)
   return Options.Reprice(item, levels, Market.Curve(key), VendorOf(key) or 0, Adapter.NowMs())
 end
 
+--- An item's market data, re-priced from a newer scan's listings (LiveItem), for a hover (A110).
+---@param key number  Item key
+---@return table|nil
+function WindowLines.LiveItem(key)
+  return LiveItem(key)
+end
+
 --- The live scan's book the kept results were worked out from: false when no scan is newer than the market file.
 ---@return table|boolean
 local function CurrentBook()
@@ -178,6 +185,16 @@ function WindowLines.Today(charId, minChance)
   local nowMs = Adapter.NowMs()
   local gold = VM.TotalGold((DB.Get() or {}).characters)
   return VM.Today(CharacterActions(charId, nowMs), nowMs, Adapter.LocalOffsetMs(nowMs), minChance, LookOf, gold)
+end
+
+--- The minimap hover's Now and Later numbers (A112): the Portfolio tab's Do next list for the logged-in character, cut
+--- as the window cuts it, at the window's Min chance.
+---@param minChance number  Percent
+---@return table            Summary's { count, total, later }
+function WindowLines.NowLater(minChance)
+  local nowMs = Adapter.NowMs()
+  local gold = VM.TotalGold((DB.Get() or {}).characters)
+  return WindowLines.Lines("portfolio", nowMs, gold, minChance, nil, false).summary
 end
 
 --- Everything this character holds, place by place (bags, bank, mail).
@@ -317,43 +334,73 @@ local function Decisions()
   return VM.Decisions(Plan.NotSelling(), Plan.Record, LookOf, decided)
 end
 
---- The Portfolio tab without a portfolio snapshot: the plan's actions due now and the addon's own options, best net
---- first, their record lines, then Needs a decision (A15, A52, A71-A74).
----@param charId string
----@param nowMs number
----@param offset number
----@param gold number
----@param minChance number
----@return table  { lines, footer, empty }
-local function OwnLines(charId, nowMs, offset, gold, minChance)
-  local actions, gone = CharacterActions(charId, nowMs)
-  actions = WithIncoming(actions, charId)                          -- A74
-  local today = VM.Today(actions, nowMs, offset, minChance, LookOf, gold)
-  local lines = VM.WithNotes(VM.AddRecords(today.rows, Plan.Record))
-  for _, line in ipairs(VM.WithNotes(Decisions())) do lines[#lines + 1] = line end   -- below the rows (A52)
-  return { lines = lines, footer = VM.Provisional(Plan.Provisional(charId)) .. VM.TodayFooter(today, minChance, gone),
-           empty = "Nothing to do in the next hour." }
+--- The minimap hover's numbers from a Do next list (A112): exactly the window's Now and Later headings
+--- (DoNext.GroupHeader: every row of the group, the cut and the Min-chance-hidden ones included), so the two never
+--- disagree (the user, 2026-12-01: "make sure the hover over the minimap matches the data").
+---@param list table  DoNext.Build's
+---@return table      { count, total (signed money text), later = { count, total } or nil when Later is empty }
+local function Summary(list)
+  local now, later = list.now, list.later
+  return { count = #now.rows, total = VM.SignedMoney(now.total),
+           later = #later.rows > 0 and { count = #later.rows, total = VM.SignedMoney(later.total) } or nil }
 end
 
---- The Portfolio tab with a snapshot: this character's live reselection (SPEC §4.3, A79, A84, UI16, UI19).
+--- The Portfolio tab without a portfolio snapshot (A111): the Do next list's Now group only, from the plan's actions
+--- due now and the addon's own options (A15, A71-A74), with its bottom line's decisions (A52).
 ---@param charId string
 ---@param nowMs number
 ---@param offset number
 ---@param gold number
 ---@param minChance number
----@return table  { lines, footer, empty, top, right }
-local function PortfolioLines(charId, nowMs, offset, gold, minChance)
+---@param details boolean
+---@return table  { lines, footer, empty, top, right, doNext = true, own = true, decide }
+local function OwnLines(charId, nowMs, offset, gold, minChance, details)
+  local actions, gone = CharacterActions(charId, nowMs)
+  actions = WithIncoming(actions, charId)                          -- A74
+  local today = VM.Today(actions, nowMs, offset, 0, LookOf, gold)  -- the list applies Min chance (DN10)
+  local decisions = {}
+  for _, d in ipairs(Decisions()) do if not d.header then decisions[#decisions + 1] = d end end
+  local view = AHProfit.PortfolioView.OwnBuild(today, { nowMs = nowMs, offsetMs = offset, charId = charId,
+    details = details, minChance = minChance, decisions = decisions, noPlan = Plan.Portfolio() == nil and
+    #Plan.AllActions() == 0 })
+  local itemW, whenW, noteW = AHProfit.DoNextTab.Widths(AHProfit.MainWindow.WIDTH - 20 - 14)
+  local lines = AHProfit.DoNextLines.Lines(view, { details = details, itemWidth = itemW, whenWidth = whenW,
+    noteWidth = noteW, lookOf = LookOf, nowMs = nowMs, offsetMs = offset })
+  local goneText = (gone or 0) > 0 and (" · " .. gone .. " gone") or ""            -- a live scan's gone buys (A2)
+  return { lines = lines, footer = VM.Provisional(Plan.Provisional(charId)) .. AHProfit.DoNextLines.Footer(view, minChance)
+             .. goneText,
+           empty = "", top = view.header, right = view.right or "Today = the Now group", doNext = true, own = true,
+           decide = decisions[1], summary = Summary(view.list) }
+end
+
+--- The Portfolio tab with a snapshot: this character's Do next list from the live reselection (SPEC §3.4D.11, §4.3;
+--- A107-A110, UI32): funded rows, this character's mail steps and its positions that can act now, ranked by
+--- UI/DoNext.lua; the header, the bottom line and, with Details, the capital line and the positions.
+---@param charId string
+---@param nowMs number
+---@param offset number
+---@param minChance number  Percent
+---@param details boolean
+---@return table  { lines, footer, empty, top, right, doNext = true, decide (the first item not selling), problem }
+local function PortfolioLines(charId, nowMs, offset, minChance, details)
   local Adapt, PV = AHProfit.Adapt, AHProfit.PortfolioView
   local snapshot = Adapt.Snapshot()
   local dataMs = Market.DataMs()        -- the snapshot's age, as the badge (UI26)
-  local tab = PV.Build(Adapt.Current(), snapshot, Plan.LivePositions(charId), {   -- local positions too (A81)
-    nowMs = nowMs, offsetMs = offset, nameOf = Adapt.NameOf, lookOf = LookOf, itemOf = Market.Item, totalGold = gold,
-    liveGold = Adapter.Money(), charId = charId, skills = ((DB.Get() or {}).professions or {})[charId],
-    dataStale = dataMs ~= nil and nowMs - dataMs > VM.STALE_MS, problem = Adapt.Problem() })
-  local out = PV.Lines(tab, { minChance = minChance, recordOf = Plan.Record, decisions = Decisions(), snapshot = snapshot,
-                              charName = VM.ShortName(charId) })
-  return { lines = out.lines, footer = VM.Provisional(Plan.Provisional(charId)) .. out.footer, empty = "", top = tab.top,
-           right = tab.footer.capacity, problem = tab.problem }
+  local mails = {}
+  for _, a in ipairs(Plan.CharacterActions(charId)) do if a.kind == "mail" and a.to then mails[#mails + 1] = a end end
+  local decisions = {}
+  for _, d in ipairs(Decisions()) do if not d.header then decisions[#decisions + 1] = d end end
+  local itemW, whenW, noteW = AHProfit.DoNextTab.Widths(AHProfit.MainWindow.WIDTH - 20 - 14)
+  local ctx = { nowMs = nowMs, offsetMs = offset, lookOf = LookOf, itemOf = Market.Item, levelsOf = LevelsOf,
+                liveGold = Adapter.Money(), charId = charId, skills = ((DB.Get() or {}).professions or {})[charId],
+                dataStale = dataMs ~= nil and nowMs - dataMs > VM.STALE_MS, mails = mails, allActions = Plan.AllActions(),
+                incoming = Plan.IncomingMail(charId), decisions = decisions, minChance = minChance, details = details }
+  local view = PV.Build(Adapt.Current(), snapshot, Plan.LivePositions(charId), ctx)   -- local positions too (A81)
+  local lines = AHProfit.DoNextLines.Lines(view, { details = details, itemWidth = itemW, whenWidth = whenW,
+    noteWidth = noteW, lookOf = LookOf, nowMs = nowMs, offsetMs = offset })
+  return { lines = lines, footer = VM.Provisional(Plan.Provisional(charId)) .. AHProfit.DoNextLines.Footer(view, minChance),
+           empty = "", top = view.header, right = "Today = the Now group", doNext = true, decide = decisions[1],
+           problem = Adapt.Problem(), summary = Summary(view.list) }
 end
 
 --- The lines the current tab shows, its footer and its empty-state text.
@@ -361,9 +408,11 @@ end
 ---@param nowMs number
 ---@param gold number       All your gold, copper
 ---@param minChance number  Percent
----@return table            { lines, footer, empty, top (Portfolio's top line or nil), right (the footer's right side
----                         or nil), own (the Portfolio tab without a snapshot) }
-function WindowLines.Lines(tab, nowMs, gold, minChance, cdChar)
+---@param cdChar string|nil  The Cooldowns tab's character (nil: you)
+---@param details boolean|nil The Portfolio tab's Details toggle (D.11)
+---@return table            { lines, footer, empty, top (Portfolio's header or nil), right (the footer's right side
+---                         or nil), own (the Portfolio tab without a snapshot), doNext (the Do next list) }
+function WindowLines.Lines(tab, nowMs, gold, minChance, cdChar, details)
   local offset = Adapter.LocalOffsetMs(nowMs)
   local info = Adapter.PlayerInfo()
   local charId = info.name .. "-" .. info.realm
@@ -393,8 +442,6 @@ function WindowLines.Lines(tab, nowMs, gold, minChance, cdChar)
                               nowMs)
     return { lines = VM.WithNotes(rows), footer = VM.InventoryFooter(rows), empty = "Nothing in your bags, bank or mail yet." }
   end
-  if AHProfit.Adapt.Snapshot() then return PortfolioLines(charId, nowMs, offset, gold, minChance) end
-  local own = OwnLines(charId, nowMs, offset, gold, minChance)
-  own.own = true
-  return own
+  if AHProfit.Adapt.Snapshot() then return PortfolioLines(charId, nowMs, offset, minChance, details) end
+  return OwnLines(charId, nowMs, offset, gold, minChance, details)
 end

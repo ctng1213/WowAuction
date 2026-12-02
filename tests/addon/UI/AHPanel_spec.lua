@@ -312,10 +312,8 @@ describe("AHPanel", function()
     assert_eq({ ui.shop[1].item:GetText(), ui.shop[2]:IsShown(), ui.checked:GetText() }, { "Linen Cloth", false, "0 of 1" })
     Stubs.Slash("/ahp")
     local notes = {}
-    for _, row in ipairs(AHProfit.MainWindow.Frames().rows) do
-      if row:IsShown() and row.note:IsShown() then notes[#notes + 1] = row.note:GetText() end
-    end
-    assert_eq(notes, { "from a vendor" })                         -- Today's wood row
+    for _, t in ipairs(UIWorld.DoNextTexts()) do notes[#notes + 1] = t:match("^note: (.*)") end
+    assert_eq(notes, { "from a vendor" })                         -- the wood row's Details line (A111)
     Stubs.ITEM_NAMES[4470] = nil
   end)
 

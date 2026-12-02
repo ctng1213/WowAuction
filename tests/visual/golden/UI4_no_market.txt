@@ -1,76 +1,74 @@
-Frame AHProfitWindow 640,320 640x440
-  Texture - 642,322 636x28
-  Texture - 642,350 636x1
-  FontString - 652,330 53x12 "AHProfit"
-  FontString - 715,331 339x10 "Grommash · Horde"
-  Button AHProfitWindowClose 1252,324 24x24
-  Frame AHProfitWindowAge 1150,327 96x18
-    FontString - 1179,331 39x10 "no data"
-  Button AHProfitWindowRefresh 1060,326 84x20 "Refresh Plan"
-  Button AHProfitWindowTabPortfolio 650,356 60x22 "Portfolio"
-  Button AHProfitWindowTabDisenchant 712,356 65x22 "Disenchant"
-  Button AHProfitWindowTabCraft 779,356 38x22 "Craft"
-  Button AHProfitWindowTabCooldowns 819,356 60x22 "Cooldowns"
-  Button AHProfitWindowTabFlip 881,356 32x22 "Flip"
-  Button AHProfitWindowTabInventory 915,356 60x22 "Inventory"
-  Button AHProfitWindowTabReservations 977,356 76x22 "Reservations"
-  Texture - 642,378 636x1
-  Button AHProfitWindowMinChance 1140,356 130x20 "Min chance: 50%   "
-  Frame AHProfitWindowHeadertoday 650,380 606x20
-    FontString - 654,380 52x20
-    Button - 654,380 52x20
-    FontString - 1218,380 34x20 "Risk"
-    Button - 1218,380 34x20
-    FontString - 1163,380 52x20 "Volume"
-    Button - 1163,380 52x20
-    FontString - 1114,380 46x20 "Chance"
-    Button - 1114,380 46x20
-    FontString - 1023,380 88x20 "Net"
-    Button - 1023,380 88x20
-    FontString - 964,380 56x20 "Total"
-    Button - 964,380 56x20
-    FontString - 909,380 52x20 "Each"
-    Button - 909,380 52x20
-    FontString - 878,380 28x20 "Qty"
-    Button - 878,380 28x20
-    FontString - 709,380 166x20 "Item"
-    Button - 709,380 166x20
-  Frame AHProfitWindowHeaderdisenchant 650,380 606x20 (hidden)
-  Frame AHProfitWindowHeadercraft 650,380 606x20 (hidden)
-  Frame AHProfitWindowHeaderflip 650,380 606x20 (hidden)
-  Frame AHProfitWindowHeaderinventory 650,380 606x20 (hidden)
-  Frame AHProfitWindowHeaderreservations 650,380 606x20 (hidden)
-  Frame AHProfitWindowHeadercooldowns 650,380 606x20 (hidden)
-  Button AHProfitWindowTop 650,380 606x20 (hidden)
-  Frame AHProfitWindowList 650,402 620x240
-    Frame AHProfitWindowRow1 650,402 606x20 (hidden)
-    Frame AHProfitWindowRow2 650,422 606x20 (hidden)
-    Frame AHProfitWindowRow3 650,442 606x20 (hidden)
-    Frame AHProfitWindowRow4 650,462 606x20 (hidden)
-    Frame AHProfitWindowRow5 650,482 606x20 (hidden)
-    Frame AHProfitWindowRow6 650,502 606x20 (hidden)
-    Frame AHProfitWindowRow7 650,522 606x20 (hidden)
-    Frame AHProfitWindowRow8 650,542 606x20 (hidden)
-    Frame AHProfitWindowRow9 650,562 606x20 (hidden)
-    Frame AHProfitWindowRow10 650,582 606x20 (hidden)
-    Frame AHProfitWindowRow11 650,602 606x20 (hidden)
-    Frame AHProfitWindowRow12 650,622 606x20 (hidden)
-    Frame AHProfitWindowHeaderpfPositions 650,402 606x20 (hidden)
-    Frame AHProfitWindowHeaderpfToday 650,402 606x20 (hidden)
-    Frame AHProfitWindowHeaderpfWeek 650,402 606x20 (hidden)
-    FontString - 812,516 297x12 "No market data yet. Run AHSync, then /reload."
-  Button AHProfitWindowCdChar1 650,382 84x20 (hidden)
-  Button AHProfitWindowCdChar2 736,382 84x20 (hidden)
-  Button AHProfitWindowCdChar3 822,382 84x20 (hidden)
-  Button AHProfitWindowCdChar4 908,382 84x20 (hidden)
-  Button AHProfitWindowCdChar5 994,382 84x20 (hidden)
-  Button AHProfitWindowCdChar6 1080,382 84x20 (hidden)
-  Button AHProfitWindowCdChar7 650,404 84x20 (hidden)
-  Button AHProfitWindowCdChar8 736,404 84x20 (hidden)
-  Button AHProfitWindowCdChar9 822,404 84x20 (hidden)
-  Button AHProfitWindowCdChar10 908,404 84x20 (hidden)
-  Button AHProfitWindowCdChar11 994,404 84x20 (hidden)
-  Button AHProfitWindowCdChar12 1080,404 84x20 (hidden)
-  Texture - 642,731 636x1
-  FontString - 652,740 516x10 "No market data yet. Run AHSync, then /reload."
-  FontString - 1180,740 88x10 "Budget 10   40  "
+Frame AHProfitWindow 640,300 640x480
+  Texture - 642,302 636x28
+  Texture - 642,330 636x1
+  FontString - 652,310 53x12 "AHProfit"
+  FontString - 715,311 339x10 "Grommash · Horde"
+  Button AHProfitWindowClose 1252,304 24x24
+  Frame AHProfitWindowAge 1150,307 96x18
+    FontString - 1179,311 39x10 "no data"
+  Button AHProfitWindowRefresh 1060,306 84x20 "Refresh Plan"
+  Button AHProfitWindowTabPortfolio 650,336 60x22 "Portfolio"
+  Button AHProfitWindowTabDisenchant 712,336 65x22 "Disenchant"
+  Button AHProfitWindowTabCraft 779,336 38x22 "Craft"
+  Button AHProfitWindowTabCooldowns 819,336 60x22 "Cooldowns"
+  Button AHProfitWindowTabFlip 881,336 32x22 "Flip"
+  Button AHProfitWindowTabInventory 915,336 60x22 "Inventory"
+  Button AHProfitWindowTabReservations 977,336 76x22 "Reservations"
+  Texture - 642,358 636x1
+  Button AHProfitWindowMinChance 1140,336 130x20 "Min chance: 50%   "
+  Button AHProfitWindowDetails 1080,336 56x20 "Details" (hidden)
+  Frame AHProfitWindowHeadertoday 650,360 606x20
+    FontString - 654,360 52x20
+    Button - 654,360 52x20
+    FontString - 1218,360 34x20 "Risk"
+    Button - 1218,360 34x20
+    FontString - 1163,360 52x20 "Volume"
+    Button - 1163,360 52x20
+    FontString - 1114,360 46x20 "Chance"
+    Button - 1114,360 46x20
+    FontString - 1023,360 88x20 "Net"
+    Button - 1023,360 88x20
+    FontString - 964,360 56x20 "Total"
+    Button - 964,360 56x20
+    FontString - 909,360 52x20 "Each"
+    Button - 909,360 52x20
+    FontString - 878,360 28x20 "Qty"
+    Button - 878,360 28x20
+    FontString - 709,360 166x20 "Item"
+    Button - 709,360 166x20
+  Frame AHProfitWindowHeaderdisenchant 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeadercraft 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeaderflip 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeaderinventory 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeaderreservations 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeadercooldowns 650,360 606x20 (hidden)
+  Button AHProfitWindowTop 650,360 606x20 (hidden)
+  Frame AHProfitWindowList 650,382 620x240
+    Frame AHProfitWindowRow1 650,382 606x20 (hidden)
+    Frame AHProfitWindowRow2 650,402 606x20 (hidden)
+    Frame AHProfitWindowRow3 650,422 606x20 (hidden)
+    Frame AHProfitWindowRow4 650,442 606x20 (hidden)
+    Frame AHProfitWindowRow5 650,462 606x20 (hidden)
+    Frame AHProfitWindowRow6 650,482 606x20 (hidden)
+    Frame AHProfitWindowRow7 650,502 606x20 (hidden)
+    Frame AHProfitWindowRow8 650,522 606x20 (hidden)
+    Frame AHProfitWindowRow9 650,542 606x20 (hidden)
+    Frame AHProfitWindowRow10 650,562 606x20 (hidden)
+    Frame AHProfitWindowRow11 650,582 606x20 (hidden)
+    Frame AHProfitWindowRow12 650,602 606x20 (hidden)
+    FontString - 812,496 297x12 "No market data yet. Run AHSync, then /reload."
+  Button AHProfitWindowCdChar1 650,362 84x20 (hidden)
+  Button AHProfitWindowCdChar2 736,362 84x20 (hidden)
+  Button AHProfitWindowCdChar3 822,362 84x20 (hidden)
+  Button AHProfitWindowCdChar4 908,362 84x20 (hidden)
+  Button AHProfitWindowCdChar5 994,362 84x20 (hidden)
+  Button AHProfitWindowCdChar6 1080,362 84x20 (hidden)
+  Button AHProfitWindowCdChar7 650,384 84x20 (hidden)
+  Button AHProfitWindowCdChar8 736,384 84x20 (hidden)
+  Button AHProfitWindowCdChar9 822,384 84x20 (hidden)
+  Button AHProfitWindowCdChar10 908,384 84x20 (hidden)
+  Button AHProfitWindowCdChar11 994,384 84x20 (hidden)
+  Button AHProfitWindowCdChar12 1080,384 84x20 (hidden)
+  Texture - 642,751 636x1
+  FontString - 652,760 516x10 "No market data yet. Run AHSync, then /reload."
+  FontString - 1180,760 88x10 "Budget 10   40  "
