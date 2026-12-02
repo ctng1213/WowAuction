@@ -43,7 +43,7 @@ end
 describe("TooltipView", function()
   it("TT8 a bag item with a planned post: Do first, then the market lines, both best prices and what you hold", function()
     local texts, lines = Variant(1)
-    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: POST now | Sells for 1g 94s 75c · 58%", "   5× at 41s | ", "---", "Market Price  42s (2 h) · steady", "   (7d) 40s · (14d) 43s · (30d) 45s", "Market Inventory  14 listed now · high", "   (7d) 12 · (14d) 12 · (30d) 11", "Sell Chance Now  74% at 42s", "   (7d) 79% · (14d) 79% · (30d) 78%", "---", "Best Buy Time  early", "   38s · Sunday Night · 64%", "Best Sell Time  pattern", "   45s · Friday Evening · 81%", "---", "Vendor Price  3s each · 15s for 5", "Inventory  Total: 5 · Bags: 5" })
+    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: POST now | Sells for 1g 94s 75c · 58%", "   5× at 41s | ", "---", "Market Price  42s (2 h) · steady", "   (7d) 40s · (14d) 43s · (30d) 45s", "Market Inventory  14 listed now · high", "   (7d) 12 · (14d) 12 · (30d) 11", "Sell Chance Now  74% at 42s", "   (7d) 79% · (14d) 79% · (30d) 78%", "---", "Best Buy Time  early", "   1. Mon 03:00–07:00 · 38s · −4s · 2 wk", "Best Sell Time  pattern", "   1. Fri 18:00–22:00 · 45s · +3s · 4 wk", "---", "Vendor Price  3s each · 15s for 5", "Inventory  Total: 5 · Bags: 5" })
     assert_eq({ lines[1].amber, lines[3].verb, lines[3].verbColor, lines[3].spans[1], lines[4].plainLeft },
               { false, "POST", "post", nil, true })   -- lines[2]: a divider; 5 × 41s × 0.95; no paid: no money (TT45)
     assert_eq({ lines[1].coverage, lines[6].tail, lines[8].tail, lines[13].tail, lines[15].tail },
@@ -51,16 +51,16 @@ describe("TooltipView", function()
   end)
 
   it("TT9 a post for a later peak, and the disenchant breakdown when a character can", function()
-    assert_eq(Variant(2), { "AHProfit | data 2 h old", "---", "Do: POST Sat 10:00–18:00 | Sells for 4g 27s 50c · 85%", "   1× at 4g 50s · +53% vs now | ", "---", "Market Price  2g 95s (2 h) · steady", "   (7d) 3g 10s · (14d) 3g 30s · (30d) 3g 80s", "Market Inventory  4 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 2g 95s", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  pattern", "   2g 80s · Tuesday Evening · —", "Best Sell Time  pattern", "   4g 50s · Saturday Evening · —", "---", "Disenchant Value  69% below AH · 90s 25c", "   75% · 3.5 Vision Dust @ 22s = 57s 75c", "   20% · 1.5 Greater Mystic Essence @ 80s = 24s", "   5% · 1 Large Radiant Shard @ 1g 70s = 8s 50c", "---", "Inventory  Total: 1 · Bags: 1" })
+    assert_eq(Variant(2), { "AHProfit | data 2 h old", "---", "Do: POST Sat 10:00–18:00 | Sells for 4g 27s 50c · 85%", "   1× at 4g 50s · +53% vs now | ", "---", "Market Price  2g 95s (2 h) · steady", "   (7d) 3g 10s · (14d) 3g 30s · (30d) 3g 80s", "Market Inventory  4 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 2g 95s", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  pattern", "   1. Tue 20:00–00:00 · 2g 80s · −15s · 4 wk", "Best Sell Time  pattern", "   1. Sat 18:00–22:00 · 4g 50s · +1g 55s · 4 wk", "---", "Disenchant Value  69% below AH · 90s 25c", "   75% · 3.5 Vision Dust @ 22s = 57s 75c", "   20% · 1.5 Greater Mystic Essence @ 80s = 24s", "   5% · 1 Large Radiant Shard @ 1g 70s = 8s 50c", "---", "Inventory  Total: 1 · Bags: 1" })
   end)
 
   it("TT10 a hold until next week", function()
-    assert_eq(Variant(3), { "AHProfit | data 2 h old", "---", "Do: HOLD until next Tue | no window pays this week", "---", "Market Price  1s 10c (2 h) · steady", "   (7d) 1s 12c · (14d) 1s 14c · (30d) 1s 15c", "Market Inventory  120 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 1s 10c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  early", "   1s 2c · Saturday Night · —", "Best Sell Time  pattern", "   1s 20c · Tuesday Evening · —", "---", "Inventory  Total: 30 · Bags: 30" })
+    assert_eq(Variant(3), { "AHProfit | data 2 h old", "---", "Do: HOLD until next Tue | no window pays this week", "---", "Market Price  1s 10c (2 h) · steady", "   (7d) 1s 12c · (14d) 1s 14c · (30d) 1s 15c", "Market Inventory  120 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 1s 10c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  early", "   1. Sun 03:00–07:00 · 1s 2c · −8c · 2 wk", "Best Sell Time  pattern", "   1. Tue 20:00–00:00 · 1s 20c · +10c · 4 wk", "---", "Inventory  Total: 30 · Bags: 30" })
   end)
 
   it("TT11 a mat in the crafter's bags: the craft it goes into, its mats and when it posts", function()
     local texts, lines = Variant(4)
-    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: CRAFT 5× Copper Rod | Sells for 57s · 90%", "   then post Sat 10:00–18:00 | ", "---", "Market Price  10s (2 h) · steady", "   (7d) 9s 60c · (14d) 9s 55c · (30d) 9s 50c", "Market Inventory  150 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 10s", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  pattern", "   9s 20c · Tuesday Night · —", "Best Sell Time  established", "   12s · Saturday Evening · —", "---", "Inventory  Total: 10 · Bags: 10" })
+    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: CRAFT 5× Copper Rod | Sells for 57s · 90%", "   then post Sat 10:00–18:00 | ", "---", "Market Price  10s (2 h) · steady", "   (7d) 9s 60c · (14d) 9s 55c · (30d) 9s 50c", "Market Inventory  150 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 10s", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  pattern", "   1. Wed 04:00–08:00 · 9s 20c · −80c · 4 wk", "Best Sell Time  established", "   1. Sat 18:00–22:00 · 12s · +2s · 7 wk", "---", "Inventory  Total: 10 · Bags: 10" })
     assert_eq(lines[3].verbColor, "craft")
   end)
 
@@ -73,14 +73,14 @@ describe("TooltipView", function()
 
   it("TT13 a disenchant: what it nets at the mats' sale values, and the breakdown at their latest prices", function()
     local texts, lines = Variant(6)
-    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: DISENCHANT now | Mats worth 14s 25c", "   1× | ", "---", "Market Price  8s (2 h) · low", "   (7d) 10s · (14d) 10s 50c · (30d) 11s", "Market Inventory  400 listed now · steady", "   (7d) 420 · (14d) 430 · (30d) 450", "Sell Chance Now  5% at 8s · est.", "   (7d) 6% · (14d) 6% · (30d) 6%", "---", "Best Buy Time  early", "   7s 10c · Sunday Night · —", "Best Sell Time  early", "   12s 30c · Saturday Afternoon · 9% est.", "---", "Disenchant Value  78% above AH · 14s 25c", "   75% · 2.5 Soul Dust @ 6s = 11s 25c", "   20% · 1.5 Lesser Mystic Essence @ 10s = 3s", "---", "Vendor Price  24c", "Inventory  Total: 1 · Bags: 1" })
+    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: DISENCHANT now | Mats worth 14s 25c", "   1× | ", "---", "Market Price  8s (2 h) · low", "   (7d) 10s · (14d) 10s 50c · (30d) 11s", "Market Inventory  400 listed now · steady", "   (7d) 420 · (14d) 430 · (30d) 450", "Sell Chance Now  5% at 8s · est.", "   (7d) 6% · (14d) 6% · (30d) 6%", "---", "Best Buy Time  early", "   1. Mon 03:00–07:00 · 7s 10c · −90c · 2 wk", "Best Sell Time  early", "   1. Sat 17:00–21:00 · 12s 30c · +4s 30c · 2 wk", "---", "Disenchant Value  78% above AH · 14s 25c", "   75% · 2.5 Soul Dust @ 6s = 11s 25c", "   20% · 1.5 Lesser Mystic Essence @ 10s = 3s", "---", "Vendor Price  24c", "Inventory  Total: 1 · Bags: 1" })
     assert_eq({ lines[3].verbColor, lines[18].spans[1], lines[19].labelMuted, lines[6].tail, lines[10].tail },
               { "de", { "78% above AH", "pos" }, true, { "low", "amber" }, { "est.", "amber" } })
   end)
 
   it("TT14 an AH listing on the Shopping list; then cheaper now than every buy window", function()
     local texts, lines = Variant(7)
-    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: BUY ≤ 10s · for Copper Rod | funded · 6 needed", "---", "Market Price  9s 80c now · steady", "   (7d) 9s 60c · (14d) 9s 55c · (30d) 9s 50c", "Market Inventory  150 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 9s 80c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  pattern", "   9s 20c · Tuesday Night · —", "Best Sell Time  established", "   12s · Saturday Evening · —" })
+    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: BUY ≤ 10s · for Copper Rod | funded · 6 needed", "---", "Market Price  9s 80c now · steady", "   (7d) 9s 60c · (14d) 9s 55c · (30d) 9s 50c", "Market Inventory  150 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 9s 80c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  pattern", "   1. Wed 04:00–08:00 · 9s 20c · −60c · 4 wk", "Best Sell Time  established", "   1. Sat 18:00–22:00 · 12s · +2s 20c · 7 wk" })
     assert_eq(lines[3].verbColor, "buy")
     local TV = AHProfit.TooltipView
     local now = TV.Lines({ age = { text = "data 2 h old" }, market = { cur = 900, ageText = "now", med7 = 960, listed = 150 },
@@ -91,19 +91,19 @@ describe("TooltipView", function()
 
   it("TT15 an unfunded alternative: why the portfolio left it out, in amber", function()
     local texts, lines = Variant(8)
-    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: UNFUNDED craft · Expected Profit +80c | ", " | exceeds risk tolerance", " | needs 45s, 24s 40c left", "---", "Market Price  5s 20c (2 h) · steady", "   (7d) 5s 30c · (14d) 5s 35c · (30d) 5s 40c", "Market Inventory  25 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 5s 20c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  early", "   4s 90c · Wednesday Night · —", "Best Sell Time  pattern", "   5s 80c · Saturday Evening · —" })
+    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: UNFUNDED craft · Expected Profit +80c | ", " | exceeds risk tolerance", " | needs 45s, 24s 40c left", "---", "Market Price  5s 20c (2 h) · steady", "   (7d) 5s 30c · (14d) 5s 35c · (30d) 5s 40c", "Market Inventory  25 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 5s 20c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  early", "   1. Thu 02:00–06:00 · 4s 90c · −30c · 2 wk", "Best Sell Time  pattern", "   1. Sat 19:00–23:00 · 5s 80c · +60c · 4 wk" })
     assert_eq({ lines[3].verbColor, lines[4].valueColor }, { "muted", "amber" })   -- the reason, moved under (TT31)
     assert_eq({ AHProfit.TooltipView.SplitReason("Insufficient liquidity: 3/day, 40 planned") },
               { "insufficient liquidity", "3/day, 40 planned" })
   end)
 
   it("TT16 a kept item: keep at least or keep all, and what you hold", function()
-    assert_eq(Variant(9), { "AHProfit | data 2 h old", "---", "Do: KEPT for yourself | keep at least 10", " | right-click to change", "---", "Market Price  25c (2 h) · steady", "   (7d) 24c · (14d) 24c · (30d) 24c", "Market Inventory  200 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 25c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  early", "   26c · Monday Night · —", "Best Sell Time  early", "   27c · Sunday Evening · —", "---", "Inventory  Total: 13 · Bags: 13" })
+    assert_eq(Variant(9), { "AHProfit | data 2 h old", "---", "Do: KEPT for yourself | keep at least 10", " | right-click to change", "---", "Market Price  25c (2 h) · steady", "   (7d) 24c · (14d) 24c · (30d) 24c", "Market Inventory  200 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 25c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  early", "   1. Tue 03:00–07:00 · 26c · +1c · 2 wk", "Best Sell Time  early", "   1. Sun 19:00–23:00 · 27c · +2c · 2 wk", "---", "Inventory  Total: 13 · Bags: 13" })
     assert_eq(AHProfit.TooltipView.DoOf(TW.Ctx({ key = 159, held = 13, reserve = -1 })).all, true)
   end)
 
-  it("TT17 a vendor item with nothing listed and no windows: no best price lines", function()
-    assert_eq(Variant(10), { "AHProfit | data 2 h old", "---", "Do: VENDOR 12c each | nothing better", "---", "Market Price  none listed", "   (7d) — · (14d) — · (30d) 10c", "Market Inventory  0 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  —", "   (7d) — · (14d) — · (30d) —", "---", "Vendor Price  3c each · 12c for 4", "Inventory  Total: 4 · Bags: 4" })
+  it("TT17 a vendor item with nothing listed and no windows: the best times say why", function()
+    assert_eq(Variant(10), { "AHProfit | data 2 h old", "---", "Do: VENDOR 12c each | nothing better", "---", "Market Price  none listed", "   (7d) — · (14d) — · (30d) 10c", "Market Inventory  0 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  —", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  no hour is reliably cheaper", "Best Sell Time  no hour sells better than another", "---", "Vendor Price  3c each · 12c for 4", "Inventory  Total: 4 · Bags: 4" })
   end)
 
   it("TT18 no market data: the header and one line", function()
@@ -119,12 +119,12 @@ describe("TooltipView", function()
   end)
 
   it("TT20 an AH listing on none of your lists has no Do line", function()
-    assert_eq(Variant(13), { "AHProfit | data 2 h old", "---", "Market Price  11s 50c now · steady", "   (7d) 11s 80c · (14d) 11s 90c · (30d) 12s", "Market Inventory  45 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 11s 50c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  pattern", "   10s 80c · Tuesday Morning · —", "Best Sell Time  established", "   13s · Saturday Afternoon · —" })
+    assert_eq(Variant(13), { "AHProfit | data 2 h old", "---", "Market Price  11s 50c now · steady", "   (7d) 11s 80c · (14d) 11s 90c · (30d) 12s", "Market Inventory  45 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 11s 50c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  pattern", "   1. Tue 08:00–12:00 · 10s 80c · −70c · 4 wk", "Best Sell Time  established", "   1. Sat 17:00–21:00 · 13s · +1s 50c · 6 wk" })
   end)
 
-  it("TT21 inside the best sell window: Best Sell Price says now, and the Do line says so", function()
+  it("TT21 inside the best sell window: its window line says now, and the Do line says so", function()
     local texts = Variant(14)
-    assert_eq({ texts[4], texts[5], texts[17] }, { "   5× at 41s | ", " | best time to sell is now", "   45s · now · 81%" })
+    assert_eq({ texts[4], texts[5], texts[17] }, { "   5× at 41s | ", " | best time to sell is now", "   1. Fri 18:00–22:00 · 45s · +3s · 4 wk · now" })
     local TV = AHProfit.TooltipView
     local window = { start = 4 * 24 + 18, hours = 3 }
     assert_eq({ TV.InWindow(window, TW.At(4, 18, 30)), TV.InWindow(window, TW.At(4, 21)), TV.InWindow(window, TW.At(4, 17, 59)) },
@@ -142,17 +142,12 @@ describe("TooltipView", function()
     end
     assert_eq({ Inv(433), Inv(3243), Inv(nil) }, { "433 listed now", "3,243 listed now", "0 listed now" })
   end)
-  it("TT28 Best Buy and Best Sell Time: the day and time of day, and the strength, early in orange", function()
+  it("TT28 Best Buy and Best Sell Time: each window's time block in local time, and the strength, early in orange", function()
     local TV = Boot()
-    assert_eq({ TV.DayPart(5 * 24 + 19, 0), TV.DayPart(24 + 2, 0), TV.DayPart(4 * 24 + 6, 0), TV.DayPart(4 * 24 + 12, 0),
-                TV.DayPart(4 * 24 + 18, 0), TV.DayPart(4 * 24 + 23, 0), TV.DayPart(4 * 24 + 5, 0), TV.DayPart(0, 0) },
-              { "Saturday Evening", "Monday Night", "Friday Morning", "Friday Afternoon", "Friday Evening", "Friday Night",
-                "Thursday Night", "Sunday Night" })
-    assert_eq({ TV.DayPart(4 * 24 + 4, 2 * TW.HOUR), TV.DayPart(0, -TW.HOUR) }, { "Friday Morning", "Sunday Night" })
-    local early = TV.BestLines("Best Sell Time", { price = 58, slot = 5 * 24 + 19, weeks = 1 }, 0)
-    assert_eq({ TW.Texts(early), early[1].tail }, { { "Best Sell Time  early", "   58c · Saturday Evening · —" }, { "early", "amber" } })
-    assert_eq(TW.Texts(TV.BestLines("Best Buy Time", { price = 38, slot = 24 + 2, weeks = 4 }, 0)),
-              { "Best Buy Time  pattern", "   38c · Monday Night · —" })
+    local early = TV.BestLines("sell", { { start = 5 * 24 + 19, hours = 4, price = 58, weeks = 2 } }, nil, nil, 0)
+    assert_eq({ TW.Texts(early), early[1].tail }, { { "Best Sell Time  early", "   1. Sat 19:00–23:00 · 58c · 2 wk" }, { "early", "amber" } })
+    assert_eq(TW.Texts(TV.BestLines("buy", { { start = 24 + 2, hours = 4, price = 38, weeks = 4 } }, nil, nil, -TW.HOUR)),
+              { "Best Buy Time  pattern", "   1. Tue 01:00–05:00 · 38c · 4 wk" })     -- UTC − 1 h; no price now, no change
   end)
   it("TT30 Inventory: what you hold and where, none without holdings", function()
     local TV = Boot()
@@ -161,7 +156,7 @@ describe("TooltipView", function()
     assert_eq(TV.InventoryLine({ total = 3, places = { { "bags", 3 } } }).value, "Total: 3 · Bags: 3")
     assert_eq(TV.InventoryLine({ total = 7, places = { { "bags", 2 }, { "AH", 5 } } }).value, "Total: 7 · Bags: 2 · AH: 5")
     local none = TV.Lines({ age = { text = "data 2 h old" }, market = { cur = 40, ageText = "2 h" }, holdings = { total = 0, places = {} } })
-    assert_eq(none[#none - 1].label, "Sell Chance Now")      -- its values line is last: no Inventory line
+    assert_eq(none[#none].label, "Best Sell Time")      -- the best times are last: no Inventory line
   end)
 
   it("TT34 the qualifier word: rising or falling only when consistent across lookbacks, else high, low or steady", function()
@@ -206,15 +201,28 @@ describe("TooltipView", function()
     assert_eq({ TV.Percent(744), TV.Percent(745), TV.Percent(62), TV.Percent(0) }, { "74%", "75%", "6%", "0%" })
   end)
 
-  it("TT38 Best Buy and Best Sell Time: the strength word, then the price, the hour and the percentage", function()
+  it("TT38 Best Buy and Best Sell Time: each window's price and change against now, coloured by its percentage", function()
     local TV = Boot()
-    local buy = TV.BestLines("Best Buy Time", { price = 17, slot = 24 + 7, weeks = 1, pct1000 = 640 }, 0)
-    assert_eq({ TW.Texts(buy), buy[1].tail }, { { "Best Buy Time  early", "   17c · Tuesday Morning · 64%" }, { "early", "amber" } })
-    assert_eq(TW.Texts(TV.BestLines("Best Sell Time", { price = 24, slot = 4 * 24 + 18, weeks = 1, pct1000 = 810 }, 0)),
-              { "Best Sell Time  early", "   24c · Friday Evening · 81%" })
-    local established = TV.BestLines("Best Sell Time", { price = 24, slot = 4 * 24 + 18, weeks = 7, pct1000 = 90, est = true }, 0)
-    assert_eq({ TW.Texts(established), established[1].tail },
-              { { "Best Sell Time  established", "   24c · Friday Evening · 9% est." }, nil })
+    --- A window from its UTC start, price, weeks seen and percentage.
+    local function W(start, price, weeks, pct) return { start = start, hours = 4, price = price, weeks = weeks, pct1000 = pct } end
+    local sell = TV.BestLines("sell", { W(4 * 24 + 17, 610, 5, 840), W(6 * 24 + 17, 599, 4, 799), W(5 * 24 + 17, 588, 4, 499) },
+                              536, 6, 0)
+    assert_eq({ TW.Texts(sell), sell[1].valueColor, sell[2].valueColor, sell[3].valueColor, sell[4].valueColor },
+              { { "Best Sell Time  pattern", "   1. Fri 17:00–21:00 · 6s 10c · +74c · 5/6 wk", "   2. Sun 17:00–21:00 · 5s 99c · +63c · 4/6 wk",
+                  "   3. Sat 17:00–21:00 · 5s 88c · +52c · 4/6 wk" }, nil, "pos", "amber", "neg" })   -- 84 % green, 79.9 % amber, 49.9 % red
+    local buy = TV.BestLines("buy", { W(24 + 18, 526, 5, 500), W(2 * 24 + 3, 538, 4, nil) }, 536, 6, 0)
+    assert_eq({ TW.Texts(buy), buy[2].valueColor, buy[3].valueColor },
+              { { "Best Buy Time  pattern", "   1. Tue 18:00–22:00 · 5s 26c · −10c · 5/6 wk",
+                  "   2. Wed 03:00–07:00 · 5s 38c · +2c · 4/6 wk" }, "amber", nil })          -- 50 % amber; unknown plain
+    -- the change in its own colour: green on the better side (selling above now, buying below), red on the worse,
+    -- none at 0 or without a price
+    local flat = TV.BestLines("sell", { W(0, 536, 2, 900) }, 536, 6, 0)
+    assert_eq({ sell[2].spans, buy[2].spans, buy[3].spans, flat[2].spans, flat[2].value },
+              { { { "+74c", "pos" } }, { { "−10c", "pos" } }, { { "+2c", "neg" } }, {}, "1. Mon 00:00–04:00 · 5s 36c · 0c · 2/6 wk" })
+    assert_eq(TW.Texts(TV.BestLines("buy", { W(0, nil, 2, nil) }, 536, nil, 0)), { "Best Buy Time  early", "   1. Mon 00:00–04:00 · — · 2 wk" })
+    local none = TV.BestLines("buy", {}, 536, 6, 0)
+    assert_eq({ TW.Texts(none), none[1].muted, TW.Texts(TV.BestLines("sell", {}, 536, 6, 0)) },
+              { { "Best Buy Time  no hour is reliably cheaper" }, true, { "Best Sell Time  no hour sells better than another" } })
   end)
 
   it("TT39 Disenchant Value: the comparison first, then the value; a line per mat and no total line", function()

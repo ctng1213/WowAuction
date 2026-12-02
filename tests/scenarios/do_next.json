@@ -2106,41 +2106,43 @@
  },
  {
   "id": "DN12",
-  "name": "a selling window shows its price each",
+  "name": "a selling window shows its price each and its change against the current price",
   "call": "text",
   "args": {
    "fn": "sell_window_line",
    "params": [
     1,
     "Thu 17:00–22:00",
-    6950,
-    1090,
-    840
+    7576,
+    5,
+    6,
+    6950
    ]
   },
-  "expect": "1. Thu 17:00–22:00 · 75s 76c · 84% sells",
-  "why": "69s 50c × 1.09 = 75s 75.5c, half up 75s 76c"
+  "expect": "1. Thu 17:00–22:00 · 75s 76c · +6s 26c · 5/6 wk",
+  "why": "its price 75s 76c; 75s 76c − 69s 50c now = +6s 26c; seen 5 of 6 weeks, as a buying line (the user, 2026-12-01)"
  },
  {
   "id": "DN12",
-  "name": "the third selling window",
+  "name": "the third selling window, the current price above it",
   "call": "text",
   "args": {
    "fn": "sell_window_line",
    "params": [
     3,
     "Sat 18:00–22:00",
-    6950,
-    1050,
-    780
+    7298,
+    5,
+    6,
+    7500
    ]
   },
-  "expect": "3. Sat 18:00–22:00 · 72s 98c · 78% sells",
-  "why": "69s 50c × 1.05 = 72s 97.5c, half up"
+  "expect": "3. Sat 18:00–22:00 · 72s 98c · −2s 2c · 5/6 wk",
+  "why": "72s 98c − 75s now = −2s 2c; seen 5 of 6 weeks, as a buying line (the user, 2026-12-01)"
  },
  {
   "id": "DN12",
-  "name": "no median shows a dash",
+  "name": "no price shows a dash and no change",
   "call": "text",
   "args": {
    "fn": "sell_window_line",
@@ -2148,47 +2150,49 @@
     1,
     "Thu 17:00–22:00",
     null,
-    1090,
-    840
+    5,
+    6,
+    6950
    ]
   },
-  "expect": "1. Thu 17:00–22:00 · — · 84% sells",
-  "why": "med30 unavailable"
+  "expect": "1. Thu 17:00–22:00 · — · 5/6 wk",
+  "why": "no price level, so no price to compare; seen 5 of 6 weeks, as a buying line (the user, 2026-12-01)"
  },
  {
   "id": "DN12",
-  "name": "no chance leaves its part out",
+  "name": "not listed now leaves the change out",
   "call": "text",
   "args": {
    "fn": "sell_window_line",
    "params": [
     2,
     "Sun 17:00–21:00",
-    6950,
-    1070,
+    7437,
+    5,
+    6,
     null
    ]
   },
-  "expect": "2. Sun 17:00–21:00 · 74s 37c",
-  "why": "69s 50c × 1.07 = 74s 36.5c, half up"
+  "expect": "2. Sun 17:00–21:00 · 74s 37c · 5/6 wk",
+  "why": "its price 74s 37c; no current price; seen 5 of 6 weeks, as a buying line (the user, 2026-12-01)"
  },
  {
   "id": "DN12",
-  "name": "a buying window shows its typical price and weeks seen",
+  "name": "a buying window shows its typical price, what it saves and weeks seen",
   "call": "text",
   "args": {
    "fn": "buy_window_line",
    "params": [
     1,
     "Tue 18:00–22:00",
-    6950,
-    940,
+    6533,
     5,
-    6
+    6,
+    6950
    ]
   },
-  "expect": "1. Tue 18:00–22:00 · 65s 33c · 5/6 wk",
-  "why": "69s 50c × 0.94 = 65s 33c"
+  "expect": "1. Tue 18:00–22:00 · 65s 33c · −4s 17c · 5/6 wk",
+  "why": "65s 33c − 69s 50c now = −4s 17c; seen 5 of 6 weeks"
  },
  {
   "id": "DN12",
@@ -2199,32 +2203,198 @@
    "params": [
     3,
     "Mon 02:00–06:00",
-    6950,
-    970,
+    6742,
     3,
-    6
+    6,
+    6950
    ]
   },
-  "expect": "3. Mon 02:00–06:00 · 67s 42c · 3/6 wk",
-  "why": "69s 50c × 0.97 = 67s 41.5c, half up"
+  "expect": "3. Mon 02:00–06:00 · 67s 42c · −2s 8c · 3/6 wk",
+  "why": "67s 42c − 69s 50c = −2s 8c"
  },
  {
   "id": "DN12",
-  "name": "without the weeks of data",
+  "name": "without the weeks of data or a current price",
   "call": "text",
   "args": {
    "fn": "buy_window_line",
    "params": [
     1,
     "Tue 18:00–22:00",
-    6950,
-    940,
+    6533,
     5,
+    null,
     null
    ]
   },
   "expect": "1. Tue 18:00–22:00 · 65s 33c · 5 wk",
-  "why": "an older market file"
+  "why": "an older market file, and not listed now"
+ },
+ {
+  "id": "DN12",
+  "name": "the selling heading names the current price",
+  "call": "text",
+  "args": {
+   "fn": "windows_heading",
+   "params": [
+    "sell",
+    6950,
+    3
+   ]
+  },
+  "expect": "to sell (price each · vs now 69s 50c · weeks seen)",
+  "why": "each line's change is against 69s 50c; both sides show the weeks seen (2026-12-01)"
+ },
+ {
+  "id": "DN12",
+  "name": "the buying heading adds weeks seen",
+  "call": "text",
+  "args": {
+   "fn": "windows_heading",
+   "params": [
+    "buy",
+    6950,
+    2
+   ]
+  },
+  "expect": "to buy (price each · vs now 69s 50c · weeks seen)",
+  "why": "its lines end in the weeks seen"
+ },
+ {
+  "id": "DN12",
+  "name": "the heading without a current price",
+  "call": "text",
+  "args": {
+   "fn": "windows_heading",
+   "params": [
+    "sell",
+    null,
+    1
+   ]
+  },
+  "expect": "to sell (price each · weeks seen)",
+  "why": "not listed now: no change on the lines either; both sides show the weeks seen (2026-12-01)"
+ },
+ {
+  "id": "DN12",
+  "name": "no selling window says so",
+  "call": "text",
+  "args": {
+   "fn": "windows_heading",
+   "params": [
+    "sell",
+    6950,
+    0
+   ]
+  },
+  "expect": "to sell: no hour sells better than another",
+  "why": "the pattern found every hour alike"
+ },
+ {
+  "id": "DN12",
+  "name": "no buying window says so",
+  "call": "text",
+  "args": {
+   "fn": "windows_heading",
+   "params": [
+    "buy",
+    6950,
+    0
+   ]
+  },
+  "expect": "to buy: no hour is reliably cheaper",
+  "why": "no hour was cheaper often enough to be a window"
+ },
+ {
+  "id": "DN12",
+  "name": "a window seen in 2 weeks is shown",
+  "call": "text",
+  "args": {
+   "fn": "window_shown",
+   "params": [
+    2
+   ]
+  },
+  "expect": true,
+  "why": "MIN_WINDOW_WEEKS is 2"
+ },
+ {
+  "id": "DN12",
+  "name": "a window seen in 1 week is not shown",
+  "call": "text",
+  "args": {
+   "fn": "window_shown",
+   "params": [
+    1
+   ]
+  },
+  "expect": false,
+  "why": "one week is no sample"
+ },
+ {
+  "id": "DN12",
+  "name": "80 % is green",
+  "call": "text",
+  "args": {
+   "fn": "window_tone",
+   "params": [
+    800
+   ]
+  },
+  "expect": "good",
+  "why": "at 80 % or more"
+ },
+ {
+  "id": "DN12",
+  "name": "79.9 % is amber",
+  "call": "text",
+  "args": {
+   "fn": "window_tone",
+   "params": [
+    799
+   ]
+  },
+  "expect": "fair",
+  "why": "50 % to under 80 %"
+ },
+ {
+  "id": "DN12",
+  "name": "50 % is amber",
+  "call": "text",
+  "args": {
+   "fn": "window_tone",
+   "params": [
+    500
+   ]
+  },
+  "expect": "fair",
+  "why": "50 % is the bottom of amber"
+ },
+ {
+  "id": "DN12",
+  "name": "49.9 % is red",
+  "call": "text",
+  "args": {
+   "fn": "window_tone",
+   "params": [
+    499
+   ]
+  },
+  "expect": "poor",
+  "why": "under 50 %"
+ },
+ {
+  "id": "DN12",
+  "name": "an unknown chance is plain",
+  "call": "text",
+  "args": {
+   "fn": "window_tone",
+   "params": [
+    null
+   ]
+  },
+  "expect": null,
+  "why": "no colour without a chance"
  },
  {
   "id": "DN12",

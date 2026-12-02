@@ -63,8 +63,8 @@ function MinimapView.SecondsUntilStale(dataMs, nowMs, staleMs)
   return math.floor(leftMs / 1000) + 1
 end
 
---- The "Now on <name>" value: the Today list's count and expected net (UI20).
----@param today table|nil    ViewModel.Today's result ({ count, total }); nil without a plan file
+--- The "Now on <name>" value: the Do next list's Now group, count and expected net (UI20, A112).
+---@param today table|nil    WindowLines.NowLater's { count, total, later }; nil without a plan file
 ---@param failed boolean     Computing it raised an error (caught by the caller)
 ---@return string            "3 actions · +2g 10s", "nothing due now", "no plan yet: run AHSync" or "couldn't read the plan"
 local function NowText(today, failed)
@@ -77,7 +77,8 @@ end
 --- The tooltip and the dot (SPEC §4.3, UI20).
 ---@param input table  { age = ViewModel.Age's { text, amber }, marketProblem = string|nil, planStale = boolean
 ---                      (the plan file is unusable: another version or damaged), name = the character's name,
----                      today = ViewModel.Today's result or nil (no usable plan file), failed = boolean,
+---                      today = WindowLines.NowLater's { count, total, later } or nil (no usable plan file),
+---                      failed = boolean,
 ---                      inCombat = boolean (the Today list isn't computed in combat: no Now line) }
 ---@return table       { title = "AHProfit", age, ageAmber, lines = { { left, right } }, problem = string|nil
 ---                      (amber, replaces the lines), hint, dot = boolean }
@@ -88,6 +89,8 @@ function MinimapView.Tip(input)
     tip.problem = input.marketProblem
   elseif not input.inCombat then
     tip.lines[1] = { left = "Now on " .. input.name, right = NowText(input.today, input.failed) }
+    local later = not input.failed and input.today and input.today.later
+    if later then tip.lines[2] = { left = "Later", right = later.count .. " · " .. later.total } end   -- A112
   end
   tip.dot = tip.ageAmber or input.marketProblem ~= nil or input.planStale == true
   return tip

@@ -1,148 +1,99 @@
-Frame AHProfitWindow 640,320 640x440
-  Texture - 642,322 636x28
-  Texture - 642,350 636x1
-  FontString - 652,330 53x12 "AHProfit"
-  FontString - 715,331 339x10 "Grommash · Horde"
-  Button AHProfitWindowClose 1252,324 24x24
-  Frame AHProfitWindowAge 1150,327 96x18
-    FontString - 1165,331 66x10 "data 1 h old"
-  Button AHProfitWindowRefresh 1060,326 84x20 "Refresh Plan"
-  Button AHProfitWindowTabPortfolio 650,356 60x22 "Portfolio"
-  Button AHProfitWindowTabDisenchant 712,356 65x22 "Disenchant"
-  Button AHProfitWindowTabCraft 779,356 38x22 "Craft"
-  Button AHProfitWindowTabCooldowns 819,356 60x22 "Cooldowns"
-  Button AHProfitWindowTabFlip 881,356 32x22 "Flip"
-  Button AHProfitWindowTabInventory 915,356 60x22 "Inventory"
-  Button AHProfitWindowTabReservations 977,356 76x22 "Reservations"
-  Texture - 642,378 636x1
-  Button AHProfitWindowMinChance 1140,356 130x20 "Min chance: 50%   "
-  Frame AHProfitWindowHeadertoday 650,380 606x20 (hidden)
-  Frame AHProfitWindowHeaderdisenchant 650,380 606x20 (hidden)
-  Frame AHProfitWindowHeadercraft 650,380 606x20 (hidden)
-  Frame AHProfitWindowHeaderflip 650,380 606x20 (hidden)
-  Frame AHProfitWindowHeaderinventory 650,380 606x20 (hidden)
-  Frame AHProfitWindowHeaderreservations 650,380 606x20 (hidden)
-  Frame AHProfitWindowHeadercooldowns 650,380 606x20 (hidden)
-  Button AHProfitWindowTop 650,380 606x20
-    FontString - 654,385 440x10 "Amaya 14   30   · portfolio 35   58   · 30% risk · capacity 0   · snapshot 10:38"
-  Frame AHProfitWindowList 650,402 620x240
-    Frame AHProfitWindowRow1 650,402 606x20
-      Button - 653,402 178x24 (hidden)
-      Button - 834,398 40x28 (hidden)
-      Button - 877,398 58x28 (hidden)
-      Button - 938,398 66x28 (hidden)
-      Button - 1007,398 54x28 (hidden)
-      Button - 1064,398 56x28 (hidden)
-      Button - 1123,398 66x28 (hidden)
-      Button - 1192,398 60x28 (hidden)
-      FontString - 654,406 59x12 "Positions"
-      FontString - 1153,407 99x10 "this character · 3"
-      Texture - 652,421 602x1
-    Frame AHProfitWindowRow2 650,422 606x20
-      Button - 653,422 178x24 (hidden)
-      Button - 834,418 40x28 (hidden)
-      Button - 877,418 58x28 (hidden)
-      Button - 938,418 66x28 (hidden)
-      Button - 1007,418 54x28 (hidden)
-      Button - 1064,418 56x28 (hidden)
-      Button - 1123,418 66x28 (hidden)
-      Button - 1192,418 60x28 (hidden)
-    Frame AHProfitWindowRow3 650,442 606x20
-      Texture - 652,442 602x1
-      FontString - 654,442 150x20 "Mageweave Cloth"
-      FontString - 807,442 60x20 "×10 of 25"
-      FontString - 870,442 118x20 "Partially sold"
-      FontString - 991,442 56x20 "+6  "
-      FontString - 1050,442 203x20 "post now"
-      Button - 653,442 178x24 (hidden)
-      Button - 834,438 40x28 (hidden)
-      Button - 877,438 58x28 (hidden)
-      Button - 938,438 66x28 (hidden)
-      Button - 1007,438 54x28 (hidden)
-      Button - 1064,438 56x28 (hidden)
-      Button - 1123,438 66x28 (hidden)
-      Button - 1192,438 60x28 (hidden)
-    Frame AHProfitWindowRow4 650,462 606x20
-      Texture - 652,462 602x1
-      FontString - 654,462 150x20 "Wool Cloth"
-      FontString - 807,462 60x20 "×20"
-      FontString - 870,462 118x20 "Holding"
-      FontString - 991,462 56x20 "+4   72  "
-      FontString - 1050,462 203x20 "hold · found, uses no capital"
-      Button - 653,462 178x24 (hidden)
-      Button - 834,458 40x28 (hidden)
-      Button - 877,458 58x28 (hidden)
-      Button - 938,458 66x28 (hidden)
-      Button - 1007,458 54x28 (hidden)
-      Button - 1064,458 56x28 (hidden)
-      Button - 1123,458 66x28 (hidden)
-      Button - 1192,458 60x28 (hidden)
-    Frame AHProfitWindowRow5 650,482 606x20
-      Texture - 652,482 602x1
-      FontString - 654,482 150x20 "Medium Leather"
-      FontString - 807,482 60x20 "×20"
-      FontString - 870,482 118x20 "Needs reconciliation"
-      FontString - 991,482 56x20 "—"
-      FontString - 1050,482 203x20 "—"
-      Button - 653,482 178x24 (hidden)
-      Button - 834,478 40x28 (hidden)
-      Button - 877,478 58x28 (hidden)
-      Button - 938,478 66x28 (hidden)
-      Button - 1007,478 54x28 (hidden)
-      Button - 1064,478 56x28 (hidden)
-      Button - 1123,478 66x28 (hidden)
-      Button - 1192,478 60x28 (hidden)
-    Frame AHProfitWindowRow6 650,502 606x20
-      Button - 653,502 178x24 (hidden)
-      Button - 834,498 40x28 (hidden)
-      Button - 877,498 58x28 (hidden)
-      Button - 938,498 66x28 (hidden)
-      Button - 1007,498 54x28 (hidden)
-      Button - 1064,498 56x28 (hidden)
-      Button - 1123,498 66x28 (hidden)
-      Button - 1192,498 60x28 (hidden)
-      FontString - 654,502 598x20 "committed 70   · est. +10   72   · +9% on committed capital · % leaves out Wool Cloth (found stock only)"
-    Frame AHProfitWindowRow7 650,522 606x50
-      Button - 653,522 178x39 (hidden)
-      Button - 834,533 40x28 (hidden)
-      Button - 877,533 58x28 (hidden)
-      Button - 938,533 66x28 (hidden)
-      Button - 1007,533 54x28 (hidden)
-      Button - 1064,533 56x28 (hidden)
-      Button - 1123,533 66x28 (hidden)
-      Button - 1192,533 60x28 (hidden)
-      FontString - 654,546 598x24 "10   88   committed of a 10   67   40   limit. New rows come back as positions sell."
-      FontString - 831,528 244x12 "Nothing funded: risk budget exhausted"
-    Frame AHProfitWindowRow8 650,572 606x20 (hidden)
-    Frame AHProfitWindowRow9 650,592 606x20 (hidden)
-    Frame AHProfitWindowRow10 650,612 606x20 (hidden)
-    Frame AHProfitWindowRow11 650,632 606x20 (hidden)
-    Frame AHProfitWindowRow12 650,652 606x20 (hidden)
-    Frame AHProfitWindowHeaderpfPositions 650,422 606x20
-      FontString - 654,422 150x20 "Item"
-      Button - 654,422 150x20
-      FontString - 807,422 60x20 "Qty"
-      Button - 807,422 60x20
-      FontString - 870,422 118x20 "Status"
-      Button - 870,422 118x20
-      FontString - 991,422 56x20 "Net"
-      Button - 991,422 56x20
-      FontString - 1050,422 203x20 "Next"
-      Button - 1050,422 203x20
-    Frame AHProfitWindowHeaderpfToday 650,402 606x20 (hidden)
-    Frame AHProfitWindowHeaderpfWeek 650,402 606x20 (hidden)
-  Button AHProfitWindowCdChar1 650,382 84x20 (hidden)
-  Button AHProfitWindowCdChar2 736,382 84x20 (hidden)
-  Button AHProfitWindowCdChar3 822,382 84x20 (hidden)
-  Button AHProfitWindowCdChar4 908,382 84x20 (hidden)
-  Button AHProfitWindowCdChar5 994,382 84x20 (hidden)
-  Button AHProfitWindowCdChar6 1080,382 84x20 (hidden)
-  Button AHProfitWindowCdChar7 650,404 84x20 (hidden)
-  Button AHProfitWindowCdChar8 736,404 84x20 (hidden)
-  Button AHProfitWindowCdChar9 822,404 84x20 (hidden)
-  Button AHProfitWindowCdChar10 908,404 84x20 (hidden)
-  Button AHProfitWindowCdChar11 994,404 84x20 (hidden)
-  Button AHProfitWindowCdChar12 1080,404 84x20 (hidden)
-  Texture - 642,731 636x1
-  FontString - 652,740 544x10 "funded profit 0  "
-  FontString - 1208,740 61x10 "3 positions"
+Frame AHProfitWindow 640,300 640x480
+  Texture - 642,302 636x28
+  Texture - 642,330 636x1
+  FontString - 652,310 53x12 "AHProfit"
+  FontString - 715,311 339x10 "Grommash · Horde"
+  Button AHProfitWindowClose 1252,304 24x24
+  Frame AHProfitWindowAge 1150,307 96x18
+    FontString - 1165,311 66x10 "data 1 h old"
+  Button AHProfitWindowRefresh 1060,306 84x20 "Refresh Plan"
+  Button AHProfitWindowTabPortfolio 650,336 60x22 "Portfolio"
+  Button AHProfitWindowTabDisenchant 712,336 65x22 "Disenchant"
+  Button AHProfitWindowTabCraft 779,336 38x22 "Craft"
+  Button AHProfitWindowTabCooldowns 819,336 60x22 "Cooldowns"
+  Button AHProfitWindowTabFlip 881,336 32x22 "Flip"
+  Button AHProfitWindowTabInventory 915,336 60x22 "Inventory"
+  Button AHProfitWindowTabReservations 977,336 76x22 "Reservations"
+  Texture - 642,358 636x1
+  Button AHProfitWindowMinChance 1140,336 130x20 "Min chance: 50%   "
+  Button AHProfitWindowDetails 1080,336 56x20 "Details"
+  Frame AHProfitWindowHeadertoday 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeaderdisenchant 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeadercraft 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeaderflip 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeaderinventory 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeaderreservations 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeadercooldowns 650,360 606x20 (hidden)
+  Button AHProfitWindowTop 650,360 606x20
+    FontString - 654,365 341x10 "free 14   30   · tied up 70   · this list 0   · snapshot 10:38"
+  Frame AHProfitWindowList 650,382 620x364
+    Frame AHProfitWindowRow1 650,382 606x20 (hidden)
+    Frame AHProfitWindowRow2 650,402 606x20 (hidden)
+    Frame AHProfitWindowRow3 650,422 606x20 (hidden)
+    Frame AHProfitWindowRow4 650,442 606x20 (hidden)
+    Frame AHProfitWindowRow5 650,462 606x20 (hidden)
+    Frame AHProfitWindowRow6 650,482 606x20 (hidden)
+    Frame AHProfitWindowRow7 650,502 606x20 (hidden)
+    Frame AHProfitWindowRow8 650,522 606x20 (hidden)
+    Frame AHProfitWindowRow9 650,542 606x20 (hidden)
+    Frame AHProfitWindowRow10 650,562 606x20 (hidden)
+    Frame AHProfitWindowRow11 650,582 606x20 (hidden)
+    Frame AHProfitWindowRow12 650,602 606x20 (hidden)
+    Frame AHProfitDoNextLine1 650,382 606x50
+      Button - 697,382 130x50 (hidden)
+      Button - 1064,382 190x50 (hidden)
+      FontString - 654,406 598x24 "10   88   committed of a 10   67   40   limit. New rows come back as positions sell."
+      FontString - 831,388 244x12 "Nothing funded: risk budget exhausted"
+      Button - 654,397 0x20 (hidden)
+      Button - 654,397 0x20 (hidden)
+      Button - 654,397 0x20 (hidden)
+    Frame AHProfitDoNextLine2 650,432 606x20
+      Button - 697,432 130x20 (hidden)
+      Button - 1064,432 190x20 (hidden)
+      Button - 654,432 72x20
+        FontString - 654,437 66x10 "2 waiting · "
+      Button - 726,432 83x20
+        FontString - 726,437 77x10 "1 to decide · "
+      Button - 809,432 369x20
+        FontString - 809,437 363x10 "10 not funded · best: Thick Leather, needs 1   60   80   more room"
+    Frame AHProfitDoNextLine3 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine4 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine5 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine6 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine7 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine8 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine9 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine10 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine11 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine12 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine13 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine14 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine15 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine16 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine17 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine18 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine19 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine20 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine21 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine22 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine23 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine24 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine25 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine26 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine27 650,452 606x20 (hidden)
+    Frame AHProfitDoNextLine28 650,452 606x20 (hidden)
+  Button AHProfitWindowCdChar1 650,362 84x20 (hidden)
+  Button AHProfitWindowCdChar2 736,362 84x20 (hidden)
+  Button AHProfitWindowCdChar3 822,362 84x20 (hidden)
+  Button AHProfitWindowCdChar4 908,362 84x20 (hidden)
+  Button AHProfitWindowCdChar5 994,362 84x20 (hidden)
+  Button AHProfitWindowCdChar6 1080,362 84x20 (hidden)
+  Button AHProfitWindowCdChar7 650,384 84x20 (hidden)
+  Button AHProfitWindowCdChar8 736,384 84x20 (hidden)
+  Button AHProfitWindowCdChar9 822,384 84x20 (hidden)
+  Button AHProfitWindowCdChar10 908,384 84x20 (hidden)
+  Button AHProfitWindowCdChar11 994,384 84x20 (hidden)
+  Button AHProfitWindowCdChar12 1080,384 84x20 (hidden)
+  Texture - 642,751 636x1
+  FontString - 652,760 489x10 "0 hidden by Min chance 50%"
+  FontString - 1153,760 116x10 "Today = the Now group"

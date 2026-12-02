@@ -1,101 +1,165 @@
--- Specs for addon/AHProfit/UI/PortfolioView.lua: the Portfolio tab's view-model (SPEC §4.3; A77-A79, A84, UI19).
--- Pure data; the frames are checked by tests/visual/MainWindow_spec.lua (UI16, UI19).
+-- Specs for addon/AHProfit/UI/PortfolioView.lua: the Portfolio tab's Do next list as view-model data (SPEC §3.4D.11,
+-- §4.3; A77-A79, A81, A84, A107, UI19). Pure data; the lines are checked by DoNextLines_spec.lua and the frames by
+-- tests/visual/MainWindow_spec.lua (UI16, UI19, UI32).
 
 local Stubs = require("wow_stubs")
 local World = require("portfolio_world")
 
---- The tab's data for the logged-in character now.
----@param nowMs number|nil
----@param liveGold number|nil  Copper; default 21 g
+--- The tab's view for the logged-in character now.
+---@param opts table|nil  { nowMs, liveGold (copper, default 21 g), minChance (percent, default 50), details }
 ---@return table  PortfolioView.Build's result
-local function Tab(nowMs, liveGold)
+local function View(opts)
+  local o = opts or {}
   local Adapt = AHProfit.Adapt
   local info = AHProfit.Adapter.PlayerInfo()
   local charId = info.name .. "-" .. info.realm
-  return AHProfit.PortfolioView.Build(Adapt.Current(), Adapt.Snapshot(), AHProfit.Plan.LivePositions(charId),
-    { nowMs = nowMs or World.NOW, offsetMs = 0, nameOf = Adapt.NameOf, lookOf = AHProfit.WindowLines.LookOf,
-      itemOf = AHProfit.Market.Item, totalGold = 314000, liveGold = liveGold or 210000, charId = charId,
-      skills = World.Skills(), problem = Adapt.Problem() })
+  local decisions = {}
+  for _, d in ipairs(AHProfit.ViewModel.Decisions(AHProfit.Plan.NotSelling(), AHProfit.Plan.Record,
+                                                  AHProfit.WindowLines.LookOf, {})) do
+    if not d.header then decisions[#decisions + 1] = d end
+  end
+  local mails = {}
+  for _, a in ipairs(AHProfit.Plan.CharacterActions(charId)) do if a.kind == "mail" then mails[#mails + 1] = a end end
+  return AHProfit.PortfolioView.Build(Adapt.Current(), Adapt.Snapshot(), AHProfit.Plan.LivePositions(charId), {
+    nowMs = o.nowMs or World.NOW, offsetMs = 0, lookOf = AHProfit.WindowLines.LookOf, itemOf = AHProfit.Market.Item,
+    levelsOf = function() return nil end, liveGold = o.liveGold or 210000, charId = charId, skills = World.Skills(),
+    mails = mails, allActions = AHProfit.Plan.AllActions(), incoming = AHProfit.Plan.IncomingMail(charId),
+    decisions = decisions, minChance = o.minChance or 50, details = o.details })
 end
 
---- The tab's list lines.
----@param tab table
----@param minChance number|nil
----@return table  PortfolioView.Lines' result
-local function Lines(tab, minChance)
-  local VM = AHProfit.ViewModel
-  local decisions = VM.Decisions(AHProfit.Plan.NotSelling(), AHProfit.Plan.Record, AHProfit.WindowLines.LookOf, {})
-  return AHProfit.PortfolioView.Lines(tab, { minChance = minChance or 50, recordOf = AHProfit.Plan.Record,
-    decisions = decisions, snapshot = AHProfit.Adapt.Snapshot(), charName = "Amaya" })
-end
-
---- A section's rows as "id:status".
----@param section table
+--- The ranked rows of both groups as "Now|Later item net".
+---@param view table
 ---@return string[]
-local function Statuses(section)
+local function Ranked(view)
   local out = {}
-  for i, r in ipairs(section.rows) do out[i] = r.id .. ":" .. r.status end
-  return out
-end
-
---- Lines as short texts: "section Today", "row DE Scouting Gloves… +6s 25c Funded", "note …", "foot …".
----@param lines table[]
----@return string[]
-local function Texts(lines)
-  local out = {}
-  for i, l in ipairs(lines) do
-    if l.lineKind == "row" and l.set == "pfPositions" then
-      out[i] = "row " .. l.item .. " " .. l.qty .. " " .. l.state .. " " .. l.net
-    elseif l.lineKind == "row" and l.set == "pfWeek" then
-      out[i] = "row " .. l.action .. " " .. l.item .. " " .. l.adjustedArrow .. " (" .. l.wait .. " · " .. l.premium .. ") " .. l.status
-    elseif l.lineKind == "row" then
-      out[i] = "row " .. l.action .. " " .. l.item .. " " .. l.net .. " " .. l.status
-    else
-      out[i] = l.lineKind .. " " .. (l.label or l.title or l.text or l.set)
+  for _, g in ipairs({ { "Now", view.list.now }, { "Later", view.list.later } }) do
+    for _, p in ipairs(g[2].rows) do
+      out[#out + 1] = g[1] .. " " .. p.row.item .. " " .. (p.net and AHProfit.ViewModel.SignedMoney(p.net) or "—")
     end
   end
   return out
 end
 
+--- A placed row by item name.
+---@param view table
+---@param name string
+---@return table|nil
+local function Placed(view, name)
+  for _, g in ipairs({ view.list.now, view.list.later }) do
+    for _, p in ipairs(g.rows) do if p.row.item == name then return p end end
+  end
+  return nil
+end
+
 describe("PortfolioView", function()
-  it("A77 Linen at 50c no longer pays: its row leaves Today and the freed gold stays unallocated", function()
-    World.Boot(Stubs)
-    local before = Tab()
-    assert_eq({ before.footer.funded, before.today.foot }, { "funded profit +92s 62c · cost 2g 52s · 37% on cash",
-      "funded: cost 20s 60c · profit +12s 8c · 59% on cash" }, "A79's numbers before the scan")
-    World.Scan(Stubs, { [World.LINEN] = World.Book({ { 50, 20 } }) })
-    Stubs.Advance(1)
-    local tab = Tab()
-    local c = World.Candidates()
-    assert_eq(Statuses(tab.today), { c[1].id .. ":Funded", c[2].id .. ":Funded",
-      c[4].id .. ":Required profession unavailable: Enchanting 150", c[5].id .. ":Insufficient liquidity" },
-      "Linen is gone; the bracers need Enchanting 150 and the elixir has no liquidity, so neither takes its 7s 60c")
-    assert_eq(tab.footer.funded:sub(1, #"funded profit +90s 59c · cost 2g 44s 40c"), "funded profit +90s 59c · cost 2g 44s 40c")
-    assert_eq(tab.footer.capacity, "32s unallocated", "24s 40c + Linen's 7s 60c")
-    assert_eq({ tab.today.rows[3].muted, tab.today.rows[1].strategy, tab.today.rows[1].pct }, { true, "Flip", "78%" })
+  it("A79 Amaya's tab in the mockup world: the funded rows in one ranked Now list, the counts below", function()
+    World.Name(Stubs)
+    World.Boot(Stubs, World.Mockup())
+    local view = View()
+    assert_eq(Ranked(view), { "Now Thick Leather +55s", "Now Runed Copper Rod +16s 30c",
+      "Now Scouting Gloves of the Monkey +6s 25c", "Now Silk Cloth +7s 30c", "Now Embossed Leather Gloves +3s 80c",
+      "Now Linen Cloth +2s 3c", "Now Bolt of Silk Cloth +1s 94c" },
+      "every row can be done now; adjusted profit orders them, so Silk's Saturday 7s 30c ranks under tonight's 6s 25c")
+    assert_eq({ view.header.text, view.list.total, #view.waiting, #view.reconcile },
+              { "free 21g · tied up 70s · this list +92s 62c · snapshot 10:38", 9262, 2, 1 },
+              "A79's funded profit; Mageweave and Wool wait (no kind in an older file), Medium Leather to reconcile")
+    local reasons = {}
+    for i, x in ipairs(view.excluded) do reasons[i] = x.item .. ": " .. x.short end
+    assert_eq(reasons, { "Grunt's Bracers of Defense: needs Enchanting 150", "Greater Magic Essence: 1 week of data",
+                         "Elixir of Fortitude: sells 3/day, 40 planned" }, "D.6's order: profession, uncertain, liquidity")
+    World.Unname(Stubs)
   end)
 
-  it("A81 a funded buy made before AHSync read it is a local position: its row leaves and its gold is committed", function()
+  it("A107 the Do next world: a buy offered now at today's price, a mail ranked by its chain, a Later row's path", function()
+    World.Name(Stubs)
+    World.Boot(Stubs, World.DoNext())
+    local view = View()
+    assert_eq(Ranked(view), { "Now Thick Leather +44s 80c", "Now Copper Bar —", "Now Runed Copper Rod +16s 30c",
+      "Now Scouting Gloves of the Monkey +6s 25c", "Now Mageweave Cloth +6s", "Now Embossed Leather Gloves +3s 80c",
+      "Now Linen Cloth +2s 3c", "Now Bolt of Silk Cloth +1s 94c", "Later Silk Cloth +7s 30c" })
+    local thick = Placed(view, "Thick Leather")
+    assert_eq({ thick.cost, thick.when, thick.why }, { 17100, "sell Thu 19:00",
+      "or buy Tue 20:00, when cheaper, for +10s 20c extra profit" }, "55s − (1g 71s − 1g 60s 80c) = 44s 80c, ≥ 0 minimum")
+    local mail = Placed(view, "Copper Bar")
+    assert_eq({ mail.when, mail.why, mail.adjusted }, { "to Brugan", "for Copper Rod +24s today 18:00", 2400 },
+              "ranked by its chain's 24s, sold inside 8 h so no premium; it adds 0 to the totals")
+    local silk = Placed(view, "Silk Cloth")
+    assert_eq({ silk.now, silk.when, silk.row.path }, { false, "buy Wed 18:00",
+      "buy Wed 18:00 → post Sat 11:00 → sells best Sat 19:00 (+12% over its average price)" },
+      "no units on the book: it waits for its hour; its sale is in the Sat 17:00-22:00 window, 1.12 of the average")
+    assert_eq({ view.list.now.total, view.list.later.total, view.list.total }, { 8112, 730, 8842 },
+              "Now: 44s 80c + 16s 30c + 6s 25c + 6s + 3s 80c + 2s 3c + 1s 94c (the mail adds 0)")
+    assert_eq(view.header.text, "free 21g · tied up 70s · this list +88s 42c · snapshot 10:38")
+    assert_eq({ #view.waiting, #view.reconcile, view.waiting[1].key }, { 1, 1, World.WOOL }, "the kinds AHSync exported")
+    World.Unname(Stubs)
+  end)
+
+  it("A77 Linen at 50c no longer pays: its row leaves the list and this list falls by its 2s 3c", function()
+    World.Name(Stubs)
+    World.Boot(Stubs, World.Mockup())
+    assert_eq(View().list.total, 9262, "A79's +92s 62c before the scan")
+    World.Scan(Stubs, { [World.LINEN] = World.Book({ { 50, 20 } }) })
+    Stubs.Advance(1)
+    local view = View()
+    assert_eq({ Placed(view, "Linen Cloth"), view.list.total, view.excluded[1].item }, { nil, 9059,
+      "Grunt's Bracers of Defense" }, "Linen is gone; the bracers still need Enchanting 150, so they don't take its 7s 60c")
+    World.Unname(Stubs)
+  end)
+
+  it("A78 the header has the snapshot's time, amber after 24 h; Brugan's rows are neither shown nor recomputed", function()
+    World.Boot(Stubs)
+    local view = View()
+    assert_eq({ view.header.amber, view.header.hover }, { false, AHProfit.PortfolioView.HOVER })
+    for _, p in ipairs(view.list.now.rows) do assert_eq(p.row.rowId:find(World.BRUGAN, 1, true), nil) end
+    assert_eq(View({ nowMs = World.NOW + 30 * World.HOUR }).header.amber, true, "30 h old: amber")
+    assert_eq(View({ nowMs = World.NOW + 24 * World.HOUR }).header.amber, false, "24 h is not yet stale")
+  end)
+
+  it("A81 a funded buy made before AHSync read it is a local position: its row leaves and tied up rises", function()
+    World.Name(Stubs)
     local o = World.Mockup()
     o.actions = { "a1;buy;2589;20;38;" .. World.NOW .. ";203;;;pending;;;;;" }
     World.Boot(Stubs, o)
     AHProfitDB.events = { { id = World.AMAYA .. ":" .. (World.NOW + 60000) .. ":1", char = World.AMAYA, type = "purchase",
                             at = World.NOW + 60000, key = World.LINEN, qty = 20, price = 38, confirmed = true } }
+    --- The list after the purchase, in game and after a /reload.
+    ---@param when string
     local function Check(when)
-      local tab = Tab()
-      for _, r in ipairs(tab.today.rows) do assert_eq(r.key == World.LINEN, false, when .. ": the Linen row left Today") end
-      local linen = tab.positions.rows[4]
-      assert_eq({ linen.item, linen.qty, linen.state, linen.cost, linen.next, linen.isLocal },
-                { "Linen Cloth", "×20", "Holding", "7s 60c", AHProfit.Plan.LOCAL_NEXT, true }, when)
-      assert_eq(tab.positions.foot, "committed 77s 60c (7s 60c local) · est. +12s 75c · +10% on committed capital · % leaves out Wool Cloth (found stock only)", when)
-      assert_eq(tab.top.text, "portfolio 35g 58s · 30% risk · committed 4g 18s + 7s 60c local · capacity 6g 41s 80c · "
-        .. "16s 80c unallocated · snapshot 10:38", when .. ": the capacity shrinks by her 7s 60c")
-      assert_eq(AHProfit.Adapt.Cap(), 26880, when .. ": 6g 49s 40c − 7s 60c − Brugan's 3g 73s reserved")
+      local view = View()
+      assert_eq(Placed(view, "Linen Cloth"), nil, when .. ": the Linen row left the list")
+      assert_eq(view.header.text, "free 21g · tied up 77s 60c · this list +90s 59c · snapshot 10:38",
+                when .. ": tied up is 70s + her local 7s 60c")
+      assert_eq(view.capital, "portfolio 35g 58s · 30% risk → limit 10g 67s 40c · committed 4g 18s + 7s 60c local · "
+        .. "capacity 6g 41s 80c · 16s 80c unallocated", when .. ": the capacity shrinks by her 7s 60c")
+      local linen = view.positions[4]
+      assert_eq({ linen.key, linen.isLocal, AHProfit.PortfolioView.PositionKind(linen) }, { World.LINEN, true, "waiting" },
+                when .. ": a local position waits for AHSync")
     end
     Check("in game")
     o.keepSaved = true
     World.Boot(Stubs, o)                                             -- /reload with the same plan file (FM38)
     Check("after /reload")
+    World.Unname(Stubs)
+  end)
+
+  it("A113 buying Thick Leather now, before its Tue 20:00 slot, opens a local position at once: its row leaves Now", function()
+    World.Name(Stubs)
+    local o = World.DoNext()
+    local tue = World.At(1, 20)
+    o.actions = { o.actions[1], "t1;buy;4304;30;57;" .. tue .. ";5500;;;pending;;;;;" }   -- the funded timed buy's action
+    World.Boot(Stubs, o)
+    local before = View()
+    assert_eq({ Placed(before, "Thick Leather").now, before.list.now.shown[1].row.item, before.header.text },
+              { true, "Thick Leather", "free 21g · tied up 70s · this list +88s 42c · snapshot 10:38" },
+              "offered now at today's price, first in Now")
+    AHProfitDB.events = { { id = World.AMAYA .. ":" .. (World.NOW + 60000) .. ":1", char = World.AMAYA, type = "purchase",
+                            at = World.NOW + 60000, key = World.THICK, qty = 30, price = 57, confirmed = true } }
+    AHProfit.Adapt.Reselect()                                        -- the purchase event reselects (A81)
+    local after = View()
+    assert_eq({ Placed(after, "Thick Leather"), after.list.now.shown[1].row.item, after.header.text },
+              { nil, before.list.now.shown[2].row.item, "free 21g · tied up 87s 10c · this list +43s 62c · snapshot 10:38" },
+              "the row left, the next moved up; tied up is 70s + 30 × 57c = 87s 10c; the list lost its +44s 80c")
+    World.Unname(Stubs)
   end)
 
   it("FM38 after a /reload with the older plan file, the addon's newer events still win over the snapshot", function()
@@ -124,151 +188,89 @@ describe("PortfolioView", function()
     assert_eq(AHProfit.Plan.LocalCommitted(A), 0)
   end)
 
-  it("A78 the top line is the snapshot's, with its time; Brugan's rows are neither shown nor recomputed", function()
-    World.Boot(Stubs)
-    local tab = Tab()
-    assert_eq(tab.top.text, "portfolio 35g 58s · 30% risk · capacity 6g 49s 40c · 24s 40c unallocated · snapshot 10:38")
-    assert_eq({ tab.top.time, tab.top.amber, tab.top.hover }, { "10:38", false, AHProfit.PortfolioView.HOVER })
-    for _, section in ipairs({ tab.today, tab.week }) do
-      for _, r in ipairs(section.rows) do assert_eq(r.id:find(World.BRUGAN, 1, true), nil) end
-    end
-    assert_eq(Tab(World.NOW + 30 * World.HOUR).top.amber, true, "30 h old: amber")
-    assert_eq(Tab(World.NOW + 24 * World.HOUR).top.amber, false, "24 h is not yet stale")
-  end)
-
-  it("A79 Amaya's tab in the mockup world: positions, Today funded then unfunded, Next 7 days, totals and footer", function()
-    World.Name(Stubs)
-    World.Boot(Stubs, World.Mockup())
-    local tab = Tab()
-    local out = Lines(tab, 0)
-    assert_eq(Texts(out.lines), {
-      "section Positions", "colhead pfPositions",
-      "row Mageweave Cloth ×10 of 25 Partially sold +6s", "row Wool Cloth ×20 Holding +4s 72c",
-      "row Medium Leather ×20 Needs reconciliation —",
-      "foot committed 70s · est. +10s 72c · +9% on committed capital · % leaves out Wool Cloth (found stock only)",
-      "section Today", "colhead pfToday",
-      "row DE Scouting Gloves of the Monkey +6s 25c Funded", "note disenchant now · sell today 18:00",
-      "row DE Embossed Leather Gloves +3s 80c Funded", "note disenchant now · sell today 18:00",
-      "row BUY Linen Cloth +2s 3c Funded", "note buy now · sell today 18:00",
-      "row DE Grunt's Bracers of Defense +6s Required profession unavailable: Enchanting 150",
-      "row BUY Elixir of Fortitude +9s Insufficient liquidity: 3/day, 40 planned",
-      "foot funded: cost 20s 60c · profit +12s 8c · 59% on cash",
-      "section Next 7 days", "colhead pfWeek",
-      "row BUY Thick Leather → +41s 75c (3.35 d · 31.75%) Funded",
-      "row CRAFT Runed Copper Rod → +11s 12c (6.31 d · 46.55%) Funded",
-      "row BUY Silk Cloth → +5s 15c (5.35 d · 41.75%) Funded",
-      "row CRAFT Bolt of Silk Cloth → +1s 32c (6.35 d · 46.75%) Funded",
-      "row BUY Greater Magic Essence → +8s 18c (6.35 d · 46.75%) Forecast too uncertain (1 week of data)",
-      "foot funded: cost 2g 31s 40c · profit +80s 54c · 35% on cash" })
-    assert_eq({ out.footer, tab.footer.capacity }, { "funded profit +92s 62c · cost 2g 52s · 37% on cash",
-                                                     "24s 40c unallocated" })
-    local bracers, elixir = out.lines[15], out.lines[16]
-    assert_eq({ bracers.statusKind, elixir.statusKind, bracers.muted, bracers.tall, out.lines[9].tall },
-              { "neg", "amber", true, true, false }, "a profession is red, liquidity amber; long reasons wrap")
-    assert_eq({ bracers.detail, elixir.detail }, { "Amaya has Enchanting 142",
-      "the market sells about 3 a day; 40 would take about 13 days" })
-    assert_eq(out.lines[24].detail, "its Sunday peak has been seen once; a forecast needs 3 weeks")
-    assert_eq({ out.lines[9].each, out.lines[9].total, out.lines[9].chance, out.lines[9].risk },
-              { "8s", "8s", "90%", "0.3%" }, "800c of 314000c")
-    World.Unname(Stubs)
-  end)
-
-  it("A84 record lines, Needs a decision after Today's totals, and Min chance as a view filter only", function()
+  it("A84 Min chance hides a funded row from view only: it stays funded and in every total", function()
     World.Name(Stubs)
     local opts = World.Mockup()
-    opts.candidates[5].chance1000 = 350                               -- the elixir sells 35% of the time
+    opts.candidates[3].chance1000 = 400                              -- Linen sells 40% of the time
     World.Boot(Stubs, opts)
-    AHProfitPlan.records = { [4234] = "1;Your record (30 d): 0 of 3 sold · expired 3× while cheapest",
-                             [World.LINEN] = "0;Your record (30 d): 2 of 2 sold" }
-    local out = Lines(Tab(), 50)
-    local texts = Texts(out.lines)
-    assert_eq({ texts[13], texts[14], texts[15] }, { "row BUY Linen Cloth +2s 3c Funded", "note buy now · sell today 18:00",
-                                                     "note Your record (30 d): 2 of 2 sold" })
-    assert_eq({ texts[16], texts[17] }, { "row DE Grunt's Bracers of Defense +6s Required profession unavailable: Enchanting 150",
-                                          "foot funded: cost 20s 60c · profit +12s 8c · 59% on cash · 1 hidden by Min chance" })
-    assert_eq({ texts[18], texts[19], texts[20], texts[21] }, { "section Needs a decision",
-      "row DECIDE Heavy Leather — NOT SELLING", "note Your record (30 d): 0 of 3 sold · expired 3× while cheapest",
-      "note right-click: Blacklist or Keep" })
-    assert_eq(out.footer, "funded profit +92s 62c · cost 2g 52s · 37% on cash · 1 hidden (chance < 50%)")
-    opts.candidates[2].chance1000 = 400                               -- now a funded row is below 50% too
-    World.Boot(Stubs, opts)
-    local tab = Tab()
-    out = Lines(tab, 50)
-    assert_eq({ out.footer, tab.footer.capacity, #AHProfit.Adapt.Current().funded },
-              { "funded profit +92s 62c · cost 2g 52s · 37% on cash · 2 hidden (chance < 50%)",
-                "24s 40c unallocated", 7 }, "hidden, still funded and counted")
+    local view = View({ minChance = 50 })
+    assert_eq({ view.list.hidden, view.list.total, #AHProfit.Adapt.Current().funded }, { 1, 9262, 7 },
+              "hidden, still funded and counted")
+    for _, p in ipairs(view.list.now.shown) do assert_eq(p.row.item ~= "Linen Cloth", true, "Linen is not drawn") end
+    assert_eq(View({ minChance = 0 }).list.hidden, 0)
     World.Unname(Stubs)
   end)
 
-  it("UI19 risk budget exhausted: the empty block replaces Today and Next 7 days; positions stay", function()
+  it("UI19 risk budget exhausted: the empty block replaces the funded rows; the header and the counts stay", function()
     World.Name(Stubs)
     local opts = World.Mockup()
     opts.snapshot = World.NOW .. ";300;150;50;8;20;20;7;1;355800;108800;0;0"
     opts.money = 143000
     World.Boot(Stubs, opts)
-    local tab = Tab(nil, 143000)
-    local out = Lines(tab)
-    assert_eq(tab.top.text, "Amaya 14g 30s · portfolio 35g 58s · 30% risk · capacity 0c · snapshot 10:38")
-    assert_eq({ tab.empty.title, tab.empty.text }, { "Nothing funded: risk budget exhausted",
+    local view = View({ liveGold = 143000 })
+    assert_eq({ view.empty.title, view.empty.text }, { "Nothing funded: risk budget exhausted",
       "10g 88s committed of a 10g 67s 40c limit. New rows come back as positions sell." })
-    assert_eq({ tab.footer.funded, tab.footer.capacity }, { "funded profit 0c", "3 positions" })
-    local texts = Texts(out.lines)
-    assert_eq({ #texts, texts[1], texts[6], texts[7] },
-              { 7, "section Positions", "foot committed 70s · est. +10s 72c · +9% on committed capital · % leaves out Wool Cloth (found stock only)",
-                "empty Nothing funded: risk budget exhausted" })
-    local PV = AHProfit.PortfolioView
-    assert_eq(PV.EmptyBlock({ funded = {}, excluded = {} }, { committed = 0, capitalBase = 1000, riskTolerance1000 = 300 },
-                            { liveGold = 0 }).title, "Nothing funded: no gold in hand")
-    assert_eq(PV.EmptyBlock({ funded = {}, excluded = {} }, { committed = 0, capitalBase = 1000, riskTolerance1000 = 300 },
-                            { liveGold = 5, dataStale = true }).title, "Nothing funded: market data too old")
-    assert_eq(PV.EmptyBlock({ funded = {}, excluded = {} }, { committed = 0, capitalBase = 1000, riskTolerance1000 = 300 },
-                            { liveGold = 5 }).text, PV.EMPTY_TEXTS["nothing pays"])
-    assert_eq(PV.EmptyBlock({ funded = {}, excluded = { {} } }, { committed = 0, capitalBase = 1000, riskTolerance1000 = 300 },
-                            { liveGold = 5 }).title, "Nothing funded: every candidate is excluded")
+    assert_eq({ #view.list.now.rows, view.header.text, #view.waiting },
+              { 0, "free 14g 30s · tied up 70s · this list 0c · snapshot 10:38", 2 })
     World.Unname(Stubs)
   end)
 
-  it("UI19 on Brugan, an excluded row's tooltip: its reason and detail, the risk limit and what was funded before it", function()
+  it("UI19 on Brugan, a row left out for the risk tolerance: its short reason, reason and detail", function()
     World.Name(Stubs)
     local c = World.Candidates()
     c[#c + 1] = { id = "craft:3385:" .. World.BRUGAN .. ":-/-/now:1", strategy = "craft", char = World.BRUGAN, key = 3385,
                   qty = 10, gold = 4500, net = 80, sale = World.TONIGHT }
     World.Boot(Stubs, { player = "Brugan", candidates = c, money = 104000, bags = { { World.ROD, 5 } },
                         reserved = { [World.AMAYA] = 32400, [World.BRUGAN] = 37300 } })
-    local tab = Tab(nil, 104000)
-    local potion = nil
-    for _, r in ipairs(tab.today.rows) do if r.key == 3385 then potion = r end end
-    assert_eq(potion.status, "Exceeds risk tolerance (needs 45s, 24s 40c left)")
-    local tip = AHProfit.PortfolioView.ExcludedTooltip({ potion }, AHProfit.Adapt.Snapshot(), "Brugan", "today")
-    assert_eq(tip.title, "Not funded today (Brugan)")
-    assert_eq(tip.lines, {
-      { text = "Lesser Mana Potion · CRAFT ×10", colour = "title" },
-      { text = "Exceeds risk tolerance: needs 45s, 24s 40c left", colour = "amber" },
-      { text = "its turn came after every funded row, so 24s 40c is also what stays unallocated", colour = "muted", wrap = true },
-      { left = "Expected net", right = "+80c" },
-      { left = "Risk limit", right = "10g 67s 40c · committed 4g 18s" },
-      { left = "Funded before it", right = "6g 25s of 6g 49s 40c" } })
+    local view = View({ liveGold = 104000 })
+    local potion = view.excluded[1]
+    assert_eq({ potion.item, potion.reason, potion.short }, { "Lesser Mana Potion",
+      "Exceeds risk tolerance (needs 45s, 24s 40c left)", "needs 20s 60c more room" }, "45s − 24s 40c left")
+    assert_eq(AHProfit.PortfolioView.Detail(potion, potion.reason, view.detailCtx),
+              "its turn came after every funded row, so 24s 40c is also what stays unallocated")
     World.Unname(Stubs)
   end)
 
-  it("shows the week's rows with their wait and premium, positions with their totals, and % per section", function()
-    World.Boot(Stubs)
-    local tab = Tab()
-    local thick = tab.week.rows[1]
-    assert_eq({ thick.adjusted, thick.wait, thick.premium, thick.note }, { "+41s 75c", "3.35 d", "31.75%", "buy now · sell Thu 19:00" })
-    assert_eq(tab.week.foot, "funded: cost 2g 31s 40c · profit +80s 54c · 35% on cash")
-    assert_eq({ #tab.positions.rows, tab.positions.rows[1].state, tab.positions.rows[1].next, tab.positions.foot },
-      { 1, "Holding", "post now · found, uses no capital", "committed 0c · est. +4s 72c" },
-      "found Wool Cloth: no cost, so no % on committed capital")
+  it("PF32 nothing funded and every paying row under the minimum: the block names the minimum and the best", function()
     local PV = AHProfit.PortfolioView
-    assert_eq({ PV.ProfitPct(6306, 5100), PV.ProfitPct(134, 0), PV.PoolPct({ { net = 134, cash = 0 } }) }, { 124, nil, nil })
+    local snapshot = { committed = 0, capitalBase = 1000, riskTolerance1000 = 300, minProfit = 10000 }
+    local under = { { code = "min_profit", net = 7300, item = "Silk Cloth", id = "b" },
+                    { code = "min_profit", net = 6250, item = "Scouting Gloves", id = "a" } }
+    assert_eq(PV.EmptyBlock({ funded = {} }, snapshot, under, { liveGold = 5 }),
+              { title = "Nothing funded: none clears the 1g minimum profit (best: Silk Cloth, 73s)",
+                text = PV.EMPTY_TEXTS["minimum profit"] })
+    under[3] = { code = "liquidity", net = 100, item = "X", id = "c" }
+    assert_eq(PV.EmptyBlock({ funded = {} }, snapshot, under, { liveGold = 5 }).title,
+              "Nothing funded: every candidate is excluded", "one other reason: 6a does not apply")
+    assert_eq(PV.EmptyBlock({ funded = {} }, snapshot, {}, { liveGold = 0 }).title, "Nothing funded: no gold in hand")
+    assert_eq(PV.EmptyBlock({ funded = {} }, snapshot, {}, { liveGold = 5, dataStale = true }).title,
+              "Nothing funded: market data too old")
+    assert_eq(PV.EmptyBlock({ funded = {} }, snapshot, {}, { liveGold = 5 }).text, PV.EMPTY_TEXTS["nothing pays"])
+    assert_eq(PV.EmptyBlock({ funded = { {} } }, snapshot, {}, { liveGold = 5 }), nil)
+  end)
+
+  it("helpers: next actions, kinds, windows, plan notes and when texts", function()
+    World.Boot(Stubs)
+    local PV = AHProfit.PortfolioView
     assert_eq({ PV.NextAction({ nextAction = "post", target = World.At(5, 19), costLeft = 10 }, World.NOW, 0),
-                PV.NextAction({ nextAction = "de", costLeft = 10 }, World.NOW, 0), PV.NextAction({ costLeft = 10 }, World.NOW, 0) },
-              { "post for the Sat 19:00 peak", "disenchant", "—" })
-    assert_eq({ PV.PerDay(3), PV.PerDay(2.66), PV.When(World.NOW - 1, World.NOW, 0), PV.ReasonLine("Insufficient liquidity: 3/day") },
-              { "3", "2.7", "now", "Insufficient liquidity: 3/day" })
-    assert_eq(#Lines(PV.Build({ funded = {}, excluded = {}, picks = {}, net = 0, gold = 0, capacityLeft = 0 },
-      AHProfit.Adapt.Snapshot(), {}, { nowMs = World.NOW, offsetMs = 0, nameOf = tostring, liveGold = 5 })).lines, 3,
-      "no positions: the heading, 'no open positions' and the empty block")
+                PV.NextAction({ nextAction = "de", costLeft = 10 }, World.NOW, 0), PV.NextAction({ costLeft = 10 }, World.NOW, 0),
+                PV.NextAction({ nextAction = "hold", costLeft = 0 }, World.NOW, 0) },
+              { "post for the Sat 19:00 peak", "disenchant", "—", "hold · found, uses no capital" })
+    assert_eq({ PV.PositionKind({ kind = "now" }), PV.PositionKind({ state = "Needs reconciliation" }),
+                PV.PositionKind({ state = "Holding" }) }, { "now", "reconcile", "waiting" })
+    local windows = { { start = 137, hours = 5 }, { start = 166, hours = 4 } }
+    assert_eq({ select(2, PV.WindowAt(windows, World.At(5, 19))), select(2, PV.WindowAt(windows, World.At(0, 1))),
+                PV.WindowAt(windows, World.At(0, 3)) }, { 1, 2, nil }, "Sun 22:00-02:00 wraps into Monday")
+    assert_eq({ PV.PerDay(3), PV.PerDay(2.66), PV.When(World.NOW - 1, World.NOW, 0), PV.When(World.TONIGHT, World.NOW, 0),
+                PV.ProfitPct(6306, 5100), PV.ProfitPct(134, 0) }, { "3", "2.7", "now", "today 18:00", 124, nil })
+    local base = { row = { action = "buy", verb = "buy", saleText = "Thu 19:00" }, now = true, net = 4480 }
+    assert_eq(PV.PlanNote(base), "buy now · sell Thu 19:00")
+    base.row.timed = { slotText = "Tue 20:00" }
+    assert_eq(PV.PlanNote(base), "buy now at today's price · sell Thu 19:00 (+44s 80c)")
+    base.now = false
+    assert_eq(PV.PlanNote(base), "buy Tue 20:00 · sell Thu 19:00")
+    assert_eq({ PV.PlanNote({ row = { action = "mail" } }), PV.PlanNote({ row = { position = true, detail = "Listed" } }),
+                PV.PlanNote({ row = { action = "post", verb = "post", saleText = "now" }, now = true }) },
+              { nil, "Listed", "post now · sell now" })
   end)
 end)

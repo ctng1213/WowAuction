@@ -76,21 +76,23 @@ describe("RowMenu", function()
     Stubs.ITEM_NAMES[WATER] = nil
   end)
 
-  it("A53 the menu sets an item rule for AHSync, and the decision row goes", function()
+  it("A53 the menu sets an item rule for AHSync, and the item leaves the bottom line's to decide", function()
     local panel = Boot()
     UIWorld.Plan({})
     AHProfitPlan.records = { [WATER] = "1;Your record (30 d): 0 of 3 sold" }
     AHProfit.Plan.Reset()
     Stubs.Slash("/ahp")
     local ui = AHProfit.MainWindow.Frames()
-    --- The shown DECIDE row, if any.
+    --- The bottom line's shown "to decide" part, if any (A52, A109).
     local function DecideRow()
-      for _, r in ipairs(ui.rows) do
-        if r:IsShown() and r.cells.today.action:IsShown() and r.cells.today.action:GetText() == "DECIDE" then return r end
+      for _, line in ipairs(ui.doNext.lines) do
+        for _, part in ipairs(line.parts) do
+          if line:IsShown() and part:IsShown() and part.data and part.data.part == "decide" then return part end
+        end
       end
     end
     local row = DecideRow()
-    row:GetScript("OnMouseUp")(row, "RightButton")
+    row:GetScript("OnMouseUp")(row, "LeftButton")
     local menu = AHProfit.RowMenu.Frames()
     menu.noBuy:Click()
     assert_eq({ AHProfitDB.rules[WATER].rule, AHProfitDB.rules[WATER].setAt ~= nil, menu.frame:IsShown(), DecideRow() },
