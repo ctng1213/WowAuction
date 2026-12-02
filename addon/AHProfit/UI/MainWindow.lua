@@ -22,7 +22,6 @@ local MainWindow = {}
 AHProfit.MainWindow = MainWindow
 
 MainWindow.WIDTH, MainWindow.HEIGHT = 640, 480     -- 480 so 8 Do next rows fit (D.11, UI32)
-MainWindow.MIN_WIDTH, MainWindow.MIN_HEIGHT = 560, 360
 MainWindow.ROWS, MainWindow.ROW_HEIGHT = 12, 20
 MainWindow.LIST_TOP, MainWindow.FOOTER_H = 82, 34        -- the list starts 82 px down; the footer takes the last 34
 MainWindow.GAP = 3
@@ -420,14 +419,7 @@ local function Build()
   frame:SetBackdropColor(COLORS.panel[1], COLORS.panel[2], COLORS.panel[3], 0.96)
   frame:SetBackdropBorderColor(COLORS.border[1], COLORS.border[2], COLORS.border[3])
   frame:SetFrameStrata("HIGH")
-  frame:SetMovable(true)
-  frame:SetResizable(true)
-  -- UNVERIFIED: which of the two Forever has; newer clients replaced SetMinResize with SetResizeBounds.
-  if frame.SetResizeBounds then
-    frame:SetResizeBounds(MainWindow.MIN_WIDTH, MainWindow.MIN_HEIGHT)
-  elseif frame.SetMinResize then
-    frame:SetMinResize(MainWindow.MIN_WIDTH, MainWindow.MIN_HEIGHT)
-  end
+  frame:SetMovable(true)            -- a fixed size, not resizable (the user, 2026-12-01; SPEC §4.3)
   frame:SetClampedToScreen(true)
   frame:EnableMouse(true)
   frame:RegisterForDrag("LeftButton")
