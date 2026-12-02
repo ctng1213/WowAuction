@@ -241,7 +241,7 @@ TooltipView.NO_WINDOW = { sell = "no hour sells better than another", buy = "no 
 local TONE_COLOUR = { good = "pos", fair = "amber", poor = "neg" }   -- DoNext.WindowTone -> the tooltip's palette
 
 --- One window under Best Buy / Best Sell Time (TT38): its place, its local time block, its expected price, the change
---- against the price now, for a buying window the weeks it was seen, and "now" while it holds; coloured by its
+--- against the price now, the weeks it was seen (both sides since 2026-12-01), and "now" while it holds; coloured by its
 --- percentage (DoNext.WindowTone: green 80 % or more, amber 50 % or more, red under), plain without one. The change
 --- has its own colour (the user, 2026-12-01): green when it is the better side (selling above now, buying below),
 --- red when it is the worse, plain when it rounds to 0.
@@ -259,7 +259,7 @@ local function WindowLine(side, n, w, cur, dataWeeks, offsetMs)
     text = text .. " · " .. ViewModel.SignedMoney(w.price - cur)
     spans[1] = AHProfit.DoNextLines.DeltaSpan(side, w.price, cur)      -- as the Do next hover (A110)
   end
-  if side == "buy" then text = text .. " · " .. w.weeks .. (dataWeeks and ("/" .. dataWeeks) or "") .. " wk" end
+  text = text .. " · " .. w.weeks .. (dataWeeks and ("/" .. dataWeeks) or "") .. " wk"   -- both sides (2026-12-01)
   if w.now then text = text .. " · now" end
   local line = Under(Line("", text, spans))
   line.valueColor = TONE_COLOUR[AHProfit.DoNext.WindowTone(w.pct1000)]

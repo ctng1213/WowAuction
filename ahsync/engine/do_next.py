@@ -414,6 +414,9 @@ def path_line(start: str, post: str, best: str, how1000: int) -> str:
     return f"{start} → post {post} → sells best {best} ({'+' if pct >= 0 else '−'}{abs(pct)}% {word} its average price)"
 
 
+WINDOW_COLOUR_NOTE = "colour: the chance at that price"   # under the hover's title (DN12; the user, 2026-12-01)
+
+
 def window_shown(weeks: int) -> bool:
     """Whether a window has the sample to be shown in the best-times hover (DN12): seen in at least 2 weeks.
 
@@ -454,7 +457,21 @@ def _versus_now(price: int | None, now_copper: int | None) -> str:
     return "" if price is None or now_copper is None else f" · {signed_money(price - now_copper)}"
 
 
-def sell_window_line(n: int, window: str, price: int | None, now_copper: int | None) -> str:
+def _seen(weeks: int, data_weeks: int | None) -> str:
+    """A window line's weeks part (DN12): the weeks it was seen of the item's weeks of data.
+
+    Args:
+        weeks: The weeks it was seen.
+        data_weeks: The item's weeks of data; None when the market file doesn't carry them.
+
+    Returns:
+        " · 5/6 wk", or " · 5 wk" without the total.
+    """
+    return f" · {weeks} wk" if data_weeks is None else f" · {weeks}/{data_weeks} wk"
+
+
+def sell_window_line(n: int, window: str, price: int | None, weeks: int, data_weeks: int | None,
+                     now_copper: int | None) -> str:
     """One selling window in the best-times hover (DN12).
 
     Args:
@@ -462,14 +479,17 @@ def sell_window_line(n: int, window: str, price: int | None, now_copper: int | N
         window: Its day and hours, e.g. "Thu 17:00–22:00".
         price: Its expected price each as the plan prices that hour (plan.slot_price, as the item tooltip's TT38),
             copper; None without a price level.
+        weeks: The weeks it was seen (the user, 2026-12-01: every line shows them, as buying lines did).
+        data_weeks: The item's weeks of data; None when the market file doesn't carry them.
         now_copper: The current market price each (the live scan's when newer, else the export's), copper; None
             when not listed.
 
     Returns:
-        "1. Thu 17:00–22:00 · 75s 76c · +6s 26c": its price each, then what it gets over (or under) selling at
-        the current price; "—" for the price without one, and no change part when either is unknown.
+        "1. Thu 17:00–22:00 · 75s 76c · +6s 26c · 5/6 wk": its price each, what it gets over (or under) selling at
+        the current price, and the weeks seen; "—" for the price without one, and no change part when either is
+        unknown.
     """
-    return f"{n}. {window} · {money(price)}{_versus_now(price, now_copper)}"
+    return f"{n}. {window} · {money(price)}{_versus_now(price, now_copper)}{_seen(weeks, data_weeks)}"
 
 
 def buy_window_line(n: int, window: str, price: int | None, weeks: int, data_weeks: int | None,
@@ -488,8 +508,7 @@ def buy_window_line(n: int, window: str, price: int | None, weeks: int, data_wee
         "1. Tue 18:00–22:00 · 65s 33c · −4s 17c · 5/6 wk": its typical price each, what it saves (−) against
         buying at the current price, and the weeks seen ("5 wk" without the total).
     """
-    seen = f"{weeks} wk" if data_weeks is None else f"{weeks}/{data_weeks} wk"
-    return f"{n}. {window} · {money(price)}{_versus_now(price, now_copper)} · {seen}"
+    return f"{n}. {window} · {money(price)}{_versus_now(price, now_copper)}{_seen(weeks, data_weeks)}"
 
 
 def windows_heading(side: str, now_copper: int | None, shown: int) -> str:
@@ -501,14 +520,14 @@ def windows_heading(side: str, now_copper: int | None, shown: int) -> str:
         shown: How many windows of that side are shown.
 
     Returns:
-        "to sell (price each · vs now 69s 50c)", "to buy (price each · vs now 69s 50c · weeks seen)"; without a
+        "to sell (price each · vs now 69s 50c · weeks seen)", the same "to buy"; without a
         current price the "vs now" part is left out; with no window shown, "to sell: no hour sells better than
         another" or "to buy: no hour is reliably cheaper".
     """
     if shown == 0:
         return "to sell: no hour sells better than another" if side == "sell" else "to buy: no hour is reliably cheaper"
     now = "" if now_copper is None else f" · vs now {money(now_copper)}"
-    return f"to {side} (price each{now}{' · weeks seen' if side == 'buy' else ''})"
+    return f"to {side} (price each{now} · weeks seen)"
 
 
 def plan_windows_line(buy: str | None, buy_n: int | None, sell: str, sell_n: int | None) -> str:

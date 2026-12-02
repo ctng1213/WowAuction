@@ -14,7 +14,7 @@
 110 Best Buy Time  early
 231    1. Mon 03:00–07:00 · 38s · −4s · 2 wk
 127 Best Sell Time  pattern
-193    1. Fri 18:00–22:00 · 45s · +3s
+231    1. Fri 18:00–22:00 · 45s · +3s · 4 wk
   0 ---
 193 Vendor Price  3s each · 15s for 5
 160 Inventory  Total: 5 · Bags: 5
@@ -34,7 +34,7 @@
 121 Best Buy Time  pattern
 259    1. Tue 20:00–00:00 · 2g 80s · −15s · 4 wk
 127 Best Sell Time  pattern
-242    1. Sat 18:00–22:00 · 4g 50s · +1g 55s
+281    1. Sat 18:00–22:00 · 4g 50s · +1g 55s · 4 wk
   0 ---
 231 Disenchant Value  69% below AH · 90s 25c
 237    75% · 3.5 Vision Dust @ 22s = 57s 75c
@@ -57,7 +57,7 @@
 110 Best Buy Time  early
 248    1. Sun 03:00–07:00 · 1s 2c · −8c · 2 wk
 127 Best Sell Time  pattern
-220    1. Tue 20:00–00:00 · 1s 20c · +10c
+259    1. Tue 20:00–00:00 · 1s 20c · +10c · 4 wk
   0 ---
 171 Inventory  Total: 30 · Bags: 30
 -- 4 craft mat in bags (on Brugan, who knows the recipe)
@@ -76,7 +76,7 @@
 121 Best Buy Time  pattern
 259    1. Wed 04:00–08:00 · 9s 20c · −80c · 4 wk
 149 Best Sell Time  established
-193    1. Sat 18:00–22:00 · 12s · +2s
+231    1. Sat 18:00–22:00 · 12s · +2s · 7 wk
   0 ---
 171 Inventory  Total: 10 · Bags: 10
 -- 5 mail step (on Amaya, who holds the bars)
@@ -94,7 +94,7 @@
 121 Best Buy Time  pattern
 259    1. Wed 04:00–08:00 · 9s 20c · −80c · 4 wk
 149 Best Sell Time  established
-193    1. Sat 18:00–22:00 · 12s · +2s
+231    1. Sat 18:00–22:00 · 12s · +2s · 7 wk
   0 ---
 171 Inventory  Total: 10 · Bags: 10
 -- 6 disenchant
@@ -113,7 +113,7 @@
 110 Best Buy Time  early
 259    1. Mon 03:00–07:00 · 7s 10c · −90c · 2 wk
 116 Best Sell Time  early
-248    1. Sat 17:00–21:00 · 12s 30c · +4s 30c
+286    1. Sat 17:00–21:00 · 12s 30c · +4s 30c · 2 wk
   0 ---
 231 Disenchant Value  78% above AH · 14s 25c
 220    75% · 2.5 Soul Dust @ 6s = 11s 25c
@@ -136,7 +136,7 @@
 121 Best Buy Time  pattern
 259    1. Wed 04:00–08:00 · 9s 20c · −60c · 4 wk
 149 Best Sell Time  established
-220    1. Sat 18:00–22:00 · 12s · +2s 20c
+259    1. Sat 18:00–22:00 · 12s · +2s 20c · 7 wk
 -- 8 unfunded alternative (on Brugan)
 126 AHProfit | data 2 h old
   0 ---
@@ -154,7 +154,7 @@
 110 Best Buy Time  early
 259    1. Thu 02:00–06:00 · 4s 90c · −30c · 2 wk
 127 Best Sell Time  pattern
-220    1. Sat 19:00–23:00 · 5s 80c · +60c
+259    1. Sat 19:00–23:00 · 5s 80c · +60c · 4 wk
 -- 9 kept item
 126 AHProfit | data 2 h old
   0 ---
@@ -171,7 +171,7 @@
 110 Best Buy Time  early
 231    1. Tue 03:00–07:00 · 26c · +1c · 2 wk
 116 Best Sell Time  early
-193    1. Sun 19:00–23:00 · 27c · +2c
+231    1. Sun 19:00–23:00 · 27c · +2c · 2 wk
   0 ---
 171 Inventory  Total: 13 · Bags: 13
 -- 10 vendor
@@ -210,7 +210,7 @@
 110 Best Buy Time  early
 231    1. Mon 03:00–07:00 · 38s · −4s · 2 wk
 127 Best Sell Time  pattern
-193    1. Fri 18:00–22:00 · 45s · +3s
+231    1. Fri 18:00–22:00 · 45s · +3s · 4 wk
   0 ---
 193 Vendor Price  3s each · 15s for 5
 160 Inventory  Total: 5 · Bags: 5
@@ -227,7 +227,7 @@
 121 Best Buy Time  pattern
 264    1. Tue 08:00–12:00 · 10s 80c · −70c · 4 wk
 149 Best Sell Time  established
-220    1. Sat 17:00–21:00 · 13s · +1s 50c
+259    1. Sat 17:00–21:00 · 13s · +1s 50c · 6 wk
 -- 14 bag item inside its best sell window (Fri 18:30)
 126 AHProfit | data 2 h old
   0 ---
@@ -245,7 +245,7 @@
 110 Best Buy Time  early
 231    1. Mon 03:00–07:00 · 38s · −4s · 2 wk
 127 Best Sell Time  pattern
-226    1. Fri 18:00–22:00 · 45s · +3s · now
+264    1. Fri 18:00–22:00 · 45s · +3s · 4 wk · now
   0 ---
 193 Vendor Price  3s each · 15s for 5
 160 Inventory  Total: 5 · Bags: 5

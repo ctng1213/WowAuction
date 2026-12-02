@@ -260,12 +260,14 @@ end
 function DoNextLines.BestTimesTip(p, item, ctx)
   local r, lines = p.row, {}
   lines[#lines + 1] = { text = "Best times · " .. r.item, colour = "title" }
+  lines[#lines + 1] = { text = DoNext.WINDOW_COLOUR_NOTE, colour = "muted" }
   local now = item and item.cur
   local sell, buy = Shown(item and item.sellWindows), Shown(item and item.buyWindows)
   lines[#lines + 1] = { text = DoNext.WindowsHeading("sell", now, #sell), colour = "muted" }
   for i, w in ipairs(sell) do
     local price = DoNextLines.WindowPrice(item, w, ctx.nowMs)
-    lines[#lines + 1] = { text = DoNext.SellWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs), price, now),
+    lines[#lines + 1] = { text = DoNext.SellWindowLine(i, DoNextLines.WindowText(w, ctx.offsetMs), price, w.weeks,
+                                                       item.dataWeeks, now),
                           colour = Tone(w), spans = { DoNextLines.DeltaSpan("sell", price, now) } }
   end
   lines[#lines + 1] = { text = DoNext.WindowsHeading("buy", now, #buy), colour = "muted" }

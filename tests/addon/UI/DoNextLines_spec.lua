@@ -124,9 +124,10 @@ describe("DoNextLines", function()
     local tip = AHProfit.DoNextLines.BestTimesTip(row.placed, AHProfit.Market.Item(World.THICK),
                                                   { nowMs = World.NOW, offsetMs = 0 })
     assert_eq(tip.title, "sell Thu 19:00")
-    assert_eq(TipTexts(tip), { "Best times · Thick Leather", "to sell (price each · vs now 5s 36c)",
-      "1. Thu 17:00–22:00 · 6s 10c · +74c", "2. Sun 17:00–21:00 · 5s 99c · +63c",
-      "3. Sat 17:00–21:00 · 5s 88c · +52c", "to buy (price each · vs now 5s 36c · weeks seen)",
+    assert_eq(TipTexts(tip), { "Best times · Thick Leather", "colour: the chance at that price",
+      "to sell (price each · vs now 5s 36c · weeks seen)",
+      "1. Thu 17:00–22:00 · 6s 10c · +74c · 5/6 wk", "2. Sun 17:00–21:00 · 5s 99c · +63c · 4/6 wk",
+      "3. Sat 17:00–21:00 · 5s 88c · +52c · 4/6 wk", "to buy (price each · vs now 5s 36c · weeks seen)",
       "1. Tue 18:00–22:00 · 5s 26c · −10c · 5/6 wk", "2. Wed 03:00–07:00 · 5s 38c · +2c · 4/6 wk",
       "3. Mon 02:00–06:00 · 5s 43c · +7c · 3/6 wk", "The plan buys Tue 20:00 and sells Thu 19:00 (windows 1)" },
       "the plan's price: level 5s 60c × 1.09 (trend 0) = 6s 10.4c → 6s 10c, − 5s 36c now = +74c; × 0.94 = 5s 26c, "
@@ -134,14 +135,14 @@ describe("DoNextLines", function()
       .. "seen 1 week is skipped; Tue 20:00 and Thu 19:00 are in the first windows")
     local colours, deltas = {}, {}
     for i, line in ipairs(tip.lines) do colours[i], deltas[i] = line.colour, line.spans and line.spans[1] or false end
-    assert_eq(deltas, { false, false, { "+74c", "pos" }, { "+63c", "pos" }, { "+52c", "pos" }, false,
+    assert_eq(deltas, { false, false, false, { "+74c", "pos" }, { "+63c", "pos" }, { "+52c", "pos" }, false,
                         { "−10c", "pos" }, { "+2c", "neg" }, { "+7c", "neg" }, false },
               "the change in its own colour: selling above now green, buying below now green, buying above red")
-    assert_eq(colours, { "title", "muted", "pos", "pos", "amber", "muted", "pos", "amber", "neg", "muted" },
+    assert_eq(colours, { "title", "muted", "muted", "pos", "pos", "amber", "muted", "pos", "amber", "neg", "muted" },
               "84 % and 80 % green, 78 % amber; bought at the price 90 % of weeks green, 60 % amber, 30 % red")
     local wool = AHProfit.DoNextLines.BestTimesTip({ row = { item = "Wool Cloth" }, when = "hold" }, nil,
                                                    { nowMs = World.NOW, offsetMs = 0 })
-    assert_eq({ wool.title, TipTexts(wool) }, { "hold", { "Best times · Wool Cloth",
+    assert_eq({ wool.title, TipTexts(wool) }, { "hold", { "Best times · Wool Cloth", "colour: the chance at that price",
       "to sell: no hour sells better than another", "to buy: no hour is reliably cheaper" } }, "no windows: says so")
     World.Unname(Stubs)
   end)

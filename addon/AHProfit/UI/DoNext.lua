@@ -304,14 +304,26 @@ local function VersusNow(price, nowCopper)
   return " · " .. SignedMoney(price - nowCopper)
 end
 
+DoNext.WINDOW_COLOUR_NOTE = "colour: the chance at that price"   -- under the hover's title (do_next.WINDOW_COLOUR_NOTE)
+
+--- A window line's weeks part (do_next._seen, DN12).
+---@param weeks number          Weeks it was seen
+---@param dataWeeks number|nil  The item's weeks of data; nil from an older market file
+---@return string               " · 5/6 wk", or " · 5 wk" without the total
+local function Seen(weeks, dataWeeks)
+  return dataWeeks and (" · " .. weeks .. "/" .. dataWeeks .. " wk") or (" · " .. weeks .. " wk")
+end
+
 --- One selling window in the best-times hover (do_next.sell_window_line, DN12).
 ---@param n number               Its place among the shown windows
 ---@param window string          "Thu 17:00–22:00"
 ---@param price number|nil       Its expected price each as the plan prices that hour (DoNextLines.WindowPrice), copper
+---@param weeks number           Weeks it was seen
+---@param dataWeeks number|nil   The item's weeks of data; nil from an older market file
 ---@param nowCopper number|nil   The current market price each; nil when not listed
----@return string                "1. Thu 17:00–22:00 · 75s 76c · +6s 26c"
-function DoNext.SellWindowLine(n, window, price, nowCopper)
-  return n .. ". " .. window .. " · " .. Money(price) .. VersusNow(price, nowCopper)
+---@return string                "1. Thu 17:00–22:00 · 75s 76c · +6s 26c · 5/6 wk"
+function DoNext.SellWindowLine(n, window, price, weeks, dataWeeks, nowCopper)
+  return n .. ". " .. window .. " · " .. Money(price) .. VersusNow(price, nowCopper) .. Seen(weeks, dataWeeks)
 end
 
 --- One buying window in the best-times hover (do_next.buy_window_line, DN12).
@@ -323,21 +335,20 @@ end
 ---@param nowCopper number|nil    The current market price each; nil when not listed
 ---@return string                 "1. Tue 18:00–22:00 · 65s 33c · −4s 17c · 5/6 wk" ("5 wk" without the total)
 function DoNext.BuyWindowLine(n, window, price, weeks, dataWeeks, nowCopper)
-  local seen = dataWeeks and (weeks .. "/" .. dataWeeks .. " wk") or (weeks .. " wk")
-  return n .. ". " .. window .. " · " .. Money(price) .. VersusNow(price, nowCopper) .. " · " .. seen
+  return n .. ". " .. window .. " · " .. Money(price) .. VersusNow(price, nowCopper) .. Seen(weeks, dataWeeks)
 end
 
 --- The heading over one side of the best-times hover (do_next.windows_heading, DN12).
 ---@param side string            "sell" | "buy"
 ---@param nowCopper number|nil   The current market price each; nil when not listed
 ---@param shown number           Windows of that side shown
----@return string                "to sell (price each · vs now 69s 50c)"; with none shown, why
+---@return string                "to sell (price each · vs now 69s 50c · weeks seen)"; with none shown, why
 function DoNext.WindowsHeading(side, nowCopper, shown)
   if shown == 0 then
     return side == "sell" and "to sell: no hour sells better than another" or "to buy: no hour is reliably cheaper"
   end
   local now = nowCopper and (" · vs now " .. Money(nowCopper)) or ""
-  return "to " .. side .. " (price each" .. now .. (side == "buy" and " · weeks seen" or "") .. ")"
+  return "to " .. side .. " (price each" .. now .. " · weeks seen)"
 end
 
 --- The best-times hover's last line (do_next.plan_windows_line, DN12).

@@ -2114,11 +2114,13 @@
     1,
     "Thu 17:00–22:00",
     7576,
+    5,
+    6,
     6950
    ]
   },
-  "expect": "1. Thu 17:00–22:00 · 75s 76c · +6s 26c",
-  "why": "its price 75s 76c; 75s 76c − 69s 50c now = +6s 26c"
+  "expect": "1. Thu 17:00–22:00 · 75s 76c · +6s 26c · 5/6 wk",
+  "why": "its price 75s 76c; 75s 76c − 69s 50c now = +6s 26c; seen 5 of 6 weeks, as a buying line (the user, 2026-12-01)"
  },
  {
   "id": "DN12",
@@ -2130,11 +2132,13 @@
     3,
     "Sat 18:00–22:00",
     7298,
+    5,
+    6,
     7500
    ]
   },
-  "expect": "3. Sat 18:00–22:00 · 72s 98c · −2s 2c",
-  "why": "72s 98c − 75s now = −2s 2c"
+  "expect": "3. Sat 18:00–22:00 · 72s 98c · −2s 2c · 5/6 wk",
+  "why": "72s 98c − 75s now = −2s 2c; seen 5 of 6 weeks, as a buying line (the user, 2026-12-01)"
  },
  {
   "id": "DN12",
@@ -2146,11 +2150,13 @@
     1,
     "Thu 17:00–22:00",
     null,
+    5,
+    6,
     6950
    ]
   },
-  "expect": "1. Thu 17:00–22:00 · —",
-  "why": "no price level, so no price to compare"
+  "expect": "1. Thu 17:00–22:00 · — · 5/6 wk",
+  "why": "no price level, so no price to compare; seen 5 of 6 weeks, as a buying line (the user, 2026-12-01)"
  },
  {
   "id": "DN12",
@@ -2162,11 +2168,13 @@
     2,
     "Sun 17:00–21:00",
     7437,
+    5,
+    6,
     null
    ]
   },
-  "expect": "2. Sun 17:00–21:00 · 74s 37c",
-  "why": "its price 74s 37c; no current price"
+  "expect": "2. Sun 17:00–21:00 · 74s 37c · 5/6 wk",
+  "why": "its price 74s 37c; no current price; seen 5 of 6 weeks, as a buying line (the user, 2026-12-01)"
  },
  {
   "id": "DN12",
@@ -2234,8 +2242,8 @@
     3
    ]
   },
-  "expect": "to sell (price each · vs now 69s 50c)",
-  "why": "each line's change is against 69s 50c"
+  "expect": "to sell (price each · vs now 69s 50c · weeks seen)",
+  "why": "each line's change is against 69s 50c; both sides show the weeks seen (2026-12-01)"
  },
  {
   "id": "DN12",
@@ -2264,8 +2272,8 @@
     1
    ]
   },
-  "expect": "to sell (price each)",
-  "why": "not listed now: no change on the lines either"
+  "expect": "to sell (price each · weeks seen)",
+  "why": "not listed now: no change on the lines either; both sides show the weeks seen (2026-12-01)"
  },
  {
   "id": "DN12",

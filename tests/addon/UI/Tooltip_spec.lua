@@ -70,7 +70,7 @@ describe("Tooltip", function()
     assert_eq(Texts(2589), { "AHProfit | data 2 h old", "---", "Market Price  45c (2 h) · steady",
       "   (7d) 49c · (14d) — · (30d) 49c", "Market Inventory  93 listed now", "   (7d) — · (14d) — · (30d) —",
       "Sell Chance Now  — at 45c", "   (7d) — · (14d) — · (30d) —", "---",
-      "Best Buy Time  no hour is reliably cheaper", "Best Sell Time  established", "   1. Sat 18:00–22:00 · 55c · +10c", "---",
+      "Best Buy Time  no hour is reliably cheaper", "Best Sell Time  established", "   1. Sat 18:00–22:00 · 55c · +10c · 7 wk", "---",
       "Vendor Price  3c" })   -- (45 − 49) ÷ 49 = −8.2%: steady; a file from before M33b; the stub sells Linen at 3c
     Stubs.world.containers = { [0] = { size = 1, slots = { [1] = { id = 2589, count = 20 } } } }
     Stubs.FireEvent("BAG_UPDATE_DELAYED")
@@ -122,7 +122,7 @@ describe("Tooltip", function()
 
   it("TT6 the price at best time includes the trend up to the window's best hour", function()
     Boot(nil, 20)                                                   -- +2%/day; Sat 19:00 UTC is 2.42 days away
-    assert_eq(ValueUnder(2589, "Best Sell Time"), "1. Sat 18:00–22:00 · 58c · +13c")   -- floor(49 × 1.12 × 1.0484 + 0.5), − 45c now
+    assert_eq(ValueUnder(2589, "Best Sell Time"), "1. Sat 18:00–22:00 · 58c · +13c · 7 wk")   -- floor(49 × 1.12 × 1.0484 + 0.5), − 45c now
     local Prices = AHProfit.Engine.Prices
     assert_eq({ Prices.SlotPrice(49, 1.12, 2, 2), Prices.SlotPrice(49, 1.12, 9, 2), Prices.SlotPrice(49, 1.12, -9, 2) },
               { 57, 60, 49 })                                       -- clamped to ±5%/day
@@ -131,22 +131,22 @@ describe("Tooltip", function()
 
   it("R21 the price at best time starts from the price level", function()
     Boot(60, nil, 80)
-    assert_eq(ValueUnder(2589, "Best Sell Time"), "1. Sat 18:00–22:00 · 67c · +22c")   -- 60c × 1.12 = 67.2c, under 80c
+    assert_eq(ValueUnder(2589, "Best Sell Time"), "1. Sat 18:00–22:00 · 67c · +22c · 7 wk")   -- 60c × 1.12 = 67.2c, under 80c
   end)
 
   it("TT51 the price at best time stays within the level's bounds", function()
     Boot(60)                                                        -- the high bound 60c: 67.2c is lowered to it
-    assert_eq(ValueUnder(2589, "Best Sell Time"), "1. Sat 18:00–22:00 · 60c · +15c")
+    assert_eq(ValueUnder(2589, "Best Sell Time"), "1. Sat 18:00–22:00 · 60c · +15c · 7 wk")
   end)
 
   it("TT38 the tooltip shows each side's top 3 windows seen in 2 weeks or more, priced as the plan prices them", function()
-    Boot(nil, nil, nil, "138:4:139:1120:7/90:3:91:1100:1/40:2:41:1080:3/60:2:61:1060:2/10:2:11:1050:4;26:4:27:950:5:900", 6)
+    Boot(nil, nil, nil, "138:4:139:1120:6/90:3:91:1100:1/40:2:41:1080:3/60:2:61:1060:2/10:2:11:1050:4;26:4:27:950:5:900", 6)
     local texts = Texts(2589)
     local from = 0
     for i, t in ipairs(texts) do if t == "Best Buy Time  pattern" then from = i end end
     assert_eq({ texts[from + 1], texts[from + 2], texts[from + 3], texts[from + 4], texts[from + 5], texts[from + 6] },
-              { "   1. Tue 02:00–06:00 · 47c · +2c · 5/6 wk", "Best Sell Time  established", "   1. Sat 18:00–22:00 · 55c · +10c",
-                "   2. Tue 16:00–18:00 · 53c · +8c", "   3. Wed 12:00–14:00 · 52c · +7c", "---" })
+              { "   1. Tue 02:00–06:00 · 47c · +2c · 5/6 wk", "Best Sell Time  established", "   1. Sat 18:00–22:00 · 55c · +10c · 6/6 wk",
+                "   2. Tue 16:00–18:00 · 53c · +8c · 3/6 wk", "   3. Wed 12:00–14:00 · 52c · +7c · 2/6 wk", "---" })
     -- 49c x 0.95 = 46.6c -> 47c, x 1.12 -> 55c, x 1.08 -> 53c, x 1.06 -> 52c, against 45c now; Thu 18:00 (1 week) is
     -- skipped and Mon 10:00 is a fourth
   end)
