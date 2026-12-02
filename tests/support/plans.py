@@ -28,7 +28,8 @@ def plan(w: WeekInputs, now_ms: int, gold: dict[str, int] | None = None, s: Plan
          skills: dict[tuple[str, str], int] | None = None, de: dict[int, DeInfo] | None = None,
          positions: tuple[OpenPosition, ...] = (), names: dict[int, str] | None = None,
          recipe_needs: dict[int, tuple[str, int]] | None = None, cost_each: dict[int, float] | None = None,
-         price_age: dict[int, int | None] | None = None) -> PortfolioPlan:
+         price_age: dict[int, int | None] | None = None,
+         cooldown_ready: dict[tuple[str, str], int] | None = None) -> PortfolioPlan:
     """The portfolio plan of a world.
 
     Args:
@@ -46,6 +47,7 @@ def plan(w: WeekInputs, now_ms: int, gold: dict[str, int] | None = None, s: Plan
         recipe_needs: Spell -> (profession, skill); none by default.
         cost_each: Item key -> cost basis per unit.
         price_age: Item key -> price age ms.
+        cooldown_ready: (character, cooldown key) -> ready at, UTC ms (SPEC §3.4F.10); none stored by default.
 
     Returns:
         The PortfolioPlan.
@@ -53,7 +55,7 @@ def plan(w: WeekInputs, now_ms: int, gold: dict[str, int] | None = None, s: Plan
     chars = sorted(gold) if gold is not None else characters_of(w)
     gold = gold if gold is not None else {c: RICH for c in chars}
     gi = GenInputs(tuple(chars), dict(gold), skills or {}, recipe_needs or {}, de or {}, price_age or {}, names or {},
-                   cost_each or {})
+                   cost_each or {}, cooldown_ready=cooldown_ready or {})
     run = Run(now_ms, s or PlanSettings(), fs or FlipSettings(), ps or PortfolioSettings(risk_tolerance=1.0), max_depth)
     return portfolio_plan(w, gi, [CharacterGold(c, g) for c, g in sorted(gold.items())], positions, run)
 

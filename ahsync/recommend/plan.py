@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from ahsync.config import Config, record_settings
 from ahsync.db.sqlite import Database
 from ahsync.engine import capacity, craft, disenchant, fees, prices, profile
+from ahsync.engine.cooldowns import CooldownRecipe
 from ahsync.engine.capacity import slot_of
 from ahsync.engine.craft_plan import CraftWorld
 from ahsync.engine.flips import flip_offer
@@ -23,8 +24,9 @@ from ahsync.engine.views import round_half_up
 from ahsync.engine.week import WeekInputs
 from ahsync.history.reads import ItemInfo
 from ahsync.intel.contract import ItemIntel, others_supply, price_level, published_level, published_profile
+from ahsync.recommend.cooldown_catalog import catalog_by_spell
 from ahsync.recommend.listings import own_listed
-from ahsync.recommend.pages import DE_KIND, craft_market
+from ahsync.recommend.pages import DE_KIND, craft_market, engine_recipes, intermediates
 from ahsync.state.reads import StateReader
 
 HOUR_MS = 3_600_000
@@ -220,7 +222,7 @@ def flip_offers(stats: dict[int, ItemIntel], items: dict[int, ItemInfo], vendor_
 
 def week_inputs(state: StateReader, characters: list[tuple[str, int]], stats: dict[int, ItemIntel],
                 items: dict[int, ItemInfo], cfg: Config, records: dict[int, Record] | None = None,
-                now_ms: int | None = None) -> WeekInputs:
+                now_ms: int | None = None, cooldown_catalog: dict[int, CooldownRecipe] | None = None) -> WeekInputs:
     """The weekly plan's inputs for one market (SPEC §3.4C, §3.4D.3).
 
     Facts are built only for items the plan can use: your stock, your recipes' products and mats, flip
@@ -234,17 +236,16 @@ def week_inputs(state: StateReader, characters: list[tuple[str, int]], stats: di
         cfg: Config (margin, trend clamp).
         records: Item key -> your sell record (SPEC §3.3.3); None for none.
         now_ms: Now: your auctions that ended before it don't count against a cap (R31); None counts them all.
+        cooldown_catalog: The cooldown catalog by spell (SPEC §3.4F.10); None reads the shipped file.
 
     Returns:
         WeekInputs (gold is the portfolio's accounting, SPEC §3.4D.1).
     """
     char_ids = [c for c, _ in characters]
     lots = tuple(Lot(c, k, q) for c, k, q in state.owned_lots(char_ids))
-    recipes = tuple(craft.Recipe(r.spell, r.product, r.yield_min, r.yield_max, r.reagents, r.crafters, r.cooldown_s)
-                    for r in state.known_recipes(char_ids) if r.product is not None)
-    by_product: dict[int, list[craft.Recipe]] = {}
-    for r in recipes:
-        by_product.setdefault(r.product, []).append(r)
+    recipes = engine_recipes(state.known_recipes(char_ids), catalog_by_spell() if cooldown_catalog is None
+                             else cooldown_catalog)
+    by_product = intermediates(recipes)
     enchanters = sorted(((c, state.skill_of(c, "Enchanting")) for c in char_ids), key=lambda e: (-(e[1] or -1), e[0]))
     enchanters = [(c, s) for c, s in enchanters if s is not None]
     wanted = {lot.key for lot in lots} | {r.product for r in recipes} | {k for r in recipes for k, _ in r.reagents}

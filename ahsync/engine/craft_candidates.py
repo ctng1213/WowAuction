@@ -53,6 +53,7 @@ def crafts(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: dict)
     base = world.world
     ranked, ranking = [], {}
     for recipe in sorted(base.recipes, key=lambda r: r.spell):
+        recipe = ready_crafters(recipe, gi, run.now_ms)                    # SPEC §3.4F.10, CD37
         f = base.products.get(recipe.product)
         if f is None or recipe.product in world.no_craft or not recipe.crafters:
             continue
@@ -90,6 +91,24 @@ def crafts(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: dict)
             market = consume(market, first, extra)
             touched |= set(first.owned_used) | set(first.bought) | {mat for _, mat, _ in extra}
     return market
+
+
+def ready_crafters(recipe: craft.Recipe, gi: GenInputs, now_ms: int) -> craft.Recipe:
+    """A cooldown recipe kept to the crafters whose cooldown is ready now (SPEC §3.4F.10, CD37).
+
+    Args:
+        recipe: A known recipe.
+        gi: Generation inputs (cooldown_ready).
+        now_ms: Now.
+
+    Returns:
+        The recipe unchanged without a cooldown; else with only the crafters whose stored ready time for its
+        cooldown key is at or before now, or who have none stored (possibly no crafter at all).
+    """
+    if craft.uses_per_plan(recipe.cooldown_s) is None:
+        return recipe
+    key = craft.cooldown_key(recipe)
+    return replace(recipe, crafters=tuple(c for c in recipe.crafters if gi.cooldown_ready.get((c, key), now_ms) <= now_ms))
 
 
 def mat_closure(recipe: craft.Recipe, world: CraftWorld, depth: int) -> set[int]:
@@ -290,6 +309,29 @@ def _owned_by_char(owned: Mapping[tuple[str, int], float], held: Mapping[tuple[s
     return out
 
 
+def cooldown_resource(recipe: craft.Recipe, crafter: str, gi: GenInputs, u: Universe) -> str | None:
+    """The crafter's cooldown that each craft of a cooldown recipe uses up, registered (SPEC §3.4F.10, CD36).
+
+    Args:
+        recipe: The recipe.
+        crafter: Who crafts it.
+        gi: Generation inputs (names).
+        u: The universe (the resource is added).
+
+    Returns:
+        "cd:<crafter>:<cooldown key>", limited to craft.uses_per_plan, named "Amaya's transmute" (a group) or
+        after the product ("Amaya's Mooncloth"); None without a cooldown.
+    """
+    uses = craft.uses_per_plan(recipe.cooldown_s)
+    if uses is None:
+        return None
+    key = craft.cooldown_key(recipe)
+    what = recipe.cooldown_group or gi.names.get(recipe.product, key)
+    rid = f"cd:{crafter}:{key}"
+    u.add_resource(rid, uses, f"{crafter.split('-')[0]}'s {what}")
+    return rid
+
+
 def _craft_batches(recipe: craft.Recipe, f: SellFacts, opts: Sequence[PostOption], option: craft.CraftOption,
                    value: OptionValue, strategy: str, reagents: str, needs: Requirements, elig: dict,
                    world: PlanWorld, gi: GenInputs, run: Run, u: Universe) -> list[Batch]:
@@ -318,6 +360,7 @@ def _craft_batches(recipe: craft.Recipe, f: SellFacts, opts: Sequence[PostOption
         The batches, in craft order.
     """
     name = gi.names.get(f.key, str(f.key))
+    cooldown = cooldown_resource(recipe, option.crafter, gi, u)                # SPEC §3.4F.10, CD36
     batches, gold, deposit_top = [], 0.0, 0
     prev_owned: dict[tuple[str, int], int] = {}
     prev_ah: dict[int, int] = {}
@@ -333,7 +376,7 @@ def _craft_batches(recipe: craft.Recipe, f: SellFacts, opts: Sequence[PostOption
         pairs = [(f"own:{c}:{mat}", n - prev_owned.get((c, mat), 0)) for (c, mat), n in owned.items()]
         pairs += [(f"ah:{mat}", n - prev_ah.get(mat, 0)) for mat, n in ah.items() if f"ah:{mat}" in u.resources]
         caps = [(cap_rid(f.key, o), units, window_id(o))] + ([(prev_cap[0], -prev_cap[1], prev_cap[2])] if prev_cap else [])
-        pairs += [(rid, n) for rid, n, _ in caps]
+        pairs += [(rid, n) for rid, n, _ in caps] + ([(cooldown, 1)] if cooldown else [])
         gold_k = math.ceil(gold + step.gold - 1e-9) - math.ceil(gold - 1e-9)
         gold += step.gold
         deposit = fees.deposit_copper(f.vendor_sell, units, o.duration_h)

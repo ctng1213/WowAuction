@@ -43,7 +43,8 @@ class SelectionError(ValueError):
 class Resource:
     """Something a batch uses up: owned units, a window's market capacity, or units on the AH (SPEC §3.4D.3)."""
 
-    rid: str                   # "own:<char>:<key>", "cap:<key>:<capacity group key|now>" (R32) or "ah:<key>"
+    rid: str                   # "own:<char>:<key>", "cap:<key>:<capacity group key|now>" (R32), "ah:<key>" or
+                               # "cd:<char>:<cooldown key>" (SPEC §3.4F.10)
     limit: int                 # units available
     name: str                  # the item's name, for exclusion reasons
 
@@ -203,13 +204,14 @@ def _claim_reason(state: _State, p: Pick, resources: Mapping[str, Resource]) -> 
 
     Returns:
         "Resources already claimed: 6 Copper Bar (Copper Rod)" (owned units), "… Copper Rod capacity (…)"
-        (market capacity) or "… 20 Linen Cloth on the AH (…)"; None when every claim fits.
+        (market capacity), "… Amaya's transmute cooldown (…)" (SPEC §3.4F.10) or "… 20 Linen Cloth on the AH
+        (…)"; None when every claim fits.
     """
     for rid, units in p.claims:
         if units > state.res_left[rid]:
             r = resources[rid]
-            what = {"own": f"{units} {r.name}", "cap": f"{r.name} capacity"}.get(rid.split(":")[0],
-                                                                                 f"{units} {r.name} on the AH")
+            what = {"own": f"{units} {r.name}", "cap": f"{r.name} capacity", "cd": f"{r.name} cooldown"}.get(
+                rid.split(":")[0], f"{units} {r.name} on the AH")
             holder = state.holders.get(rid)
             return f"Resources already claimed: {what}" + (f" ({holder})" if holder else "")
     return None

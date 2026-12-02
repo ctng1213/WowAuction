@@ -13,6 +13,7 @@ from collections.abc import Sequence
 
 from ahsync.config import Config, flip_settings, plan_settings, portfolio_settings
 from ahsync.engine import disenchant
+from ahsync.engine.cooldowns import ready_by_key
 from ahsync.engine.allocation import PortfolioPlan, portfolio_plan
 from ahsync.engine.candidates import DeInfo, GenInputs, Run
 from ahsync.engine.de_table import DE_TABLE
@@ -23,6 +24,7 @@ from ahsync.engine.position_views import PositionView
 from ahsync.engine.sell_record import Record
 from ahsync.history.reads import ItemInfo
 from ahsync.intel.contract import ItemIntel, age_now_ms, buying_view
+from ahsync.recommend.cooldown_catalog import catalog_by_spell
 from ahsync.recommend.pages import DE_KIND
 from ahsync.recommend.plan import week_inputs
 from ahsync.recommend.positions_pass import position_json
@@ -118,7 +120,7 @@ def gen_inputs(state: StateReader, characters: list[tuple[str, int]], stats: dic
 
     Returns:
         GenInputs: skills in Enchanting and every known recipe's profession, disenchant facts, price ages,
-        names and the account-wide cost basis per unit.
+        names, the account-wide cost basis per unit and the stored cooldown ready times (SPEC §3.4F.10).
     """
     char_ids = [c for c, _ in characters]
     recipes = state.known_recipes(char_ids)
@@ -127,7 +129,8 @@ def gen_inputs(state: StateReader, characters: list[tuple[str, int]], stats: dic
     cost = {k: paid / bought for k, (bought, paid) in state.cost_basis().items() if bought > 0}
     return GenInputs(tuple(char_ids), {c: cfg.budgets.get(c, g) for c, g in characters}, skills,
                      {r.spell: (r.profession, 0) for r in recipes}, de_infos(stats, items),
-                     price_ages(stats, now_ms, built_ms, prices_ms), {k: i.name for k, i in items.items()}, cost, built_ms)
+                     price_ages(stats, now_ms, built_ms, prices_ms), {k: i.name for k, i in items.items()}, cost, built_ms,
+                     ready_by_key(state.recipe_cooldowns(char_ids), catalog_by_spell()))
 
 
 def plan_portfolio(state: StateReader, characters: list[tuple[str, int]], stats: dict[int, ItemIntel],

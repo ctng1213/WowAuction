@@ -1396,7 +1396,7 @@ Prices: Arcanite Bar 45g, Thorium Bar 1g 20s, Arcane Crystal 28g, Mooncloth 22g,
   - `tool_use` (optional, true: the row is the tool's Use spell, the Salt Shaker's, so there is no recipe to learn);
   - `url` and an optional `note`.
 - The file's `_comment` carries its version and the Forever caveat, as `gathering_catalog.json`'s does. Version 1 lists 15 rows, every item-creating recipe of the 12 professions checked: Arcanite, Iron to Gold, Mithril to Truesilver, the 8 elemental transmutes and Elemental Fire (all 12 need a Philosopher's Stone; Elemental Fire has its own 10-minute cooldown), Mooncloth (made at a moonwell), and the tool uses of the Salt Shaker and the SnowMaster 9000 (Engineering 190, Snowballs).
-- **Loaded at the edge**: `recommend/cooldowns_page.py` reads the file, and `engine.cooldowns.catalog(rows)` (pure) validates it. A row is skipped with a Status line when:
+- **Loaded at the edge**: `recommend/cooldown_catalog.py` reads the file (split from `recommend/cooldowns_page.py` 2026-12-01 so the planner and the Craft page can read it, §3.4F.10), and `engine.cooldowns.catalog(rows)` (pure) validates it. A row is skipped with a Status line when:
   - its profession is unknown;
   - its skill is outside 1–300;
   - its cooldown is not positive;
@@ -1484,8 +1484,15 @@ When the two catalogs differ, a spell only the addon knows shows "—" money, an
   - Profit / day: "Net / use: 13g 55s", then "not limited by the cooldown: limited by the mats" for a cooldown under 1 day, then "from the 14:32 export" (none without a market file).
 - **Footer**, logged-in view only: "Also ready now (stored): Sorvin, 1 transmute (Iron to Gold)", counted once per group.
 
+**F.10 The planner and cooldowns** (CD34–CD39; built 2026-12-01, the cooldowns plan's D3 CD5a + CD5b, brought forward by the user after a live plan crafted 65 Earth and 65 Water transmutes).
+- **The catalog fills the cooldown** (CD35, `engine.cooldowns.with_catalog`, applied by `recommend/plan.week_inputs` and the Craft page): the client never reports a recipe's cooldown (§2.2.1), so a catalog spell's unknown `cooldown_s` takes the catalog's, and its `group` is always the catalog's. A captured value, when one exists, wins. A spell the catalog lacks keeps no limit.
+- **Uses per plan** (CD34, `craft.uses_per_plan`): a cooldown recipe is used at most `max(1, floor(PLAY_SESSION_S ÷ cooldown_s))` times per crafter per plan, `PLAY_SESSION_S` = 2 h (the user, 2026-12-01: "assume the user can only do enough for 2 hours of gameplay"). Any cooldown of 2 h or more, every transmute included, is used once; Elemental Fire's 10 minutes allows 12. The plan is rebuilt at every refresh, so the next day's use is the next day's plan's: no week of daily uses is planned ahead.
+- **A shared cooldown is one resource per crafter** (CD36): every craft of a cooldown recipe claims one unit of `cd:<crafter>:<group, or the spell without one>`, limited to the uses per plan, so the 11 grouped transmutes share one use per alchemist and the better one is funded. The losing batch's reason reads "Resources already claimed: Amaya's transmute cooldown (…)".
+- **Only crafters ready now** (CD37, CD38, `engine.cooldowns.ready_by_key`, `craft_candidates.ready_crafters`): a crafter whose stored ready time for the spell or its group (the newest observation of any member, as F.2) is after now doesn't craft it in this plan (the user, 2026-12-01: left out, not planned later); another crafter who is ready may. No stored ready time counts as ready. A stored ready time for a spell the catalog lacks is ignored.
+- **Never an intermediate** (CD39): a cooldown recipe isn't crafted inside another recipe's chain; that chain buys the mat (one use a day can't feed a chain's count).
+
 **F.9 What Cooldowns does not do.**
-- It doesn't plan. The Craft and Portfolio planner keeps treating a captured-unknown cooldown as no limit until the deferred fix (the plan's D3: CD5a fills `cooldown_s` from the catalog; CD5b adds ready times and groups), which waits for the planning algorithm's rework after the 2026-11-21 review.
+- It doesn't plan: the planner's rules are F.10's.
 - Also not done in this batch:
   - a column for the products you hold (the Portfolio posts your stock, D7);
   - ready reminders;
