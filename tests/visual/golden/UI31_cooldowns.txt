@@ -181,7 +181,7 @@ Frame AHProfitWindow 680,360 560x360
     Frame AHProfitWindowRow11 690,744 526x20 (hidden)
     Frame AHProfitWindowRow12 690,764 526x20 (hidden)
     Texture - 1222,484 8x198
-    Texture - 1223,484 6x99
+    Texture - 1223,484 6x91
     Frame AHProfitDoNextLine1 690,484 526x20 (hidden)
     Frame AHProfitDoNextLine2 690,484 526x20 (hidden)
     Frame AHProfitDoNextLine3 690,484 526x20 (hidden)
@@ -224,5 +224,5 @@ Frame AHProfitWindow 680,360 560x360
   Button AHProfitWindowCdChar12 1120,444 84x20 (hidden)
   FontString - 694,444 532x18 "Amaya · Alchemy 280 · Herbalism: no cooldown recipes · live"
   Texture - 682,691 556x1
-  FontString - 692,700 469x10 "Also ready now (stored): Sorvin, 1 transmute (Iron to Gold) · Tessa, 1 (Elemental Fire)"
+  FontString - 692,700 469x10 "cooldown catalog v2 in the addon, v1 in AHSync's export: update AHSync · Also ready now (stored): Sorvin, 1 transmute (Iron to Gold) · Tessa, 1 (Elemental Fire)"
   FontString - 1173,700 55x10 "Budget 0  "

@@ -71,7 +71,8 @@ describe("Craft.Option shared scenarios (tests/scenarios/craft_options.json)", f
       local Craft = AHProfit.Engine.Craft
       local a = s.args
       local market = { owned = ByKey(a.owned), hold = ByKey(a.hold), vendor = ByKey(a.vendor or {}), books = ByKey(a.books) }
-      local option = Craft.Option({ reagents = a.reagents }, market, function(n) return n * a.value_each end)
+      local option = Craft.Option({ reagents = a.reagents, cooldown = a.cooldown_s, crafters = a.crafters }, market,
+                                  function(n) return n * a.value_each end)           -- CD41: the cooldown cap
       assert_eq({ crafts = option.crafts, mat_gold = option.matGold, profit = option.profit, source = Craft.Source(option) },
                 s.expect, s.why)
     end)

@@ -130,6 +130,16 @@ local function Record(option, fills, market)
   end
 end
 
+Craft.PLAY_SESSION_S = 2 * 3600   -- craft.PLAY_SESSION_S: one play session's use of a short cooldown (SPEC §3.4F.10)
+
+--- How many times one crafter may use a cooldown recipe in one plan (craft.uses_per_plan, SPEC §3.4F.10, CD34).
+---@param cooldown number|nil  The recipe's cooldown, seconds; nil (unknown) or 0 (none) for no cooldown
+---@return number|nil          max(1, floor(PLAY_SESSION_S / cooldown)); nil without a cooldown (no cap)
+function Craft.UsesPerPlan(cooldown)
+  if not cooldown or cooldown <= 0 then return nil end
+  return math.max(1, math.floor(Craft.PLAY_SESSION_S / cooldown))
+end
+
 --- How many crafts of a recipe pay, and what they need (craft.craft_option, SPEC §3.4B). Crafts are
 --- added one at a time while each still makes a profit.
 ---@param recipe table      { reagents = { { key, count } }, crafters = n, cooldown = s or nil }
@@ -141,7 +151,8 @@ end
 function Craft.Option(recipe, market, productNet, budget, maxCrafts)
   local option = { crafts = 0, matGold = 0.0, profit = 0.0, profits = {}, ownedUsed = {}, bought = {}, fromVendor = {},
                    ahGold = {} }
-  local limit = (recipe.cooldown and recipe.cooldown > 0) and (recipe.crafters or 1) or (maxCrafts or Craft.MAX_CRAFTS)
+  local uses = Craft.UsesPerPlan(recipe.cooldown)                          -- SPEC §3.4F.10, CD34, CD41
+  local limit = uses == nil and (maxCrafts or Craft.MAX_CRAFTS) or math.min(maxCrafts or Craft.MAX_CRAFTS, (recipe.crafters or 1) * uses)
   local left = { owned = {}, books = CopyBooks(market.books) }
   for key, units in pairs(market.owned) do left.owned[key] = units end
   while option.crafts < limit do

@@ -150,5 +150,71 @@
    "source": "Mixed"
   },
   "why": "4 owned at 30c, then 96 from the vendor at 38c: 9400 - 120 - 3648"
+ },
+ {
+  "id": "CD41",
+  "name": "a 1-day cooldown with one crafter crafts once, though more would pay",
+  "call": "craft_option",
+  "args": {
+   "reagents": [
+    [
+     2840,
+     2
+    ]
+   ],
+   "value_each": 3800,
+   "owned": {},
+   "hold": {},
+   "books": {
+    "2840": [
+     [
+      1000,
+      40
+     ]
+    ]
+   },
+   "cooldown_s": 86400,
+   "crafters": 1
+  },
+  "expect": {
+   "crafts": 1,
+   "mat_gold": 2000,
+   "profit": 1800,
+   "source": "AH"
+  },
+  "why": "uses per plan max(1, floor(7200 / 86400)) = 1, × 1 crafter; 2 bars at 10s = 20s for 38s"
+ },
+ {
+  "id": "CD41",
+  "name": "a 10-minute cooldown with two crafters crafts 24 times",
+  "call": "craft_option",
+  "args": {
+   "reagents": [
+    [
+     2840,
+     2
+    ]
+   ],
+   "value_each": 3800,
+   "owned": {},
+   "hold": {},
+   "books": {
+    "2840": [
+     [
+      1000,
+      100
+     ]
+    ]
+   },
+   "cooldown_s": 600,
+   "crafters": 2
+  },
+  "expect": {
+   "crafts": 24,
+   "mat_gold": 48000,
+   "profit": 43200,
+   "source": "AH"
+  },
+  "why": "floor(7200 / 600) = 12 uses a crafter, × 2; each craft 38s − 20s = 18s"
  }
 ]

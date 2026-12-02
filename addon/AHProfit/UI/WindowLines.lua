@@ -141,7 +141,7 @@ local function CharacterActions(charId, nowMs)
     planned[a.key] = true
     if a.kind == "craft" then crafted[a.key] = true end
   end
-  for _, r in ipairs(Options.KnownRecipes(db, charId)) do
+  for _, r in ipairs(Options.KnownRecipes(db, charId, nowMs)) do   -- a cooldown not ready: left out (CD42)
     if not crafted[r.product] then recipes[#recipes + 1] = r end
   end
   local units = Reserves.Apply(held, reserves)
@@ -308,7 +308,7 @@ end
 ---@return table  { lines, footer, empty }
 local function CraftLines(charId, nowMs, offset, gold)
   local db = DB.Get() or {}
-  local recipes = Options.KnownRecipes(db, charId)
+  local recipes = Options.KnownRecipes(db, charId, nowMs)                 -- CD42
   local units = Reserves.Apply(Options.Units(Inventory.Decode(((db.inventory or {})[charId] or {}).bags)),
                                Reserves.Get(db, charId))
   local actions = CharacterActions(charId, nowMs)        -- what a made product is for (A37)

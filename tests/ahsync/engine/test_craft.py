@@ -269,7 +269,8 @@ SHARED = json.loads((Path(__file__).resolve().parents[3] / "tests" / "scenarios"
 @pytest.mark.parametrize("s", SHARED, ids=[s["name"] for s in SHARED])
 def test_shared_craft_options_with_the_addon(s):
     a = s["args"]
-    recipe = Recipe(2663, ROD, 1, 1, tuple(tuple(r) for r in a["reagents"]), (BRUGAN,))
+    crafters = tuple(f"Crafter{i}-G" for i in range(a.get("crafters", 1)))        # CD41: the cooldown cap
+    recipe = Recipe(2663, ROD, 1, 1, tuple(tuple(r) for r in a["reagents"]), crafters, a.get("cooldown_s"))
     m = market(books={int(k): [tuple(level) for level in v] for k, v in a["books"].items()},
                vendor={int(k): v for k, v in a.get("vendor", {}).items()},
                owned={int(k): float(v) for k, v in a["owned"].items()}, hold={int(k): float(v) for k, v in a["hold"].items()})

@@ -29,16 +29,16 @@ def with_(row: dict, **changes) -> dict:
 def test_CD1_the_shipped_catalog_loads_with_a_status_line_and_only_catalog_items_are_cooldown_items():
     rows, version, unread = read_catalog(CATALOG_PATH)
     kept, skipped = cooldowns.catalog(rows)
-    assert (unread, version, skipped) == ("", 1, [])
-    assert len(kept) == 15
-    assert cooldowns.catalog_text(kept, skipped) == "cooldown catalog: 15 recipes"
+    assert (unread, version, skipped) == ("", 2, [])
+    assert len(kept) == 16                                   # version 2 added Transmute: Legionite (CD40)
+    assert cooldowns.catalog_text(kept, skipped) == "cooldown catalog: 16 recipes"
     assert [r.spell for r in kept] == sorted(r.spell for r in kept)
     products = {r.product for r in kept}
     assert 12360 in products and 12359 not in products     # Arcanite Bar is; Thorium Bar (a mat with a price) isn't
     assert {r.profession for r in kept} == {"Alchemy", "Engineering", "Leatherworking", "Tailoring"}
     assert [r.name for r in kept if r.tool_use] == ["Salt Shaker", "SnowMaster 9000"]
     transmutes = [r for r in kept if r.name.startswith("Transmute:")]
-    assert len(transmutes) == 12 and {r.tool for r in transmutes} == {9149}       # all need a Philosopher's Stone
+    assert len(transmutes) == 13 and {r.tool for r in transmutes} == {9149}       # all need a Philosopher's Stone
     assert [r.name for r in transmutes if r.group != "transmute"] == ["Transmute: Elemental Fire"]   # its own 10 m
 
 
@@ -130,3 +130,12 @@ def test_CD38_ready_times_by_cooldown_key_take_the_newest_observation_of_a_membe
                                                         ("Tessa-G", "transmute"): 800}
     assert cooldowns.ready_by_key({("Amaya-G", 17561): (1000, "c", 10), ("Amaya-G", 17187): (900, "g", 5)},
                                   by_spell) == {("Amaya-G", "transmute"): 1000}   # the older observation loses
+
+
+def test_CD40_transmute_legionite_shares_the_transmute_cooldown_with_arcanite():
+    rows, _version, _unread = read_catalog(CATALOG_PATH)
+    by_spell = {r.spell: r for r in cooldowns.catalog(rows)[0]}
+    legionite = by_spell[1317279]
+    assert (legionite.name, legionite.skill, legionite.cooldown_s, legionite.group, legionite.product, legionite.reagents)         == ("Transmute: Legionite", 275, 172800, "transmute", 251290, ((248819, 1), (251291, 1)))
+    assert cooldowns.group_members(legionite, list(by_spell.values())) == sorted(
+        s for s, r in by_spell.items() if r.group == "transmute")                 # one cooldown with Arcanite's group
