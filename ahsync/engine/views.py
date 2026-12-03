@@ -578,8 +578,9 @@ def disenchant_notice(best_skill: int | None) -> dict | None:
     return dict(RESEARCH_NOTICE) if best_skill is None else None
 
 
-# The pages whose response carries the gold pill: all but rules, characters and status (SPEC §3.5, D74).
-GOLD_PAGES = ("portfolio", "today", "week", "on_ah", "disenchant", "craft", "flip", "gathering", "inventory",
+# The pages whose stored payload carries the gold pill: all but rules, characters and status (SPEC §3.5, D74); Today
+# shows the Portfolio's (D113).
+GOLD_PAGES = ("portfolio", "week", "on_ah", "disenchant", "craft", "flip", "gathering", "inventory",
               "history")
 
 

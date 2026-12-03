@@ -1,4 +1,4 @@
-"""The dashboard's Portfolio page as one Do next list (SPEC §3.5 Portfolio, §3.4D.11, D109-D112, §8.5).
+"""The dashboard's Portfolio and Today pages as one Do next list (SPEC §3.5, §3.4D.11, D109-D113, §8.5).
 
 Two steps, because the list depends on the clock (plan P3, as engine.cooldowns_view does):
 
@@ -8,7 +8,8 @@ Two steps, because the list depends on the clock (plan P3, as engine.cooldowns_v
   tiles. Times stay in ms; nothing here says "today".
 - `render` runs at each request with `now_ms`. It turns the facts into engine.do_next rows, places, orders, cuts
   and groups them (DN1-DN10) for each Min chance step, with and without the cut (Details), and writes every cell,
-  line and hover. The page draws the result and computes nothing.
+  line and hover. The page draws the result and computes nothing. `today_render` draws the Today page from the
+  same staged payload: the Now group alone, per character.
 
 Pure: data in, text out.
 """
@@ -26,7 +27,7 @@ from ahsync.engine.plan import slot_price
 from ahsync.engine.plan_chains import short_name
 from ahsync.engine.portfolio import accounting
 from ahsync.engine.portfolio_view import (ACTION_OF, OppRow, PortfolioInputs, _Ctx, excluded_order, opportunity_rows,
-                                          portfolio_view, reason_detail, risk_percent, sale_text, today_row,
+                                          portfolio_view, reason_detail, risk_percent, sale_text, opp_cells,
                                           when_text)
 from ahsync.engine.views import money, round_half_up, signed_money
 
@@ -143,7 +144,7 @@ def _funded_fact(r: OppRow, ctx: _Ctx, waiting: str | None) -> dict:
     """
     c = r.first
     costs = [b.cost_now for b in r.cands]
-    cells = today_row(r, ctx)
+    cells = opp_cells(r, ctx)
     return {"id": r.opp, "skip": r.action_id, "char": c.char_id, "action": ACTION_OF[c.strategy], "item": cells["item"],
             "quality": cells["quality"], "key": c.key, "qty": r.qty, "cost": r.gold or None, "net": r.net,
             "rank_net": r.net, "sale_ms": c.sale_ms, "chance": c.chance, "ready_ms": 0, "buy_ms": c.buy_ms,
@@ -262,7 +263,7 @@ def not_funded(excluded: Sequence[OppRow], ctx: _Ctx) -> list[dict]:
     out = []
     for r in sorted(excluded, key=excluded_order):
         code = reason_code(r.reason)
-        cells = today_row(r, ctx)
+        cells = opp_cells(r, ctx)
         group = "room" if code in ROOM_CODES else "min" if code == "min_profit" else "blocked"
         out.append({"group": group, "action": ACTION_OF[r.first.strategy], "item": cells["item"],
                     "quality": cells["quality"], "qty": r.qty, "character": cells["character"],
@@ -671,6 +672,30 @@ def foot(st: dict, unfunded: Sequence[dict]) -> list[dict]:
     return out
 
 
+def _rows_at(payload: dict, now_ms: int) -> tuple[dict, dn.Settings, list[dn.Row], dn.DoNext, dict]:
+    """The staged facts as Do next rows at now, placed, with every row's cells (shared by both pages).
+
+    Args:
+        payload: stage's, as stored.
+        now_ms: Now, UTC ms.
+
+    Returns:
+        (the staged facts, the settings at now, every row (merge_positions'), the whole list uncut, id -> row_cells).
+    """
+    st = payload["staged"]
+    off, lead, times = st["offset_ms"], st["post_lead_hours"], st["times"]
+    s = dn.Settings(now_ms, **st["settings"])
+    facts = {f["id"]: f for f in st["rows"] + st["positions"]}
+    rows = dn.merge_positions(
+        [_funded_row(f, now_ms, off, times.get(str(f["key"])), lead) if "buy_ms" in f else _other_row(f, now_ms, off)
+         for f in st["rows"]],
+        [_other_row(f, now_ms, off) for f in st["positions"]])
+    full = dn.build(rows, s, None)
+    cells = {p.row.row_id: row_cells(p, facts[p.row.row_id], times.get(str(p.row.key)), now_ms, off,
+                                     st["max_trend_total"]) for p in full.now.rows + full.later.rows}
+    return st, s, rows, full, cells
+
+
 def render(payload: dict, now_ms: int) -> dict:
     """The Portfolio page at now (SPEC §3.5 Portfolio, D109-D112): the staged facts become the Do next list.
 
@@ -682,26 +707,64 @@ def render(payload: dict, now_ms: int) -> dict:
         The payload without its facts, plus "strip" (Free, Tied up, This list), "rows" (id -> row_cells),
         "lists" ({"0"|"25"|"50"|"75": {"cut": _list_view, "all": _list_view}}) and "foot".
     """
-    st = payload["staged"]
-    off, lead, times = st["offset_ms"], st["post_lead_hours"], st["times"]
-    s = dn.Settings(now_ms, **st["settings"])
-    facts = {f["id"]: f for f in st["rows"] + st["positions"]}
-    rows = dn.merge_positions(
-        [_funded_row(f, now_ms, off, times.get(str(f["key"])), lead) if "buy_ms" in f else _other_row(f, now_ms, off)
-         for f in st["rows"]],
-        [_other_row(f, now_ms, off) for f in st["positions"]])
-    full = dn.build(rows, s, None)
-    placed = full.now.rows + full.later.rows
-    cells = {p.row.row_id: row_cells(p, facts[p.row.row_id], times.get(str(p.row.key)), now_ms, off,
-                                     st["max_trend_total"]) for p in placed}
+    st, s, rows, full, cells = _rows_at(payload, now_ms)
     strip = [{"label": "Free", "value": money(st["free"]), "detail": payload["strip_free"], "cls": ""},
              {"label": "Tied up", "value": money(st["tied"]), "detail": "in open positions", "cls": ""},
-             {"label": "This list", "value": signed_money(full.total), "detail": dn.plural(len(placed), "action"),
+             {"label": "This list", "value": signed_money(full.total), "detail": dn.plural(len(cells), "action"),
               "cls": "pos" if full.total > 0 else ""}]
     lists = {str(step): {"cut": _list_view(rows, s, CUT, step), "all": _list_view(rows, s, None, step)}
              for step in MIN_CHANCE_STEPS}
     out = {k: v for k, v in payload.items() if k not in ("staged", "strip_free")}
     return {**out, "strip": strip, "rows": cells, "lists": lists, "foot": foot(st, payload["not_funded"])}
+
+
+def _today_view(rows: Sequence[dn.Row], s: dn.Settings, free: int, free_detail: str) -> dict:
+    """The Today page for one Character filter value (D113): its Now rows, cut at CUT, per Min chance step.
+
+    Args:
+        rows: The Now rows of the characters it shows.
+        s: The settings at now.
+        free: Gold in hand, copper (every character's: Free is the page's, not the filter's).
+        free_detail: The per-character gold line.
+
+    Returns:
+        {"strip": [Now, Free], "by_min": {"0"|"25"|"50"|"75": {"now": _group_view's, "hidden"}}}; the strip counts
+        every Now row of these characters, Min chance aside.
+    """
+    whole = dn.build(rows, s, None).now
+    strip = [{"label": "Now", "value": signed_money(whole.total),
+              "detail": f"{dn.plural(len(whole.rows), 'action')} you can do now", "cls": "pos" if whole.total > 0 else ""},
+             {"label": "Free", "value": money(free), "detail": free_detail, "cls": ""}]
+    by_min = {}
+    for step in MIN_CHANCE_STEPS:
+        v = _list_view(rows, s, CUT, step)
+        by_min[str(step)] = {"now": v["now"], "hidden": v["hidden"]}
+    return {"strip": strip, "by_min": by_min}
+
+
+def today_render(payload: dict, now_ms: int) -> dict:
+    """The Today page at now (SPEC §3.5 Today, D113): the Portfolio's Now group, every character's, with its own cut.
+
+    It reads the Portfolio page's staged payload, so the two pages never disagree about what can be done now.
+
+    Args:
+        payload: do_next_view.stage's, as stored for the Portfolio page.
+        now_ms: Now, UTC ms.
+
+    Returns:
+        {"rows": id -> row_cells of the Now rows, "characters": [[value, text]] for the Character filter ("" for
+        all, then each character in order), "views": {character value: _today_view}, "decisions": the Needs a
+        decision rows, "help", "fresh", "empty" and the gold pill when stored}.
+    """
+    st, s, rows, full, cells = _rows_at(payload, now_ms)
+    now_ids = {p.row.row_id for p in full.now.rows}
+    now_rows = [r for r in rows if r.row_id in now_ids]
+    chars = sorted({short_name(r.char_id) for r in now_rows})
+    views = {c: _today_view([r for r in now_rows if not c or short_name(r.char_id) == c], s, st["free"],
+                            payload["strip_free"]) for c in ["", *chars]}
+    kept = {k: payload[k] for k in ("help", "fresh", "empty", "gold") if k in payload}
+    return {**kept, "rows": {i: cells[i] for i in sorted(now_ids)}, "views": views,
+            "characters": [["", "All characters"], *[[c, c] for c in chars]], "decisions": st["decisions"]}
 
 
 def assistant_view(rendered: dict) -> dict:
@@ -719,3 +782,15 @@ def assistant_view(rendered: dict) -> dict:
             for key, name in (("now", "Now"), ("later", "Later")) for i in full[key]["ids"]]
     groups = {name: full[key]["head"] for key, name in (("now", "Now"), ("later", "Later"))}
     return {**{k: v for k, v in rendered.items() if k not in ("rows", "lists")}, "rows": rows, "groups": groups}
+
+
+def today_assistant_view(view: dict) -> dict:
+    """The Today page as the AI assistant bridge reads it (SPEC §3.8.3, D113): the Portfolio's, Now rows only.
+
+    Args:
+        view: assistant_view's Portfolio page.
+
+    Returns:
+        The same page with only the rows in Now, still ranked, and only the Now group's header.
+    """
+    return {**view, "rows": [r for r in view["rows"] if r["group"] == "Now"], "groups": {"Now": view["groups"]["Now"]}}

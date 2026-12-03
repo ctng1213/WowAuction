@@ -243,10 +243,8 @@ const ACTIONS = ['buy', 'post', 'de', 'craft', 'vendor', 'mail', 'hold'];
 const act = a => ACTIONS.includes(a) ? `<span class="act ${a}">${a === 'de' ? 'DE' : a.toUpperCase()}</span>` : esc(a);
 // Money text from the engine starts with "+" or "−" when it has a sign; its colour follows that sign.
 const signed = text => `<span class="${String(text).startsWith('+') ? 'pos' : String(text).startsWith('−') ? 'neg' : 'muted'}">${esc(text)}</span>`;
-const netCell = r => `<td class="num">${r.net === '—' ? '<span class="muted">—</span>' : signed(r.net)}</td>`;
-const skipButton = r => r.status === 'pending' ? `<button class="btn" type="button" data-skip="${esc(r.id)}">Skip</button>` : '';
 const STATUS_CLASS = { done: ' done', missed: ' missed', skipped: ' done', partial: '' };
-// A chain row's lines (D62, D66): its mat buys, intermediate crafts and incoming mail, then when it sells.
+// A chain chip's lines (D62, D66): its mat buys, intermediate crafts and incoming mail, then when it sells.
 const chainLines = (r, open, close) => (r.lines || []).map(l => `${open}${esc(l)}${close}`).join('');
 // One action as a Week chip (SPEC §3.4C): time, character (D65), action, item, money, net, chance, the engine's note
 // and the chain's lines.
@@ -255,8 +253,6 @@ const chip = r => `<div class="chip ${esc(r.action)}${STATUS_CLASS[r.status] || 
   `${r.net === '—' ? '' : signed(r.net)}${r.chance !== '—' ? ` <span class="muted">· ${esc(r.chance)} chance</span>` : ''}` +
   `${r.note ? `<br><span class="muted">${esc(r.note)}</span>` : ''}${chainLines(r, '<br><span class="muted">', '</span>')}` +
   `${r.record ? `<br><span class="muted">${esc(r.record)}</span>` : ''}</div>`;
-// Your own sell record under a row (SPEC §3.3.3, D42), as the engine wrote it.
-const recordSub = r => r.record ? `<span class="sub">${esc(r.record)}</span>` : '';
 // Today's Needs a decision section (D43): items flagged not selling, with Blacklist and Keep (POST /api/rule, SEC8).
 const decisionsHtml = rows => !(rows || []).length ? '' :
   `<div class="card-h" style="border-top:1px solid var(--border)"><b>Needs a decision</b><span class="muted">not selling: no more buys or crafts until you decide</span></div>` +
@@ -585,6 +581,23 @@ const pfPage = (d, values) => {
       `<div class="foot note">Stages: ${PF_STAGES.map(([cls, name]) => `<span class="st ${cls}">${name}</span>`).join(' ')} · ${esc(a.note)}</div>`) +
       pfCard('How the pool was funded', '<span class="muted">in funding order</span>', pfPool(d.pool, help)) : '') + '</div>';
 };
+// The Today page (D113): the Portfolio's Now group, its own top-10 cut per Character and Min chance (engine-made);
+// Search only hides the rows whose name doesn't match.
+const tdPage = (d, values) => {
+  const v = (d.views || {})[values.character || ''] || (d.views || {})[''] || { strip: [], by_min: {} };
+  const l = (v.by_min || {})[values.minChance] || { now: PF_EMPTY_LIST, hidden: '' };
+  const q = (values.search || '').toLowerCase(), rows = d.rows || {};
+  const ids = (l.now.ids || []).filter(id => !q || String(rows[id].item).toLowerCase().includes(q));
+  const head = '<tr><th></th><th>Item</th><th class="num">Qty</th><th>Character</th><th class="num">Cost</th><th class="num">Expected net</th><th class="num">Chance</th><th>When / why</th><th></th></tr>';
+  const ctrls = `<div class="ctrls"><input class="select search" type="search" data-filter="search" placeholder="Search items…" value="${esc(values.search || '')}">` +
+    `<label>Min chance ${pfMinChanceSelect(values)}</label><label>Character <select data-filter="character" aria-label="Character">${(d.characters || []).map(([val, t]) =>
+    `<option value="${esc(val)}"${val === (values.character || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` +
+    `<span class="grow"></span><span class="muted">${esc(d.fresh)}</span></div>`;
+  const table = ids.length ? `<div class="scrollx"><table><thead>${head}</thead><tbody>${pfGroup('Now', { ...l.now, ids }, rows, false, 9)}</tbody></table></div>`
+    : `<div class="empty">${q ? 'No item matches your search.' : 'Nothing to do right now.'}</div>`;
+  return `<div class="pf" style="padding:12px">${pfStrip(v.strip)}${ctrls}${pfCard('Now', '<span class="muted">biggest gain first</span>',
+    table + `<div class="foot"><span class="muted">${esc(l.hidden)}</span></div>`)}${decisionsHtml(d.decisions)}</div>`;
+};
 // The Not funded sub-page (#portfolio/not-funded): the rows the list left out, in the engine's groups.
 const pfNotFundedRow = r => `<tr><td>${act(r.action)}</td><td>${item(r.item, r.quality)}</td><td class="num">${esc(r.qty)}</td><td>${esc(r.character)}</td>` +
   `<td class="num">${dash(r.cost)}</td><td class="num"><span class="${r.net === '—' ? 'muted' : VALUE_CLASS[r.net_class] || ''}">${esc(r.net)}</span></td>${chanceCell(r)}` +
@@ -811,22 +824,10 @@ const LIVE = {
     filters: [],
   },
   today: {
-    lede: 'What to do right now at the AH, best expected net first (SPEC §3.4). <b>A chain is one row</b>: the craft or flip carries its profit, and its mat buys, intermediate crafts and incoming mail are lines under it. Mail you send for another character\'s craft is a row of yours. Holds and vendor sales are on Inventory. The <b>dot after a chance is its confidence</b> (<span class="dot h"></span>≥ 75% · <span class="dot m"></span>≥ 45% · <span class="dot l"></span>below).',
-    defaults: { minChance: '50' },
-    pick: (raw, values) => ({ ...((raw.by_min || {})[values.minChance] || { rows: [], hidden: 0, total: '0c' }), help: raw.help }),
-    cols: [['Action', 0, null], ['Item', 0, null], ['Qty', 1, null], ['Each', 1, null], ['Total', 1, null], ['Expected net', 1, 'net'],
-           ...MARKET_COLS, ['Risk', 1, 'risk'], ['Character', 0, null], ['', 0, null]],
-    row: r => `<tr><td>${act(r.action)}</td><td>${item(r.item, r.quality)}${r.note ? `<span class="sub">${esc(r.note)}</span>` : ''}${chainLines(r, '<span class="sub">', '</span>')}${recordSub(r)}</td>` +
-              `<td class="num">${esc(r.qty)}</td><td class="num">${dash(r.each)}</td><td class="num">${dash(r.total)}</td>${netCell(r)}` +
-              `${marketCells(r)}${riskCell(r)}<td>${esc(r.character)}</td><td>${skipButton(r)}</td></tr>`,
-    below: d => decisionsHtml(d.decisions),
-    footer: (d, values) => `${esc(d.rows.length)} actions · expected ${signed(d.total)} · ${esc(d.hidden)} hidden (chance below ${esc(values.minChance)}%)`,
-    filters: [
-      { id: 'search', label: null, kind: 'search', placeholder: 'Search items…', test: (r, v) => !v || String(r.item).toLowerCase().includes(v.toLowerCase()) },
-      // Each step is its own staged view (rows, hidden count and total), picked by `pick`; no row test here.
-      { id: 'minChance', label: 'Min chance to sell', options: [['0', '0%'], ['25', '25%'], ['50', '50%'], ['75', '75%']], test: () => true },
-      { id: 'character', label: 'Character', fromRows: 'character', test: (r, v) => v === '' || r.character === v },
-    ],
+    lede: 'What you can do this moment, both characters together, biggest gain first: the <b>Now</b> group of your <a href="#portfolio">Portfolio</a> list (SPEC §3.4D.11). Every number is the expected net. The rest of the plan, and what waits, is on Portfolio. The <b>dot after a chance is its confidence</b> (<span class="dot h"></span>≥ 75% · <span class="dot m"></span>≥ 45% · <span class="dot l"></span>below).',
+    defaults: { minChance: '0', character: '', search: '' },
+    render: tdPage,
+    filters: [],
   },
   week: {
     lede: 'A rolling 7 days that <b>always starts today</b> (SPEC §3.4C). Each card names the character who acts. Done actions are ticked. A chain is one card, its steps as lines; posts are cards of their own, timed 8 hours before the peak they are for. <b>A chain\'s profit is counted once</b>, on its first action in view: a post that sells stock from a buy or craft shown here says "profit counted on …" and adds nothing to the totals. Holds and vendor sales are on Inventory. Times are local.',

@@ -14,7 +14,7 @@ import pytest
 from ahsync.engine import do_next as dn
 from ahsync.engine.do_next_view import (CUT, DoNextInputs, ItemTimes, TimesWindow, _more_room, assistant_view,
                                         best_times, days_until_slot, foot, min_profit_options, plan_note, render,
-                                        stage, window_at, window_price)
+                                        stage, today_assistant_view, today_render, window_at, window_price)
 from ahsync.engine.plan import PlanAction
 from ahsync.engine.portfolio import CharacterGold
 from ahsync.engine.portfolio_view import _Ctx, opportunity_rows
@@ -292,3 +292,40 @@ def test_the_assistant_reads_one_ranked_list_without_hovers(page):
     assert all("best" not in r for r in view["rows"]) and "lists" not in view
     assert view["groups"] == {"Now": "10 actions · +16g 65s", "Later": "2 actions · +4g 3s"}
     assert CUT == 10
+
+
+def test_D113_today_is_the_now_group_for_both_characters_with_its_own_cut():
+    today = today_render(w.dashboard_payload(), w.NOW)
+    every = today["views"][""]
+    assert [(s["label"], s["value"], s["detail"]) for s in every["strip"]] == [
+        ("Now", "+16g 65s", "10 actions you can do now"), ("Free", "314g", "Amaya 210g · Brugan 104g")]
+    now = every["by_min"]["0"]["now"]
+    assert now["head"] == "10 actions · +16g 65s" and now["more"] is None          # its own cut: all 10 fit
+    assert names(today, now["ids"]) == ["Silver Rod", "Thick Leather", "Mithril Bar", "Elixir of the Mongoose",
+                                        "Rugged Leather", "Ridge Cleaver of the Bear", "Thorium Bar",
+                                        "Medium Armor Kit", "Large Brilliant Shard", "Mageweave Cloth"]
+    assert every["by_min"]["0"]["hidden"] == "0 hidden by Min chance 0%"
+    assert today["characters"] == [["", "All characters"], ["Amaya", "Amaya"], ["Brugan", "Brugan"]]
+    brugan = today["views"]["Brugan"]
+    assert names(today, brugan["by_min"]["0"]["now"]["ids"]) == ["Silver Rod", "Medium Armor Kit"]
+    assert brugan["strip"][0]["detail"] == "2 actions you can do now" and brugan["strip"][1]["value"] == "314g"
+    assert [d["item"] for d in today["decisions"]] == ["Heavy Leather"]
+    assert "tiles" not in today and "staged" not in today and set(today["rows"]) == set(now["ids"])
+
+
+def test_D113_min_chance_hides_now_rows_and_counts_them():
+    payload = w.dashboard_payload()
+    rows = [{**f, "chance": 0.4} if f.get("item") == "Silver Rod" else f for f in payload["staged"]["rows"]]
+    today = today_render({**payload, "staged": {**payload["staged"], "rows": rows}}, w.NOW)
+    high = today["views"][""]["by_min"]["75"]
+    assert high["hidden"] == "1 hidden by Min chance 75%" and "Silver Rod" not in names(today, high["now"]["ids"])
+    assert today["views"][""]["strip"][0]["detail"] == "10 actions you can do now"   # the strip counts it still
+
+
+def test_D113_today_has_no_rows_without_a_plan_and_the_assistant_reads_its_now_rows(page):
+    payload = w.dashboard_payload()
+    bare = today_render({**payload, "staged": {**payload["staged"], "rows": [], "positions": []}}, w.NOW)
+    assert bare["characters"] == [["", "All characters"]] and bare["rows"] == {}
+    assert bare["views"][""]["strip"][0]["value"] == "0c"
+    view = today_assistant_view(assistant_view(page))
+    assert [r["group"] for r in view["rows"]] == ["Now"] * 10 and list(view["groups"]) == ["Now"]

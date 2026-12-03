@@ -293,7 +293,7 @@ def test_every_live_table_has_the_market_columns_in_order_and_every_header_a_too
     live = html[html.index("const LIVE = {"):html.index("// ---------- state")]
     tables = re.findall(r"cols: (\[.*?\]),\n\s*row:", live, re.S)
     market_tables = [cols for cols in tables if "'When'" not in cols]                  # History lists events, not items
-    assert len(market_tables) == 6 and all("...MARKET_COLS" in cols for cols in market_tables)   # today, flip, on the AH, inventory, DE, craft
+    assert len(market_tables) == 5 and all("...MARKET_COLS" in cols for cols in market_tables)   # flip, on the AH, inventory, DE, craft
     headers = set(re.findall(r"\['([^']+)', [01], ", live + market))
     assert headers - set(COLUMN_HELP) == set()        # SPEC §3.5: every column header has a tooltip
 
@@ -514,24 +514,22 @@ def test_every_table_row_is_its_own_tr():
 
 def test_D65_week_cards_name_the_character_and_chain_rows_draw_their_lines():
     page = INDEX_HTML.read_text(encoding="utf-8")
-    chip = page[page.index("const chip = r =>"):page.index("// Your own sell record under a row")]
+    chip = page[page.index("const chip = r =>"):page.index("// Today's Needs a decision section")]
     assert "${esc(r.character)}" in chip and "chainLines(r," in chip and re.search(r"\.chip \.who[ {]", page)
-    today = page[page.index("  today: {"):page.index("  week: {")]
-    assert "chainLines(r, '<span class=\"sub\">', '</span>')" in today          # D62: the lines under a chain's row
 
 
 def test_IU2_an_ahf_price_newer_than_the_intelligence_flags_every_page(app, db):
     from ahsync.intel.contract import MarketIntelligence
-    publish(db, "today", M, {"rows": []})
-    assert json.loads(app.handle("GET", f"/api/views/today?market={M}", GOOD).body)["prices_newer"] is False
+    publish(db, "week", M, {"rows": []})
+    assert json.loads(app.handle("GET", f"/api/views/week?market={M}", GOOD).body)["prices_newer"] is False
     with db.transaction():
         db.stage_intel(MarketIntelligence(M, BUILT, BUILT, 1, {}))
-        db.stage_view("today", M, {"rows": []}, BUILT)
+        db.stage_view("week", M, {"rows": []}, BUILT)
     db.publish_refresh([M])
     db.upsert_current(M, "ahf", [(2589, 45, 20, BUILT - 3_600_000)])                   # older than the numbers
-    assert json.loads(app.handle("GET", f"/api/views/today?market={M}", GOOD).body)["prices_newer"] is False
+    assert json.loads(app.handle("GET", f"/api/views/week?market={M}", GOOD).body)["prices_newer"] is False
     db.upsert_current(M, "ahf", [(2589, 44, 20, BUILT + 3_600_000)])                   # an hourly file after the refresh
-    reply = json.loads(app.handle("GET", f"/api/views/today?market={M}", GOOD).body)
+    reply = json.loads(app.handle("GET", f"/api/views/week?market={M}", GOOD).body)
     assert reply["prices_newer"] is True and reply["data"] == {"rows": []}        # numbers unchanged
 
 
@@ -953,7 +951,7 @@ def test_the_top_bar_credit_follows_the_primary_source_and_the_page_only_draws_i
     from ahsync.intel.contract import MarketIntelligence
     with db.transaction():
         db.stage_intel(MarketIntelligence(M, BUILT, BUILT, 1, {}))
-        db.stage_view("today", M, {"rows": []}, BUILT)
+        db.stage_view("week", M, {"rows": []}, BUILT)
     db.publish_refresh([M])
     db.upsert_current(M, "ahledger", [(2589, 44, 20, BUILT + 3_600_000)])               # the table updated after the numbers
 
@@ -961,7 +959,7 @@ def test_the_top_bar_credit_follows_the_primary_source_and_the_page_only_draws_i
         """The Today response of an app whose market has these sources."""
         config = Config(markets=(M,), sources=sources)
         app = DashboardApp(db, config, FakeClock(), refreshes, token="tok-123", port=8765)
-        return json.loads(app.handle("GET", f"/api/views/today?market={M}", GOOD).body)
+        return json.loads(app.handle("GET", f"/api/views/week?market={M}", GOOD).body)
 
     default = reply({})                                                                 # the primary is AHledger
     assert default["prices_newer"] is True
@@ -1010,13 +1008,13 @@ def test_S19_ahledger_is_credited_with_a_link_wherever_its_data_is_shown_and_nev
     # the top bar: "Prices from AHledger", linked, with the default primary; nothing with "ahf"
     with db.transaction():
         db.stage_intel(MarketIntelligence(M, BUILT, BUILT, 1, {}))
-        db.stage_view("today", M, {"rows": []}, BUILT)
+        db.stage_view("week", M, {"rows": []}, BUILT)
     db.publish_refresh([M])
 
     def credit(sources: dict):
         """The top bar credit the Today response carries under these market sources."""
         app = DashboardApp(db, Config(markets=(M,), sources=sources), FakeClock(), refreshes, token="tok-123", port=8765)
-        return json.loads(app.handle("GET", f"/api/views/today?market={M}", GOOD).body)["credit"]
+        return json.loads(app.handle("GET", f"/api/views/week?market={M}", GOOD).body)["credit"]
     assert credit({}) == {"text": "Prices from AHledger", "url": ahl}
     assert credit({M: MarketSources(primary="ahf")}) is None
 
@@ -1284,3 +1282,71 @@ def test_CD20_the_cooldowns_page_is_rendered_at_each_request_with_the_servers_cl
     assert tessa_line(first) == "Tessa 1 d 2 h"
     app.clock.advance(cw.HOUR)
     assert tessa_line(json.loads(app.handle("GET", "/api/views/cooldowns", GOOD).body)["data"]) == "Tessa 1 d 1 h"
+
+
+# ---------------------------------------------------------------- D114: the real page in a headless browser
+
+def headless_world(tmp_path, kind: str):
+    """A dashboard on a real socket over one of two worlds: the refresh world (real action ids, so Skip can post) or
+    D109's staged payload (DN9's twelve rows). Yields (app, its database, now)."""
+    from ahsync.app import refresh
+    from tests.ahsync.app import test_refresh as rw
+    from tests.support import do_next_world as w
+    path = tmp_path / f"{kind}.db"
+    db = Database.open(path, FakeClock().now_ms(), None)
+    if kind == "refresh":
+        rw.seed(db)
+        refresh.refresh_all(db, rw.NOW, rw.CFG)
+        market, now = rw.M, rw.NOW
+    else:
+        market, now = M, w.NOW
+        publish(db, "portfolio", market, w.dashboard_payload(), now)
+    db.close()
+    server_db = open_server_db(path)
+    app = DashboardApp(server_db, Config(markets=(market,)), FakeClock(now), Refreshes(), token=new_token(), port=0)
+    return app, server_db, start_dashboard(app, 0)
+
+
+def page_text(browser, url: str, ready: str) -> str:
+    """Load a dashboard page and return its visible text once `ready` holds."""
+    browser.goto(url)
+    browser.wait_for(ready)
+    return browser.evaluate("document.getElementById('card').innerText")
+
+
+@pytest.mark.parametrize("kind", ["refresh", "d109"])
+def test_D114_portfolio_today_and_not_funded_render_in_a_browser_without_errors(tmp_path, kind):
+    from tests.support.headless import Browser, find_browser
+    executable = find_browser()
+    if executable is None:
+        pytest.skip("no Chromium browser installed (set AHSYNC_BROWSER)")
+    app, server_db, server = headless_world(tmp_path, kind)
+    base = f"http://127.0.0.1:{app.port}/"
+    try:
+        with Browser(executable) as browser:
+            loaded = "state.data.{0} && document.querySelector('#card .pf .card')"
+            texts = {"details on": page_text(browser, base + "#portfolio", loaded.format("portfolio"))}
+            browser.evaluate("localStorage.setItem('ahsync.pfDetails', '0')")
+            texts["details off"] = page_text(browser, base + "#portfolio", loaded.format("portfolio"))
+            texts["not funded"] = page_text(browser, base + "#portfolio/not-funded", loaded.format("portfolio"))
+            browser.evaluate("localStorage.setItem('ahsync.pfDetails', '1')")
+            texts["today"] = page_text(browser, base + "#today", loaded.format("today"))
+            assert "How the pool was funded" in texts["details on"] and "How the pool was funded" not in texts["details off"]
+            assert "Do next" in texts["details off"] and "Now" in texts["today"] and "Tied up" not in texts["today"]
+            assert "Would fund with more room" in texts["not funded"]
+            for name, text in texts.items():
+                assert not re.search(r"\bundefined\b|\bNaN\b", text), name
+            if kind == "d109":
+                assert "10 actions you can do now" in texts["today"] and "Mageweave Cloth" in texts["today"]
+            else:                                   # Skip still posts from the Today page (D114, SEC1)
+                action = browser.evaluate("document.querySelector('#card [data-skip]').dataset.skip")
+                browser.evaluate("document.querySelector('#card [data-skip]').click()")
+                browser.wait_for("document.getElementById('notice').textContent.startsWith('Skipped')")
+                status = server_db.conn.execute("SELECT status FROM actions WHERE action_id = ?", (action,)).fetchone()
+                assert status == ("skipped",)
+            assert browser.errors == []
+            # outside the app shell /api/app is 404 by design (SPEC §3.7), and the page has no favicon
+            assert all(n.endswith(("/api/app", "/favicon.ico")) for n in browser.network), browser.network
+    finally:
+        stop_dashboard(server)
+        server_db.close()

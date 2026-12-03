@@ -193,7 +193,11 @@ def dashboard_payload(min_profit: int = 10_000) -> dict:
         The staged payload: Amaya 210g and Brugan 104g in hand, 41g 80s tied up, 1 position waiting, the 9 Not
         funded rows, Heavy Leather not selling and Medium Leather to reconcile; the Details tiles at 30%.
     """
+    from ahsync.engine.do_next_view import not_funded_groups
     rows = amaya() + brugan()
+    unfunded = [{"group": g, "action": "buy", "item": item, "quality": 1, "qty": 1, "character": char, "cost": "—",
+                 "net": "—", "net_class": "", "chance": "—", "dot": "", "confidence": None, "short": short,
+                 "status": "", "detail": ""} for g, item, char, short in UNFUNDED]
     funded = [row_fact(r) for r in rows if not r.position]
     positions = [row_fact(r) for r in rows if r.position]
     s = settings(NOW, min_profit)
@@ -212,7 +216,7 @@ def dashboard_payload(min_profit: int = 10_000) -> dict:
         "min_profit": {"options": [[0, "0"], [1000, "10s"], [5000, "50s"], [10000, "1g"], [20000, "2g"],
                                    [50000, "5g"]], "selected": min_profit},
         "fresh": "portfolio snapshot Mon 10:38",
-        "not_funded": [{"group": g, "item": item, "character": char, "short": short} for g, item, char, short in UNFUNDED],
+        "not_funded": unfunded, "not_funded_groups": not_funded_groups(unfunded, min_profit),
         "positions": CARDS["positions"], "pool": CARDS["pool"], "empty": None, "help": CARDS["help"],
     }
 

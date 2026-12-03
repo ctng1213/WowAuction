@@ -10,12 +10,11 @@ from __future__ import annotations
 from ahsync.engine import fees
 from ahsync.engine.plan import PlanAction
 from ahsync.engine.plan_chains import Arriving
-from ahsync.engine.plan_views import ItemLook, ViewAction, flip_view, today_view, week_view
+from ahsync.engine.plan_views import ItemLook, ViewAction, flip_view, week_view
 from ahsync.engine.views import COLUMN_HELP, item_name, item_quality, round_half_up
 from ahsync.history.reads import ItemInfo, suffix_names_of
 from ahsync.intel.contract import ItemIntel, price_level
 
-MIN_CHANCE_STEPS = (0, 25, 50, 75)        # the Today page's "Min chance" dropdown, percent
 
 
 def view_actions(actions: list[PlanAction], rows: list[tuple], history: list[tuple],
@@ -93,7 +92,7 @@ def item_looks(keys: set[int], stats: dict[int, ItemIntel], items: dict[int, Ite
 def plan_pages(actions: list[ViewAction], stats: dict[int, ItemIntel], items: dict[int, ItemInfo], total_gold: int,
                now_ms: int, offset_ms: int, paid: dict[int, tuple[int, int]] | None = None,
                records: dict | None = None, arriving: Arriving = Arriving()) -> dict[str, dict]:
-    """The Today, Week and Flip payloads (SPEC §3.5 dashboard data).
+    """The Week and Flip payloads (SPEC §3.5 dashboard data; Today renders the Portfolio's, D113).
 
     Args:
         actions: From view_actions.
@@ -107,12 +106,10 @@ def plan_pages(actions: list[ViewAction], stats: dict[int, ItemIntel], items: di
         arriving: Mail on its way, for the craft rows' lines (C23).
 
     Returns:
-        {"today": {"by_min": {"0": view, ...}, "help"}, "week": view, "flip": view}.
+        {"week": view, "flip": view}.
     """
     looks = item_looks({a.key for a in actions} | {t.key for t in arriving.records}, stats, items, paid, records)
-    today = {str(step): today_view(actions, now_ms, offset_ms, step / 100, looks, total_gold, arriving)
-             for step in MIN_CHANCE_STEPS}
     week = week_view(actions, now_ms, offset_ms, looks, total_gold, arriving)
     flips = flip_view([a for a in actions if a.status == "pending"], offset_ms, looks, total_gold)
-    return {"today": {"by_min": today, "help": COLUMN_HELP}, "week": {**week, "help": COLUMN_HELP},
+    return {"week": {**week, "help": COLUMN_HELP},
             "flip": {**flips, "help": COLUMN_HELP}}

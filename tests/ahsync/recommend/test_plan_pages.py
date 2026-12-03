@@ -46,12 +46,12 @@ def test_new_plan_and_kept_history_become_view_actions():
     assert (kept.to_char, kept.done_at) == ("Amaya-G", NOW - 50 * 60_000)
 
 
-def test_pages_today_by_filter_step_week_and_flip():
+def test_pages_week_and_flip():
     actions = flip()
     views = plan_pages.view_actions(actions, plan_rows(actions, M, NOW), [])
     pages = plan_pages.plan_pages(views, STATS, ITEMS, 314_000, NOW, 0)
-    assert sorted(pages) == ["flip", "today", "week"] and sorted(pages["today"]["by_min"]) == ["0", "25", "50", "75"]
-    [buy] = pages["today"]["by_min"]["50"]["rows"]
+    assert sorted(pages) == ["flip", "week"]                       # Today renders the Portfolio's (D113)
+    [buy] = [r for day in pages["week"]["days"] for r in day["rows"] if r["action"] == "buy"]
     assert (buy["item"], buy["net"], buy["chance"]) == ("Linen Cloth", "+2s 90c", "90%")
     assert pages["week"]["total"] == "+2s 90c" and pages["flip"]["rows"][0]["roi"] == "38%"     # 290 ÷ 760
     unknown = plan_pages.item_looks({7}, {}, {})
@@ -62,12 +62,12 @@ def test_an_unknown_suffix_key_is_named_after_its_base_item():
     assert [looks[k].name for k in (-LINEN, LINEN, 99)] == ["Linen Cloth (unknown suffix)", "Linen Cloth", "99"]
 
 
-def test_D60_today_names_a_variant_from_its_base_item_and_the_suffix_table():
+def test_D60_the_week_names_a_variant_from_its_base_item_and_the_suffix_table():
     bracers, variant = 15507, 61486751825043                # suffix 14316 "of Defense" (ahsync/data/bonus_suffixes.json)
     items = ItemCatalog([(bracers, ItemInfo(bracers, "Grunt's Bracers", 2, 19, 4, 1820, 364, 1))], load_suffix_names())
     post = PlanAction("post", "Amaya-G", variant, 1, 5000, NOW, NOW + HOUR, NOW + 5 * HOUR, None, 0.9, 4000.0, 4000.0, 24)
     views = plan_pages.view_actions([post], plan_rows([post], M, NOW), [])
-    [row] = plan_pages.plan_pages(views, {}, items, 314_000, NOW, 0)["today"]["by_min"]["0"]["rows"]
+    [row] = [r for day in plan_pages.plan_pages(views, {}, items, 314_000, NOW, 0)["week"]["days"] for r in day["rows"]]
     assert (row["item"], row["quality"]) == ("Grunt's Bracers of Defense", 2)
     plain = plan_pages.item_looks({variant}, {}, {bracers: items[bracers]})      # no suffix table: still its base
     assert plain[variant].name == "Grunt's Bracers (variant)"

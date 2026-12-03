@@ -1,6 +1,6 @@
 # Do next: plan (2026-11-29)
 
-Status: **design approved by the user 2026-11-29** (mockup [docs/mockups/do-next.html](../mockups/do-next.html), commit `3edd459`; spec merge `b240a10`: SPEC §3.4D.11 and the planned rows in §3.4D.6, §3.4D.7, §3.5, §3.6, §4.3, §8.5). The scenarios PF31, PF32, DN1–DN14, D109–D114, A107–A113, UI32, SEC23 and EX26 are pending. §6's questions 1–4 were answered on 2026-11-29 (§1, 15–18). **Standing approval given 2026-11-30.** Milestones M1–M7 then run one at a time, in three PRs.
+Status: **design approved by the user 2026-11-29** (mockup [docs/mockups/do-next.html](../mockups/do-next.html), commit `3edd459`; spec merge `b240a10`: SPEC §3.4D.11 and the planned rows in §3.4D.6, §3.4D.7, §3.5, §3.6, §4.3, §8.5). The scenarios PF31, PF32, DN1–DN14, D109–D114, A107–A113, UI32, SEC23 and EX26 are pending. §6's questions 1–4 were answered on 2026-11-29 (§1, 15–18). **Standing approval given 2026-11-30.** Milestones M1–M7 then run one at a time, in three PRs. **M1–M7 built** (M7 on 2026-12-02); the batch's IDs are out of `tests/pending_scenarios.txt`.
 
 ## 0. The objective
 
@@ -137,6 +137,14 @@ Decided in M6 (2026-12-02):
 - **A craft waits only for a mail step to its crafter inside its own opportunity**, as the addon's `WaitsFor` (crafts only); a position whose next action is "collect" shows the MAIL badge and the strategy "Position".
 - **A timed buy's planned cost is the buy alone** (the user, 2026-12-02, after the M6 review): `net_now = net − (cost_now − gold_buys)`, and the cost shown now is `gold − gold_buys + cost_now`, so the deposit counts once and stays in Cost. The addon reads `goldBuys`, a trailing field on a timed buy's K line (no version rise: an absent field falls back to the whole gold). DN5, D109, EX26 revised; LESSONS.
 - **Empty state**: the bottom line stays even when no row is left (found in the headless render: the card, and with it the "not funded" link, disappeared).
+
+Decided in M7 (2026-12-02):
+
+- **Today reads the Portfolio's staged payload** (`do_next_view.today_render`; the server and the assistant read the `portfolio` view for `today`), so the two pages can never disagree about Now and no Today payload is staged. The Character filter and each Min chance step are engine-made views; Search only hides the shown rows. The strip counts the whole Now group of the chosen characters (Min chance aside); Free is every character's gold.
+- **The old Today's plan-level rows stay the Week page's** (and the addon's `ViewModel.Today`): D38, D58, D60, D62, D64 and D66 now test Week; D1 and D16 stay as the addon's list (its Lua tests); D2, Today's dashboard-only filter at 0, is retired.
+- **D58's exception does not carry over to the dashboard**: Today's Min chance is the Do next rule's (DN10) and hides a volume-unknown row like any other; the addon's own list keeps D58. Raised with the user in the M7 report.
+- **Dead code retired under coverage**: `plan_views.today_view`; `portfolio_view`'s tiles, sections B and C and their helpers (`today_row` is now `opp_cells`); the addon's `PortfolioView.ProfitPct` and `BuyTime` (called by nothing since the tab and the tooltip were rebuilt; A76's "now · cheaper than …" line is no longer drawn, its row revised).
+- **D114's browser** is the machine's Chrome or Edge, driven over the DevTools protocol by `tests/support/headless.py` (standard library); the test skips where none is installed.
 
 ## 2. Working rules
 

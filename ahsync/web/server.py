@@ -45,7 +45,7 @@ from ahsync.intel.store import IntelCache
 from ahsync.engine.app_view import BAD_LOCATION_TEXT
 from ahsync.engine.cooldowns_view import render as cooldowns_render
 from ahsync.engine.do_next_view import MIN_PROFIT_OPTIONS
-from ahsync.engine.do_next_view import render as portfolio_render
+from ahsync.engine.do_next_view import render as portfolio_render, today_render
 from ahsync.engine.gathering import catalog, eligible, why_not_eligible
 from ahsync.engine.mcp_view import NO_CLAUDE, ClaudeConfig
 from ahsync.engine.status_view import cloud_freshness
@@ -304,6 +304,7 @@ class DashboardApp(SettingsEndpoints):
             market: Market id; "" means the first configured market.
 
         Returns:
+            Today is the Portfolio's stored payload drawn by do_next_view.today_render (D113).
             200 {"built": ms, "prices_newer": bool (IU2), "credit": {"text", "url"} or None (S19), "freshness": the cloud
             market's pill {"text", "stale"} or None (D100; the key only for a cloud market), "data": payload};
             404 {"error": "no_refresh_yet"} before the
@@ -318,7 +319,7 @@ class DashboardApp(SettingsEndpoints):
             return self.get_status()
         try:
             with self._lock:
-                stored = self.db.view(page, market)
+                stored = self.db.view("portfolio" if page == "today" else page, market)   # D113
                 primary = market_sources(self.config, market).primary
                 newer = self.db.prices_newer_than_intel(market, primary)
                 freshness = self._cloud_freshness(market) if is_cloud_market(self.config, market) else False
@@ -333,10 +334,11 @@ class DashboardApp(SettingsEndpoints):
         payload, built_ms = stored
         if page == "cooldowns":                     # SPEC §3.4F.6: the clock applied at each request (CD20)
             payload = cooldowns_render(payload, self.clock.now_ms())
-        if page == "portfolio":                     # SPEC §3.4D.11: Now and Later at each request (D109)
+        if page in ("portfolio", "today"):          # SPEC §3.4D.11: Now and Later at each request (D109, D113)
             if "staged" not in payload:             # staged by the previous build: wait for the next refresh
                 return json_response(404, {"error": "no_refresh_yet"})
-            payload = portfolio_render(payload, self.clock.now_ms())
+            draw = portfolio_render if page == "portfolio" else today_render
+            payload = draw(payload, self.clock.now_ms())
         body = {"built": built_ms, "prices_newer": newer, "credit": source_credit(primary), "data": payload}
         if freshness is not False:
             body["freshness"] = freshness

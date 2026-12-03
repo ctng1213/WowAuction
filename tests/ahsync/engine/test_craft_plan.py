@@ -273,7 +273,7 @@ def test_C22_owned_mats_another_character_holds_are_mailed_to_the_crafter_gather
     assert mail.at_ms == made.at_ms - 60_000 and mail.chain == made.chain and mail.net == 0
     looks = {BAR: ItemLook("Copper Bar", 1), ROD: ItemLook("Copper Rod", 1, 70, 60.0, "ahf", 20)}
     shown = view_actions(actions, plan_rows(actions, "m", NOW), [])
-    rows = {r["action"]: r for r in plan_views.today_view(shown, NOW, 0, 0.0, looks, RICH)["rows"]}
+    rows = {r["action"]: r for d in plan_views.week_view(shown, NOW, 0, looks, RICH)["days"] for r in d["rows"]}
     assert rows["craft"]["lines"][0] == "6 Copper Bar from Brugan · not mailed yet"
     assert (rows["mail"]["character"], rows["mail"]["note"]) == ("Brugan", "to Amaya · for crafting Copper Rod")
     flipped = plan(4, 10)                                                       # now Brugan holds the most
@@ -326,8 +326,10 @@ def test_C23_a_re_plan_while_the_bars_are_on_their_way_mails_and_buys_nothing_an
     looks = {BAR: ItemLook("Copper Bar", 1), ROD: ItemLook("Copper Rod", 1, 70, 60.0, "ahf", 20)}
     shown = view_actions(actions, plan_rows(actions, "m", NOW), [])
     arriving = Arriving((on_way,), {ROD: frozenset({BAR})})
-    [row] = plan_views.today_view(shown, NOW, 0, 0.0, looks, RICH, arriving)["rows"]
+    [row] = [r for d in plan_views.week_view(shown, NOW, 0, looks, RICH, arriving)["days"] for r in d["rows"]
+             if r["action"] == "craft"]
     assert row["lines"][0] == "6 Copper Bar from Brugan · mailed Fri 13:40 · on its way"
     other = Arriving((replace(on_way, recipient="Cara-G"),), {ROD: frozenset({BAR})})     # not hers: no line
-    [row] = plan_views.today_view(shown, NOW, 0, 0.0, looks, RICH, other)["rows"]
+    [row] = [r for d in plan_views.week_view(shown, NOW, 0, looks, RICH, other)["days"] for r in d["rows"]
+             if r["action"] == "craft"]
     assert not [line for line in row["lines"] if "on its way" in line]

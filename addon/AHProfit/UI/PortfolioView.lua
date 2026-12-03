@@ -46,15 +46,6 @@ PortfolioView.DETAILS = {
 }
 PortfolioView.SOFT_CODES = { claimed = true, gold_all = true, gold_char = true, limit = true, risk = true }
 
---- Profit % = expected net ÷ cash, whole percent half up (portfolio.profit_pct, D.8).
----@param net number   Expected net, copper
----@param cash number  Gold needed + cost basis of bought stock used, copper
----@return number|nil  nil when the cash is 0
-function PortfolioView.ProfitPct(net, cash)
-  if cash <= 0 then return nil end
-  return math.floor(net * 100 / cash + 0.5)
-end
-
 --- When something happens, as the rows say it (portfolio_view.when_text): "now", "today 18:00" or "Thu 19:00".
 ---@param ms number|nil
 ---@param nowMs number
@@ -85,19 +76,6 @@ function PortfolioView.CapitalLine(snapshot)
   return "portfolio " .. Money(snapshot.capitalBase) .. " · " .. math.floor(snapshot.riskTolerance1000 / 10)
     .. "% risk → limit " .. Money(PortfolioView.RiskLimit(snapshot)) .. committed .. " · capacity "
     .. Money(snapshot.capacity) .. " · " .. Money(math.max(0, snapshot.capacity - snapshot.allocated)) .. " unallocated"
-end
-
---- Best time to buy for a buy moved to now (A76): "now · cheaper than Tue 20–23 (5s 36c)".
----@param rc table          The repriced candidate (buyNow, windowHour, expectedEach)
----@param windowHours number|nil  The buy window's length; nil leaves the end out
----@param offsetMs number
----@return string|nil       nil unless the buy moved to now
-function PortfolioView.BuyTime(rc, windowHours, offsetMs)
-  if not rc.buyNow then return nil end
-  local day, clock = ViewModel.Clock(rc.windowHour * HOUR_MS, offsetMs)
-  local hour = tonumber(clock:sub(1, 2))
-  local span = windowHours and (hour .. "–" .. ((hour + windowHours) % 24)) or tostring(hour)
-  return "now · cheaper than " .. day .. " " .. span .. " (" .. Money(ViewModel.RoundHalfUp(rc.expectedEach)) .. ")"
 end
 
 --- A status text's reason code (selection.reason_code).

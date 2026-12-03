@@ -96,6 +96,9 @@ def test_MCP11_every_page_answers_within_its_lists_limit(ctx):
         assert len(json.dumps(out)) < 256 * 1024
     inventory = get_page(ctx, {"page": "inventory", "character": "Amaya-Grommash"})["data"]
     assert all(r["character"] == "Amaya" for r in inventory["rows"]) and "details" not in inventory
+    today = get_page(ctx, {"page": "today", "limit": 200})["data"]                 # the Portfolio's Now rows (D113)
+    ranked = get_page(ctx, {"page": "portfolio", "limit": 200})["data"]["rows"]
+    assert today["rows"] and today["rows"] == [r for r in ranked if r["group"] == "Now"] and list(today["groups"]) == ["Now"]
 
 
 def test_MCP12_item_is_the_dashboards_item_detail(ctx):

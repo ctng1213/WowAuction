@@ -272,8 +272,8 @@ describe("PortfolioView", function()
     local windows = { { start = 137, hours = 5 }, { start = 166, hours = 4 } }
     assert_eq({ select(2, PV.WindowAt(windows, World.At(5, 19))), select(2, PV.WindowAt(windows, World.At(0, 1))),
                 PV.WindowAt(windows, World.At(0, 3)) }, { 1, 2, nil }, "Sun 22:00-02:00 wraps into Monday")
-    assert_eq({ PV.PerDay(3), PV.PerDay(2.66), PV.When(World.NOW - 1, World.NOW, 0), PV.When(World.TONIGHT, World.NOW, 0),
-                PV.ProfitPct(6306, 5100), PV.ProfitPct(134, 0) }, { "3", "2.7", "now", "today 18:00", 124, nil })
+    assert_eq({ PV.PerDay(3), PV.PerDay(2.66), PV.When(World.NOW - 1, World.NOW, 0), PV.When(World.TONIGHT, World.NOW, 0) },
+              { "3", "2.7", "now", "today 18:00" })
     local base = { row = { action = "buy", verb = "buy", saleText = "Thu 19:00" }, now = true, net = 4480 }
     assert_eq(PV.PlanNote(base), "buy now · sell Thu 19:00")
     base.row.timed = { slotText = "Tue 20:00" }
