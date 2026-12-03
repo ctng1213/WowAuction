@@ -424,5 +424,131 @@
   },
   "expect": 85,
   "why": "100c x 0.805 = 80.5c rounds half up to 81c, then is raised to the low bound 85c; no high bound to lower it"
+ },
+ {
+  "id": "W18",
+  "name": "a selling window above a sold level is a best time",
+  "call": "beats_level",
+  "args": {
+   "side": "sell",
+   "how": 1.15,
+   "level": 100,
+   "low": 80,
+   "high": 150
+  },
+  "expect": true,
+  "why": "floor(100 x 1.15 + 0.5) = 115c, inside 80-150, above the 100c level"
+ },
+ {
+  "id": "W18",
+  "name": "an ask level caps every selling window at itself",
+  "call": "beats_level",
+  "args": {
+   "side": "sell",
+   "how": 1.15,
+   "level": 100,
+   "low": 100,
+   "high": 100
+  },
+  "expect": false,
+  "why": "115c clamps to the 100c high bound: no better than the level (Dark Iron Residue's three 1s windows)"
+ },
+ {
+  "id": "W18",
+  "name": "a flat hour pattern is no best time",
+  "call": "beats_level",
+  "args": {
+   "side": "sell",
+   "how": 1.0,
+   "level": 100,
+   "low": 80,
+   "high": 150
+  },
+  "expect": false,
+  "why": "100c = the level"
+ },
+ {
+  "id": "W18",
+  "name": "a premium that rounds away is no best time",
+  "call": "beats_level",
+  "args": {
+   "side": "sell",
+   "how": 1.004,
+   "level": 100,
+   "low": 80,
+   "high": 150
+  },
+  "expect": false,
+  "why": "floor(100.4 + 0.5) = 100c = the level"
+ },
+ {
+  "id": "W18",
+  "name": "without a level the hour pattern decides",
+  "call": "beats_level",
+  "args": {
+   "side": "sell",
+   "how": 1.15,
+   "level": null,
+   "low": null,
+   "high": null
+  },
+  "expect": true,
+  "why": "how 1.15 > 1"
+ },
+ {
+  "id": "W18",
+  "name": "without a level a flat hour is no best time",
+  "call": "beats_level",
+  "args": {
+   "side": "sell",
+   "how": 1.0,
+   "level": null,
+   "low": null,
+   "high": null
+  },
+  "expect": false,
+  "why": "how 1.0 is not above 1"
+ },
+ {
+  "id": "W19",
+  "name": "a buying window below a sold level is a best time",
+  "call": "beats_level",
+  "args": {
+   "side": "buy",
+   "how": 0.85,
+   "level": 100,
+   "low": 80,
+   "high": 150
+  },
+  "expect": true,
+  "why": "85c, inside 80-150, below the 100c level"
+ },
+ {
+  "id": "W19",
+  "name": "a low bound at the level caps every buying window",
+  "call": "beats_level",
+  "args": {
+   "side": "buy",
+   "how": 0.85,
+   "level": 100,
+   "low": 100,
+   "high": 150
+  },
+  "expect": false,
+  "why": "85c clamps to the 100c low bound"
+ },
+ {
+  "id": "W19",
+  "name": "without a level a cheaper hour is a best time",
+  "call": "beats_level",
+  "args": {
+   "side": "buy",
+   "how": 0.85,
+   "level": null,
+   "low": null,
+   "high": null
+  },
+  "expect": true,
+  "why": "how 0.85 < 1"
  }
 ]

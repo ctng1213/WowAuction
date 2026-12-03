@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ahsync.engine.prices import (clamp_bounds, forecast, 
+from ahsync.engine.prices import (beats_level, clamp_bounds, forecast, 
     DAY_MS, HOUR_MS, cur_others, drop_suspect, median, percentile, post_price, relist_price, suspect_price, trend7,
     weekday_hour,
     window_median,
@@ -158,3 +158,15 @@ def test_FM31_a_lone_out_of_range_close_is_left_out_of_the_statistics_until_conf
     far = closes[:10] + [(10 * HOUR_MS, 1)] + closes[11:90] + [(90 * HOUR_MS, 1)] + closes[91:]
     assert len(drop_suspect(far, 40, 50)) == 98                   # 80 h apart: neither confirms the other
     assert drop_suspect(lone, None, 50) == lone and drop_suspect([], 40, 50) == []
+
+
+@pytest.mark.parametrize("s", [s for s in SHARED if s["call"] == "beats_level" and s["id"] == "W18"], ids=lambda s: s["name"])
+def test_W18_a_best_selling_time_shown_must_price_above_the_level(s):
+    a = s["args"]
+    assert beats_level(a["side"], a["how"], a["level"], a["low"], a["high"]) is s["expect"], s["why"]
+
+
+@pytest.mark.parametrize("s", [s for s in SHARED if s["call"] == "beats_level" and s["id"] == "W19"], ids=lambda s: s["name"])
+def test_W19_a_best_buying_time_shown_must_price_below_the_level(s):
+    a = s["args"]
+    assert beats_level(a["side"], a["how"], a["level"], a["low"], a["high"]) is s["expect"], s["why"]
