@@ -94,7 +94,7 @@ CD28
 SM23 SM24
 
 # Sudden movers batch (SPEC §3.3.7, §3.5; docs/plans/sudden-movers.md; mockup docs/mockups/sudden-risers.html, approved 2026-12-03)
-RS1-RS24
+RS13 RS22
 D115-D119
 BZ74-BZ75
 SEC24
