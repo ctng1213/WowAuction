@@ -82,8 +82,12 @@ class Browser:
         marker = Path(self.profile) / "DevToolsActivePort"
         deadline = time.monotonic() + self.timeout_s
         while time.monotonic() < deadline:
-            if marker.exists() and marker.read_text().strip():
-                return int(marker.read_text().splitlines()[0])
+            try:                                   # on Windows the browser holds the file locked while writing it
+                lines = marker.read_text().splitlines()
+            except OSError:
+                lines = []
+            if len(lines) >= 2 and lines[0].strip().isdigit():   # complete: the port, then the browser's path
+                return int(lines[0])
             time.sleep(0.05)
         raise TimeoutError("the browser did not open its DevTools port")
 
