@@ -261,45 +261,6 @@ def _cells(a: ViewAction, ctx: ViewContext, chances: dict[str, float], crafts: d
                  lines, chain)
 
 
-def today_view(actions: Sequence[ViewAction], now_ms: int, offset_ms: int, min_sell_prob: float,
-               looks: dict[int, ItemLook], total_gold: int, arriving: Arriving = Arriving()) -> dict:
-    """The Today tab: what to do now, best expected net first (SPEC §3.4 Today list, D1, D2, D16, D62, D64).
-
-    "Now" is any open action due within the next hour; a chain is one row (its steps are lines), and holds and vendor
-    sales are no rows. Ties go to the higher chance, then the item name, then the character, so the order is always
-    the same (§8.6). Rows whose chance is below min_sell_prob are hidden and counted; rows with nothing to sell, and
-    rows of items whose volume is unknown (their chance is a default, D58), never are.
-
-    Args:
-        actions: The plan, with history.
-        now_ms: Now.
-        offset_ms: Local time minus UTC.
-        min_sell_prob: The filter (config min_sell_prob, or the page's dropdown).
-        looks: Item key -> name and market activity.
-        total_gold: All your gold.
-        arriving: Mail on its way, for the lines under the crafts that use it (C23).
-
-    Returns:
-        {"rows": [...], "hidden": n, "total": money of the shown rows' nets, "decisions": the Needs a decision rows}.
-    """
-    due = [a for a in actions if a.status in ("pending", "late") and a.at_ms < now_ms + HOUR_MS]
-    shown, chains, folds = collapse(due, actions)
-    nets = counted(shown, min(a.at_ms for a in shown) if shown else now_ms, now_ms + HOUR_MS, offset_ms)
-    ctx = ViewContext(chains, folds, nets, looks, offset_ms, arriving)
-    chances, crafts = chain_chances(actions), chain_crafts(actions, looks)
-    rows, hidden = [], 0
-    for a in shown:
-        c = _cells(a, ctx, chances, crafts)
-        if c.p is not None and c.p < min_sell_prob and not looks[a.key].volume_unknown:
-            hidden += 1
-            continue
-        rows.append((-(c.net or 0.0), -(c.p if c.p is not None else -1.0), looks[a.key].name, a.char_id,
-                     _row(a, c, looks[a.key], total_gold, offset_ms)))
-    rows.sort(key=lambda r: r[:4])
-    total = sum(r[4]["sort"]["net"] for r in rows)
-    return {"rows": [r[4] for r in rows], "hidden": hidden, "total": signed_money(total), "decisions": decisions(looks)}
-
-
 def decisions(looks: dict[int, ItemLook]) -> list[dict]:
     """Today's Needs a decision section: the items flagged not selling (SPEC §3.3.3, D43).
 

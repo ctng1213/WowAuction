@@ -1,6 +1,6 @@
 # Do next: plan (2026-11-29)
 
-Status: **design approved by the user 2026-11-29** (mockup [docs/mockups/do-next.html](../mockups/do-next.html), commit `3edd459`; spec merge `b240a10`: SPEC §3.4D.11 and the planned rows in §3.4D.6, §3.4D.7, §3.5, §3.6, §4.3, §8.5). The scenarios PF31, PF32, DN1–DN14, D109–D114, A107–A113, UI32, SEC23 and EX26 are pending. §6's questions 1–4 were answered on 2026-11-29 (§1, 15–18). **Standing approval given 2026-11-30.** Milestones M1–M7 then run one at a time, in three PRs.
+Status: **design approved by the user 2026-11-29** (mockup [docs/mockups/do-next.html](../mockups/do-next.html), commit `3edd459`; spec merge `b240a10`: SPEC §3.4D.11 and the planned rows in §3.4D.6, §3.4D.7, §3.5, §3.6, §4.3, §8.5). The scenarios PF31, PF32, DN1–DN14, D109–D114, A107–A113, UI32, SEC23 and EX26 are pending. §6's questions 1–4 were answered on 2026-11-29 (§1, 15–18). **Standing approval given 2026-11-30.** Milestones M1–M7 then run one at a time, in three PRs. **M1–M7 built** (M7 on 2026-12-02); the batch's IDs are out of `tests/pending_scenarios.txt`.
 
 ## 0. The objective
 
@@ -126,6 +126,25 @@ Decided in M4 (2026-11-30):
 - **M5 as built** (2026-12-01): the tab without a snapshot turns `ViewModel.Today`'s rows (Min chance 0; the list applies it) into Do next rows (`PortfolioView.OwnBuild`), so A15, A52, A71, A74 and the old Today layout tests now read the Do next list; record lines stay on the AH panel's Post list. The minimap repeats the window's Now and Later headings exactly (`WindowLines.NowLater`; the user, 2026-12-01: it read "40 actions" from the old Today count while the list showed far fewer). A113's addon half needed no code: `Adapt.Unexecuted` already drops a candidate a local position executed; A113 is its test. UI9 now checks the fixed size; its golden is gone.
 - **The window stays a fixed 640 × 480** (the user, 2026-12-01, after mockups of the fixed window's wrapping and a resizable one): SPEC §3.4D.11 and §4.3 corrected; the unused `SetResizable` and min-bounds calls removed from `MainWindow.lua`.
 - **The dashboard's item detail (D105) lists windows as the item tooltip does** (the user, 2026-12-01): up to 3 a side seen in 2 weeks or more, each with its time block, the plan's price, its change against now coloured by the better side, and the line coloured by its percentage; both titles always, saying why when a side has none. Built in M6 (task below); D105 is revised there.
+
+Decided in M6 (2026-12-02):
+
+- **Stage facts, render per request** (P3 as built): `do_next_view.stage` stores each row's facts with its times in ms; `render` places, orders, cuts and writes every text at the request's clock, for each Min chance step, cut and uncut (8 renderings; the page picks one). A payload staged by an older build answers "no refresh yet" until the next refresh. The assistant's `get_page` reads `assistant_view`: one ranked list, no hovers.
+- **The tests' worlds** (as M4): D109 and D111 run on DN9's twelve rows staged as facts (`do_next_world.dashboard_payload`); D110 runs end to end on the refresh fixture world (50s leaves both of its moves under the minimum, 10s funds them); D112 on the dashboard mockup world with one row relabelled under the minimum. Their SCENARIOS rows were rewritten with those numbers.
+- **The dashboard's foot follows D109, not DN13's addon line**: separate parts ("1 position waiting", "9 not funded · best: X (Character), …", "2 need a decision", the hidden line), each with its hover or link.
+- **No adjusted value anywhere on the page** (D111 over "the pool card unchanged"): the pool card under Details loses its Adjusted column (`do_next_view.pool_card`), per the user's 2026-11-30 rule.
+- **The Do next hover prices windows as the addon does, at the request's clock** (the user, 2026-12-02, superseding M6's `IntelWindow.expected_price`): `do_next_view.window_price` is `plan.slot_price` from the values the market file carries (published level and bounds, trend in tenths, ratio in thousandths), so a refresh-time forecast and its unrounded inputs can no longer differ from the addon by a copper. A110 pins one case on both sides (5s 60c, +1.2 %/day, ×1.090, Mon 10:38 to Thu 19:00: 6s 35c). The item detail (D105) keeps `expected_price`: it is built at the refresh, with the price now of that moment, and has no "· now".
+- **A craft waits only for a mail step to its crafter inside its own opportunity**, as the addon's `WaitsFor` (crafts only); a position whose next action is "collect" shows the MAIL badge and the strategy "Position".
+- **A timed buy's planned cost is the buy alone** (the user, 2026-12-02, after the M6 review): `net_now = net − (cost_now − gold_buys)`, and the cost shown now is `gold − gold_buys + cost_now`, so the deposit counts once and stays in Cost. The addon reads `goldBuys`, a trailing field on a timed buy's K line (no version rise: an absent field falls back to the whole gold). DN5, D109, EX26 revised; LESSONS.
+- **Empty state**: the bottom line stays even when no row is left (found in the headless render: the card, and with it the "not funded" link, disappeared).
+
+Decided in M7 (2026-12-02):
+
+- **Today reads the Portfolio's staged payload** (`do_next_view.today_render`; the server and the assistant read the `portfolio` view for `today`), so the two pages can never disagree about Now and no Today payload is staged. The Character filter and each Min chance step are engine-made views; Search only hides the shown rows. The strip counts the whole Now group of the chosen characters (Min chance aside); Free is every character's gold.
+- **The old Today's plan-level rows stay the Week page's** (and the addon's `ViewModel.Today`): D38, D58, D60, D62, D64 and D66 now test Week; D1 and D16 stay as the addon's list (its Lua tests); D2, Today's dashboard-only filter at 0, is retired.
+- **D58's exception does not carry over to the dashboard**: Today's Min chance is the Do next rule's (DN10) and hides a volume-unknown row like any other; the addon's own list keeps D58. The user, 2026-12-02: follow the Do next rule (no exception on the dashboard).
+- **Dead code retired under coverage**: `plan_views.today_view`; `portfolio_view`'s tiles, sections B and C and their helpers (`today_row` is now `opp_cells`); the addon's `PortfolioView.ProfitPct` and `BuyTime` (called by nothing since the tab and the tooltip were rebuilt; A76's "now · cheaper than …" line is no longer drawn, its row revised).
+- **D114's browser** is the machine's Chrome or Edge, driven over the DevTools protocol by `tests/support/headless.py` (standard library); the test skips where none is installed.
 
 ## 2. Working rules
 

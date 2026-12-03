@@ -15,6 +15,7 @@ from ahsync.engine.patterns import Window
 from ahsync.engine.plan_views import ItemLook, ViewAction
 from ahsync.engine.profile import unpack
 from ahsync.engine.views import COLUMN_HELP, round_half_up
+from ahsync.export.market_lua import data_weeks
 from ahsync.history.reads import ItemInfo
 from ahsync.intel.contract import IntelWindow, ItemIntel
 from ahsync.recommend.pages import DE_KIND
@@ -34,17 +35,18 @@ def windows_of(windows: tuple[IntelWindow, ...]) -> tuple[Window, ...]:
     return tuple(Window(w.start_slot, w.hours, 0.0, w.how_avg, w.weeks, w.best_slot) for w in windows)
 
 
-def _best(w: IntelWindow | None, pct: float | None) -> BestWindow | None:
-    """An intelligence window as the market lines' best window (TT38).
+def _best(windows: tuple[IntelWindow, ...], sell: bool) -> tuple[BestWindow, ...]:
+    """Intelligence windows as the market lines' windows (TT38, D105).
 
     Args:
-        w: The item's top window, or None.
-        pct: Its percentage (chance24 or found_share).
+        windows: The item's windows of one side, best first.
+        sell: Selling windows (their chance24) or buying ones (their found_share).
 
     Returns:
-        The BestWindow; None without a window.
+        The BestWindows, same order.
     """
-    return None if w is None else BestWindow(w.expected_price, w.best_slot, w.weeks, pct)
+    return tuple(BestWindow(w.expected_price, w.start_slot, w.hours, w.weeks, w.chance24 if sell else w.found_share)
+                 for w in windows)
 
 
 def de_mats(info: ItemInfo | None, stats: dict[int, ItemIntel], names: dict[int, str]) -> tuple[Mat, ...] | None:
@@ -79,12 +81,11 @@ def line_facts(s: ItemIntel, info: ItemInfo | None, mats: tuple[Mat, ...] | None
     Returns:
         The LineFacts.
     """
-    buy, sell = (s.buy_windows or (None,))[0], (s.sell_windows or (None,))[0]
     return LineFacts(s.cur, s.cur_age_ms, s.med7, s.med14, s.med30, s.units_on_ah, s.supply7, s.supply14,
                      s.median_daily_supply, s.sell_chance, s.commodity, s.sell_through, s.sell_through_how,
-                     _best(buy, buy.found_share if buy else None), _best(sell, sell.chance24 if sell else None), mats,
+                     _best(s.buy_windows, False), _best(s.sell_windows, True), mats,
                      vendor_text(info.vendor_sell if info else None, bool(info and info.vendor_src == "game")),
-                     coverage30)
+                     coverage30, data_weeks(s))
 
 
 def detail_facts(look: ItemLook, s: ItemIntel, info: ItemInfo | None = None, lines: LineFacts | None = None

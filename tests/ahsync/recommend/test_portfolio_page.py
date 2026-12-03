@@ -7,8 +7,10 @@ import pytest
 
 from ahsync.config import Config
 from ahsync.db.sqlite import Database
+from ahsync.engine.do_next_view import render
 from ahsync.engine.portfolio import PortfolioSettings
 from ahsync.engine.positions import committed
+from ahsync.engine.sell_record import Record
 from ahsync.recommend import portfolio
 from ahsync.recommend.portfolio_page import portfolio_page, prices_stale
 from ahsync.recommend.positions_pass import clock_of, current, plan_steps, views
@@ -57,23 +59,32 @@ def test_the_page_shows_the_runs_capital_its_rows_and_brugans_bars_as_a_position
     ids = [f"a{i}" for i in range(len(plan.actions))]
     held = views(state, positions, [c for c, _ in CHARS], plan_steps(plan.actions), STATS,
                  clock_of(NOW, 0, PortfolioSettings()))
-    page = portfolio_page(CHARS, plan, ids, STATS, ITEMS, NOW, 0, cfg, NOW, held)
-    tiles = {t["label"]: t for t in page["tiles"]}
-    assert tiles["Gold in hand"]["value"] == "50g" and tiles["Gold in hand"]["detail"] == "Amaya 10g · Brugan 40g"
-    assert tiles["Committed capital"]["value"] == "54s"                              # the bars at what Brugan paid
-    [bars] = page["positions"]["rows"]
+    page = render(portfolio_page(CHARS, plan, ids, STATS, ITEMS, NOW, 0, cfg, NOW, held), NOW)
+    strip = {t["label"]: t for t in page["strip"]}
+    assert strip["Free"]["value"] == "50g" and strip["Free"]["detail"] == "Amaya 10g · Brugan 40g"
+    assert strip["Tied up"]["value"] == "54s"                                         # the bars at what Brugan paid
+    [bars] = page["positions"]["rows"]                                                # Details' Active positions
     assert (bars["item"], bars["character"], bars["cost_left"]) == ("Copper Bar", "Brugan", "54s")
-    [gloves] = page["today"]["by_min"]["0"]["excluded"]                               # the run's one candidate
-    assert (gloves["item"], gloves["status"], gloves["detail"], gloves["strategy"]) == (
-        "Scouting Gloves of the Monkey", "Required profession unavailable: Enchanting 1", "no character has Enchanting",
-        "Disenchant")
+    [gloves] = page["not_funded"]                                                     # the run's one candidate
+    assert (gloves["item"], gloves["group"], gloves["status"], gloves["detail"], gloves["short"]) == (
+        "Scouting Gloves of the Monkey", "blocked", "Required profession unavailable: Enchanting 1",
+        "no character has Enchanting", "needs Enchanting 1")
     assert page["empty"]["title"] == "No new opportunities: every candidate is excluded"
-    assert page["risk"]["selected"] == 30
+    assert page["risk"]["selected"] == 30 and page["min_profit"]["selected"] == cfg.min_profit
 
 
 def test_without_characters_the_page_says_so_and_has_no_rows(state):
-    page = portfolio_page([], None, [], STATS, ITEMS, NOW, 0, Config(markets=(M,)), NOW)
+    page = render(portfolio_page([], None, [], STATS, ITEMS, NOW, 0, Config(markets=(M,)), NOW), NOW)
     assert page["empty"]["title"] == "No characters yet" and page["positions"]["rows"] == []
+    assert page["rows"] == {} and page["strip"][0]["detail"] == "no characters yet"
+
+
+def test_D109_an_item_not_selling_needs_a_decision_until_it_has_a_rule(state):
+    stuck = {BAR: Record(0.0, 3.0, 3, 3, False, True), ROD: Record(0.0, 3.0, 3, 3, False, True)}
+    page = render(portfolio_page(CHARS, None, [], STATS, ITEMS, NOW, 0, Config(markets=(M,)), NOW, (), stuck,
+                                 frozenset({ROD})), NOW)                  # Copper Rod is ruled (no_buy, ignore, keep)
+    [decide] = [f for f in page["foot"] if "decision" in f["text"]]
+    assert decide["text"] == "1 needs a decision" and decide["hover"] == ["Copper Bar · not selling"]
 
 
 def test_market_data_is_too_old_when_the_freshest_price_is_more_than_a_day_old():

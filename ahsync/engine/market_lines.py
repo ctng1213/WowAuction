@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ahsync.engine.do_next import buy_window_line, sell_window_line, window_shown, window_tone
 from ahsync.engine.patterns import WEEKDAYS
-from ahsync.engine.views import delta_percent, money, round_half_up
+from ahsync.engine.views import delta_percent, money, round_half_up, signed_money
 
 HOUR_MS = 3_600_000
 MINUTE_MS = 60_000
@@ -22,8 +23,10 @@ HELP = {
                         "never sales.",
     "Sell Chance Now": "Now: the chance a 24 h auction posted now at the market price sells before it expires. 7, 14 "
                        "and 30 days: the share of listings at the lowest price that sold.",
-    "Best Buy Time": "The best buying window's expected price, its best hour, and how often it offered that price.",
-    "Best Sell Time": "The best selling window's expected price, its best hour, and the chance a 24 h post then sells.",
+    "Best Buy Time": "Up to 3 buying windows seen in 2 weeks or more: the plan's price there, its change against now "
+                     "and the weeks seen; coloured by how often it offered that price.",
+    "Best Sell Time": "Up to 3 selling windows seen in 2 weeks or more: the plan's price there, its change against now "
+                      "and the weeks seen; coloured by the chance a 24 h post then sells.",
     "Disenchant Value": "One disenchant's materials at their prices now, against the item's price now.",
     "Vendor Price": "What a merchant pays for one.",
 }
@@ -31,11 +34,12 @@ HELP = {
 
 @dataclass(frozen=True)
 class BestWindow:
-    """An item's best buying or selling window, as the line shows it (TT38)."""
+    """One of an item's buying or selling windows, as its line shows it (TT38, D105)."""
 
-    price: int | None             # its expected price, copper
-    best_slot: int                # its best hour, UTC slot 0-167
-    weeks: int                    # weeks of data behind it
+    price: int | None             # its expected price, copper (the plan's price there)
+    start_slot: int               # its first hour, UTC slot 0-167
+    hours: int                    # its length in hours
+    weeks: int                    # weeks it was seen
     pct: float | None             # a selling window's 24 h chance or a buying window's found share, 0-1
 
 
@@ -67,11 +71,12 @@ class LineFacts:
     commodity: bool | None
     sell_through: tuple[float | None, float | None, float | None] = (None, None, None)
     sell_through_how: str = "---"
-    buy: BestWindow | None = None
-    sell: BestWindow | None = None
+    buy: tuple[BestWindow, ...] = ()      # best first
+    sell: tuple[BestWindow, ...] = ()
     mats: tuple[Mat, ...] | None = None    # None when the item can't be disenchanted
     vendor: str = "unknown"                # item_detail.vendor_text's line
     coverage30: int | None = None          # hours the market was observed in the last 720
+    data_weeks: int | None = None          # the item's weeks of data (market_lua.data_weeks), for "5/6 wk"
 
 
 def qualifier(now: int | None, v7: int | None, v14: int | None, v30: int | None) -> tuple[str | None, str]:
@@ -191,23 +196,91 @@ def _thousands(units: int | None) -> str:
     return "—" if units is None else f"{units:,}"
 
 
-def _best(label: str, w: BestWindow, est: bool, offset_ms: int) -> dict:
-    """Best Buy / Best Sell Time (TT38): price, local best hour, percentage; the strength as the word.
+def window_text(start_slot: int, hours: int, offset_ms: int) -> str:
+    """A window as the best-times lines write it, in local time (DN12, TT38; the addon's DoNextLines.WindowText).
 
     Args:
-        label: "Best Buy Time" | "Best Sell Time".
-        w: The window.
-        est: Mark the percentage est. (a selling window of an item that is no commodity).
+        start_slot: Its first hour of the week, 0 = Mon 00:00 UTC.
+        hours: Its length in hours.
         offset_ms: Local time minus UTC, ms.
 
     Returns:
-        The row.
+        "Thu 17:00–22:00".
     """
-    local = (w.best_slot + offset_ms // HOUR_MS) % SLOTS
-    when = f"{WEEKDAYS[local // 24]} {local % 24:02d}:00"
-    text = f"{money(w.price)} · {when} · {percent(w.pct)}" + (" est." if est and w.pct is not None else "")
-    word, cls = strength(w.weeks)
-    return _row(label, [[text, ""]], word=word, word_class=cls)
+    start = (start_slot + offset_ms // HOUR_MS) % SLOTS
+    return f"{WEEKDAYS[start // 24]} {start % 24:02d}:00–{(start + hours) % 24:02d}:00"
+
+
+def delta_span(side: str, price: int | None, cur: int | None) -> list | None:
+    """A window's change against now in its own colour (TT38, A110; the addon's DoNextLines.DeltaSpan).
+
+    Args:
+        side: "sell" | "buy".
+        price: The window's price each, copper; None without one.
+        cur: The price now, copper; None when not listed.
+
+    Returns:
+        [the change as the line writes it ("+74c", "−10c"), "pos" | "neg"]: green on the better side (selling
+        above now, buying below it), red on the worse; None without a change (either unknown, or it rounds to 0).
+    """
+    if price is None or cur is None:
+        return None
+    sign = round_half_up(price - cur) * (-1 if side == "buy" else 1)
+    if sign == 0:
+        return None
+    return [signed_money(price - cur), "pos" if sign > 0 else "neg"]
+
+
+def line_parts(line: str, delta: list | None, cls: str) -> list[list[str]]:
+    """A best-times line cut into coloured parts, so the page only draws them (DN12, TT38).
+
+    Args:
+        line: The whole line, its change written " · <change>" after the price.
+        delta: delta_span's, or None.
+        cls: The line's own colour class ("pos", "amber", "neg" or "").
+
+    Returns:
+        [[text, class], ...]: the line in its colour, its change in the change's colour.
+    """
+    at = -1 if delta is None else line.find(" · " + delta[0])
+    if at < 0:
+        return [[line, cls]]
+    cut = at + 3 + len(delta[0])
+    return [[line[:at + 3], cls], [delta[0], delta[1]], [line[cut:], cls]]
+
+
+NO_WINDOW = {"sell": "no hour sells better than another", "buy": "no hour is reliably cheaper"}   # TT38
+TONE_CLASS = {"good": "pos", "fair": "amber", "poor": "neg"}       # do_next.window_tone -> the page's classes
+
+
+def _best(side: str, windows: tuple[BestWindow, ...], cur: int | None, data_weeks: int | None,
+          offset_ms: int) -> list[dict]:
+    """Best Buy / Best Sell Time as the item tooltip shows them (TT38, D105; the user, 2026-12-01).
+
+    Args:
+        side: "buy" | "sell".
+        windows: The item's windows of that side, best first.
+        cur: The price now, copper; None when not listed.
+        data_weeks: The item's weeks of data; None when unknown.
+        offset_ms: Local time minus UTC, ms.
+
+    Returns:
+        The title with the best shown window's strength as its word, then a line per window (the top 3 seen in 2
+        weeks or more: "1. Fri 17:00–21:00 · 6s 10c · +74c · 5/6 wk"), coloured by its percentage, its change by the
+        better side; with none shown, the title alone saying why, muted.
+    """
+    label = "Best Buy Time" if side == "buy" else "Best Sell Time"
+    shown = [w for w in windows if window_shown(w.weeks)][:3]
+    if not shown:
+        return [_row(label, [[NO_WINDOW[side], "muted"]])]
+    word, cls = strength(shown[0].weeks)
+    write = buy_window_line if side == "buy" else sell_window_line
+    rows = [_row(label, [], word=word, word_class=cls)]
+    for n, w in enumerate(shown, 1):
+        line = write(n, window_text(w.start_slot, w.hours, offset_ms), w.price, w.weeks, data_weeks, cur)
+        tone = TONE_CLASS.get(window_tone(None if w.pct is None else round_half_up(w.pct * 1000)) or "", "")
+        rows.append(_row("", line_parts(line, delta_span(side, w.price, cur), tone), indent=True))
+    return rows
 
 
 def _disenchant(mats: tuple[Mat, ...], cur: int | None) -> list[dict]:
@@ -247,7 +320,8 @@ def market_lines(f: LineFacts, offset_ms: int) -> dict:
 
     Returns:
         {"heading", "coverage", "rows": [row]} with rows Market Price, Market Inventory, Sell Chance Now, Best Buy
-        Time and Best Sell Time (each when the item has the window), Disenchant Value and its materials (when it can
+        Time and Best Sell Time (each a title, then up to 3 window lines, or the title saying why it has none; TT38),
+        Disenchant Value and its materials (when it can
         be disenchanted) and Vendor Price.
     """
     word, cls = qualifier(f.cur, f.med7, f.med14, f.med30)
@@ -262,10 +336,8 @@ def market_lines(f: LineFacts, offset_ms: int) -> dict:
     est = "class est." if "c" in f.sell_through_how else ("est." if f.commodity is False else None)
     rows.append(_row("Sell Chance Now", [[f"{percent(f.sell_chance)}{at}", ""]],
                      tuple(percent(s) for s in f.sell_through), est, "amber" if est else ""))
-    if f.buy is not None:
-        rows.append(_best("Best Buy Time", f.buy, False, offset_ms))
-    if f.sell is not None:
-        rows.append(_best("Best Sell Time", f.sell, f.commodity is False, offset_ms))
+    rows += _best("buy", f.buy, f.cur, f.data_weeks, offset_ms)
+    rows += _best("sell", f.sell, f.cur, f.data_weeks, offset_ms)
     if f.mats is not None:
         rows += _disenchant(f.mats, f.cur)
     rows.append(_row("Vendor Price", [[f.vendor, ""]]))

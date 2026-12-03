@@ -76,7 +76,7 @@ def test_MCP11_get_page_serves_the_page_as_the_dashboard_orders_it(ctx):
                                                        "inventory do"),
     ({"page": "gathering", "character": "Cara-Grommash"}, "No character Cara-Grommash on this page; its characters "
                                                           "are: Amaya-Grommash, Brugan-Grommash"),
-    ({"page": "portfolio", "sort": "profit"}, "This page has no single list of rows to sort or search"),
+    ({"page": "week", "sort": "profit"}, "This page has no single list of rows to sort or search"),
     ({"page": "flip", "limit": 0}, "limit must be a whole number from 1 to 200"),
     ({"page": "flip", "limit": True}, "limit must be a whole number from 1 to 200"),
     ({"page": "flip", "market": "forever.rp.alliance.us"}, "market must be one of: forever.pvp.horde.us"),
@@ -96,6 +96,9 @@ def test_MCP11_every_page_answers_within_its_lists_limit(ctx):
         assert len(json.dumps(out)) < 256 * 1024
     inventory = get_page(ctx, {"page": "inventory", "character": "Amaya-Grommash"})["data"]
     assert all(r["character"] == "Amaya" for r in inventory["rows"]) and "details" not in inventory
+    today = get_page(ctx, {"page": "today", "limit": 200})["data"]                 # the Portfolio's Now rows (D113)
+    ranked = get_page(ctx, {"page": "portfolio", "limit": 200})["data"]["rows"]
+    assert today["rows"] and today["rows"] == [r for r in ranked if r["group"] == "Now"] and list(today["groups"]) == ["Now"]
 
 
 def test_MCP12_item_is_the_dashboards_item_detail(ctx):

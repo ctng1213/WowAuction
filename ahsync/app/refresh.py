@@ -104,7 +104,8 @@ def _stage_plan(db: Database, market: str, characters: list[tuple[str, int]], in
     pages = plan_pages(shown, intel_items, items, sum(g for _, g in characters), now_ms, offset_ms, db.cost_basis(),
                        records, Arriving(tuple(db.transit(char_ids)), uses))                      # C23
     pages["portfolio"] = portfolio_page(characters, plan, [r[0] for r in rows], intel_items, items, now_ms,
-                                        offset_ms, cfg, built_ms, held)                            # SPEC §3.5, M13
+                                        offset_ms, cfg, built_ms, held, records,
+                                        frozenset(db.item_rules()))                                 # SPEC §3.5, D109
     pages["inventory"] = inventory_page(db, [c for c, _ in characters], [a for a in shown if a.status == "pending"],
                                         intel_items, items, offset_ms, coverage30)                # D105
     return pages, actions, plan.accounting.remaining_capacity if plan else None

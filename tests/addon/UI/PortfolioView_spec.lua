@@ -142,6 +142,17 @@ describe("PortfolioView", function()
     World.Unname(Stubs)
   end)
 
+  it("A107 a timed buy's deposit stays in its cost now and out of its net now (DN5)", function()
+    World.Name(Stubs)
+    local o = World.DoNext()
+    local tl = o.candidates[6]
+    tl.goldBuys, tl.gold = tl.gold, tl.gold + 60                      -- the buy 1g 60s 80c and a 60c deposit
+    World.Boot(Stubs, o)
+    local thick = Placed(View(), "Thick Leather")
+    assert_eq({ thick.net, thick.cost }, { 4480, tl.gold - tl.goldBuys + 17100 },
+              "55s − (1g 71s − 1g 60s 80c) = 44s 80c as before; the cost now keeps the 60c deposit")
+  end)
+
   it("A113 buying Thick Leather now, before its Tue 20:00 slot, opens a local position at once: its row leaves Now", function()
     World.Name(Stubs)
     local o = World.DoNext()
@@ -261,8 +272,8 @@ describe("PortfolioView", function()
     local windows = { { start = 137, hours = 5 }, { start = 166, hours = 4 } }
     assert_eq({ select(2, PV.WindowAt(windows, World.At(5, 19))), select(2, PV.WindowAt(windows, World.At(0, 1))),
                 PV.WindowAt(windows, World.At(0, 3)) }, { 1, 2, nil }, "Sun 22:00-02:00 wraps into Monday")
-    assert_eq({ PV.PerDay(3), PV.PerDay(2.66), PV.When(World.NOW - 1, World.NOW, 0), PV.When(World.TONIGHT, World.NOW, 0),
-                PV.ProfitPct(6306, 5100), PV.ProfitPct(134, 0) }, { "3", "2.7", "now", "today 18:00", 124, nil })
+    assert_eq({ PV.PerDay(3), PV.PerDay(2.66), PV.When(World.NOW - 1, World.NOW, 0), PV.When(World.TONIGHT, World.NOW, 0) },
+              { "3", "2.7", "now", "today 18:00" })
     local base = { row = { action = "buy", verb = "buy", saleText = "Thu 19:00" }, now = true, net = 4480 }
     assert_eq(PV.PlanNote(base), "buy now · sell Thu 19:00")
     base.row.timed = { slotText = "Tue 20:00" }

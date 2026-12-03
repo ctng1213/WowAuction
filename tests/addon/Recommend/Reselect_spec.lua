@@ -52,9 +52,8 @@ describe("Reselect", function()
     Stubs.Advance(1)
     local rc = AHProfit.Adapt.State().rcs[6]
     assert_eq({ rc.buyNow, rc.gold, rc.net }, { true, 15300, 6280 }, "30 x 5s 10c = 1g 53s; net up 30 x 26c to +62s 80c")
-    local PV, VM = AHProfit.PortfolioView, AHProfit.ViewModel
+    local VM = AHProfit.ViewModel
     assert_eq({ VM.Money(rc.gold), VM.SignedMoney(rc.net) }, { "1g 53s", "+62s 80c" })
-    assert_eq(PV.BuyTime(rc, 3, 0), "now · cheaper than Tue 20–23 (5s 36c)")
     local result = AHProfit.Adapt.Current()
     local view = AHProfit.PortfolioView.Build(result, AHProfit.Adapt.Snapshot(), {}, { nowMs = World.MON + 11 * World.HOUR,
       offsetMs = 0, lookOf = AHProfit.WindowLines.LookOf, itemOf = AHProfit.Market.Item, levelsOf = function() return nil end,
@@ -72,7 +71,6 @@ describe("Reselect", function()
     Stubs.Advance(1)
     local rc = AHProfit.Adapt.State().rcs[6]
     assert_eq({ rc.buyNow, rc.gold, rc.net }, { nil, 16080, 5500 })
-    assert_eq(AHProfit.PortfolioView.BuyTime(rc, 3, 0), nil)
   end)
 
   it("DG5 a funded row's price change reselects; a price change on a row excluded by profession doesn't", function()
