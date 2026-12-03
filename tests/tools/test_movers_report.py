@@ -141,6 +141,20 @@ def test_an_hour_with_no_units_count_is_left_out_of_the_supply_medians(tmp_path)
     assert len(item.units) == len(item.hours) // 2 and {n for _, n in item.units} == {50}
 
 
+def test_the_supply_split_keeps_an_episode_where_it_entered_when_its_supply_later_rises(tmp_path):
+    path = history(tmp_path)
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("UPDATE candles_h1 SET qty = 500 WHERE key = ? AND t >= ?", (RISER, (D0 + 25) * DAY))
+        conn.commit()
+        _, splits, _ = rep.measure(rep.read_items(conn, M), range(D0 + 18, D0 + 31), rep.RISER_VARIANTS[:1], set())
+    finally:
+        conn.close()
+    # entered on D0+22 with 50 units (not up); supply up from D0+27 (newest two days at 500) changes no split
+    assert splits[("up supply not up", rep.DEFAULT_GATE)].entries == 1
+    assert splits[("up supply up 30%+", rep.DEFAULT_GATE)].entries == 0
+
+
 def test_the_sparse_item_is_never_evaluated(tmp_path):
     tallies, _, _ = run(history(tmp_path))
     assert all(SPARSE not in t.items for t in tallies.values())

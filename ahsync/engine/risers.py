@@ -4,7 +4,9 @@ One rule with a direction: a riser ("up") or a faller ("down"). Pure: hourly clo
 and now_ms in, one Mover or None out. Every comparison is in integers (SPEC §3.3).
 """
 
+from bisect import bisect_left
 from dataclasses import dataclass
+from operator import itemgetter
 from typing import Sequence
 
 from ahsync.engine.prices import median
@@ -26,7 +28,7 @@ FALLER_LEVEL_DAYS = 3           # the baseline's oldest and newest 3 days for th
 SUPPLY_UP_RATIO = (13, 10)      # supply up: units x 10 >= units_before x 13
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Mover:
     """One item's open riser or faller episode on the day before now (SPEC §3.3.7).
 
@@ -40,7 +42,7 @@ class Mover:
     extreme: int                    # a riser's highest day median of the episode (Peak); a faller's lowest (Low)
     held_days: int                  # calendar days from the first sustain day to yesterday, inclusive
     state: str                      # riser: rising | holding | fading; faller: falling | holding | recovering
-    units: int | None               # median units listed per hour over the episode's first two days
+    units: int | None               # median units listed per hour over the newest two days (the user, 2026-12-03)
     units_before: int | None        # the same over the baseline days
     days: tuple[int | None, ...]
 
@@ -67,7 +69,7 @@ def supply_up(units: int | None, units_before: int | None) -> bool:
     """The supply flag from the two unit medians (SPEC §3.3.7).
 
     Args:
-        units: Median units listed per hour over the episode's first two days, or None.
+        units: Median units listed per hour over the newest two days, or None.
         units_before: The same over the baseline days, or None.
 
     Returns:
@@ -85,7 +87,8 @@ def mover(closes: Sequence[tuple[int, int]], units: Sequence[tuple[int, int]], n
 
     Args:
         closes: (hour start ms, close copper) hourly closes, any order; days before today are read.
-        units: (hour start ms, units listed) per hour, any order; only the supply flag reads them.
+        units: (hour start ms, units listed) per hour, any order; only the supply flag reads them, and only the
+            hours that have a close.
         now_ms: Now, UTC ms; today's partial day is never used.
         direction: UP for a riser, DOWN for a faller.
 
@@ -103,26 +106,90 @@ def mover(closes: Sequence[tuple[int, int]], units: Sequence[tuple[int, int]], n
     if episode is None:
         return None
     start, baseline = episode
-    return _record(medians, units, start, baseline, yesterday, direction)
+    return _record(medians, same_hours(units, closes), start, baseline, yesterday, direction)
 
 
-def day_medians(closes: Sequence[tuple[int, int]], today: int) -> dict[int, int]:
+def movers(closes: Sequence[tuple[int, int]], units: Sequence[tuple[int, int]], now_ms: int) -> tuple[Mover, ...]:
+    """The item's open riser and faller episodes on the day before now, as the market analysis wants them.
+
+    The same records as mover() for UP then for DOWN, with the day medians computed once and only for the days
+    the walk can read (reach_start()), so a full refresh pays for 36 days of closes, not 90.
+
+    Args:
+        closes: (hour start ms, close copper) hourly closes, any order.
+        units: (hour start ms, units listed) per hour, any order.
+        now_ms: Now, UTC ms.
+
+    Returns:
+        The riser's Mover, the faller's, both (riser first) or neither.
+    """
+    yesterday = now_ms // DAY_MS - 1
+    medians = day_medians(closes, yesterday + 1, reach_start(yesterday))
+    found = [(direction, episode) for direction in (UP, DOWN)
+             if (episode := walk(medians, yesterday, direction)) is not None]
+    if not found:
+        return ()
+    units = same_hours(units, closes)                     # only for a mover: most items are neither
+    return tuple(_record(medians, units, start, baseline, yesterday, direction)
+                 for direction, (start, baseline) in found)
+
+
+def same_hours(units: Sequence[tuple[int, int]], closes: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
+    """The units of the hours that have a close: the units come from the same candles (SPEC §3.3.7).
+
+    Args:
+        units: (hour start ms, units listed) per hour, any order.
+        closes: (hour start ms, close copper) hourly closes, any order.
+
+    Returns:
+        The (hour start ms, units) pairs whose hour has a close, in their order.
+    """
+    hours = {hour_ms for hour_ms, _ in closes}
+    return [(hour_ms, n) for hour_ms, n in units if hour_ms in hours]
+
+
+def reach_start(yesterday: int) -> int:
+    """The oldest day the walk can read: a faller's prior week before the baseline of the walk's first fire.
+
+    Args:
+        yesterday: The newest complete day's number.
+
+    Returns:
+        The day number: yesterday - 35 with the shipped constants (20 lookback days, the sustain days, the
+        baseline and the prior week).
+    """
+    first_fire = yesterday - MOVER_LOOKBACK_DAYS
+    return first_fire - MOVER_SUSTAIN_DAYS + 1 - 2 * MOVER_BASELINE_DAYS
+
+
+def day_medians(closes: Sequence[tuple[int, int]], today: int, first_day: int | None = None) -> dict[int, int]:
     """Each complete UTC day's median close, for days with enough closes (SPEC §3.3.7).
 
     Args:
         closes: (hour start ms, close copper) hourly closes, any order.
         today: Today's UTC day number (floor(ms / 86,400,000)); it and later days are skipped.
+        first_day: The oldest day wanted, or None for every day; older days are skipped.
 
     Returns:
         Day number -> median close in copper, for days with at least MOVER_MIN_CLOSES closes. A close
         of 0 copper or less is not a price (SPEC §3.3: no listing is None, never 0) and is skipped.
     """
-    by_day: dict[int, list[int]] = {}
-    for hour_ms, close in closes:
-        day = hour_ms // DAY_MS
-        if day < today and close > 0:
-            by_day.setdefault(day, []).append(close)
-    return {day: median(values) for day, values in by_day.items() if len(values) >= MOVER_MIN_CLOSES}
+    # Sorted, then each day cut out by bisection: the analysis passes 36 days of ascending closes for every item
+    # in a full refresh, and sorting sorted input is near linear, so no close is handled one by one in Python.
+    ordered = sorted(closes)
+    lo = 0 if first_day is None else bisect_left(ordered, (first_day * DAY_MS,))
+    hi = bisect_left(ordered, (today * DAY_MS,))
+    found: dict[int, int] = {}
+    while lo < hi:
+        day = ordered[lo][0] // DAY_MS
+        end = bisect_left(ordered, ((day + 1) * DAY_MS,), lo, hi)
+        values = list(map(itemgetter(1), ordered[lo:end]))
+        if min(values) <= 0:
+            values = [close for close in values if close > 0]
+        if len(values) >= MOVER_MIN_CLOSES:
+            found[day] = median(values)
+        lo = end
+    return found
 
 
 def walk(medians: dict[int, int], yesterday: int, direction: str) -> tuple[int, int] | None:
@@ -262,7 +329,7 @@ def _record(medians: dict[int, int], units: Sequence[tuple[int, int]], start: in
                  extreme=max(known) if direction == UP else min(known),
                  held_days=yesterday - start + 1,
                  state=state(level, previous, baseline, direction),
-                 units=units_median(units, start, start + MOVER_SUSTAIN_DAYS - 1),
+                 units=units_median(units, yesterday - MOVER_SUSTAIN_DAYS + 1, yesterday),   # sellers now
                  units_before=units_median(units, first_base, start - 1),
                  days=tuple(medians.get(d) for d in range(yesterday - MOVER_SPARK_DAYS + 1, yesterday + 1)))
 

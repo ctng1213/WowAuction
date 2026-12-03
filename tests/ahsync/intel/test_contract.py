@@ -5,9 +5,10 @@ import json
 
 import pytest
 
-from dataclasses import replace
+from dataclasses import asdict, replace
 
 from ahsync.engine import profile
+from ahsync.engine.risers import Mover
 from ahsync.intel.contract import (
     INTEL_SCHEMA_VERSION, IntelVersionError, IntelWindow, ItemIntel, MarketIntelligence, from_json, to_json,
 )
@@ -240,6 +241,61 @@ def test_BZ73_the_sales_profile_round_trips_in_schema_18_and_an_older_document_d
     assert older.sales_profile is None and published_profile(older) == "busy"      # the curve, unheld
     held_thin = replace(linen, sales_profile="thin")                       # a curve today, but not yet 3 days
     assert published_profile(held_thin) == "thin"
+
+
+RISE = Mover("up", 1466, 3405, 3405, 8, "rising", 3395, 2551,
+             (1594, 1380, 1399, 1569, 1466, 1431, 1495, 1788, 1881, 1799, 1873, 2268, 2492, 3405))
+FALL = Mover("down", 294_000, 211_800, 211_800, 8, "falling", 182, 91, (None,) * 13 + (211_800,))
+
+
+def movers_document(movers: dict[int, tuple[Mover, ...]]) -> MarketIntelligence:
+    """A document whose items carry the given movers, the rest none."""
+    return MarketIntelligence("m", 1_000, 900, 1, {k: replace(ITEM, key=k, movers=m) for k, m in movers.items()})
+
+
+def test_BZ75_movers_round_trip_in_schema_19_and_the_schema_18_copy_has_no_column():
+    intel = movers_document({1: (RISE,), 2: (FALL,), 3: (RISE, FALL), 4: ()})
+    back = from_json(to_json(intel))
+    assert {k: i.movers for k, i in back.items.items()} == {1: (RISE,), 2: (FALL,), 3: (RISE, FALL), 4: ()}
+    assert back.items[2].movers[0].days[:13] == (None,) * 13                   # None kept
+    eighteen = json.loads(to_json(intel, schema=18))
+    assert eighteen["schema_version"] == 18 and "movers" not in eighteen["item_fields"]
+    assert all(i.movers == () for i in from_json(json.dumps(eighteen)).items.values())   # an 18 reader: no movers
+
+
+@pytest.mark.parametrize("bad", [
+    {k: v for k, v in asdict(RISE).items() if k != "state"},                 # a missing field
+    {**asdict(RISE), "baseline": -1466},                                     # a negative baseline
+    {**asdict(RISE), "direction": "sideways"},                               # neither up nor down
+    {**asdict(RISE), "days": list(RISE.days[1:])},                           # 13 day medians
+    {**asdict(RISE), "state": "falling"},                                    # a faller's state on a riser
+    {**asdict(RISE), "held_days": True},                                     # a bool is not a count
+])
+def test_FM93_a_malformed_mover_drops_that_items_movers_alone_with_one_log_line(bad, caplog):
+    body = json.loads(to_json(movers_document({1: (RISE,), 2: (RISE, FALL)})))
+    row = dict(zip(body["item_fields"], body["items"]["1"]))
+    row["movers"] = [{**bad, "days": list(bad["days"])} if "days" in bad else bad]
+    body["items"]["1"] = [row[name] for name in body["item_fields"]]
+    with caplog.at_level("WARNING", logger="ahsync.intel.contract"):
+        items = from_json(json.dumps(body)).items
+    assert items[1].movers == () and items[2].movers == (RISE, FALL)
+    assert len(caplog.records) == 1 and "item '1':" in caplog.records[0].getMessage()
+
+
+def test_FM93_two_records_in_one_direction_or_a_non_list_are_dropped_too(caplog):
+    body = json.loads(to_json(movers_document({1: (RISE,)})))
+    index = body["item_fields"].index("movers")
+    for value in ([body["items"]["1"][index][0]] * 2, {"up": 1}):
+        body["items"]["1"][index] = value
+        assert from_json(json.dumps(body)).items[1].movers == ()
+    assert len(caplog.records) == 2
+
+
+def test_the_reader_puts_the_riser_first_whatever_the_document_order():
+    body = json.loads(to_json(movers_document({1: (RISE, FALL)})))
+    index = body["item_fields"].index("movers")
+    body["items"]["1"][index].reverse()
+    assert from_json(json.dumps(body)).items[1].movers == (RISE, FALL)
 
 
 def test_BZ49_unseen_per_day_round_trips_in_schema_15_and_is_left_out_of_older_rows():

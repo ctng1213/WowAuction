@@ -550,3 +550,43 @@ def test_P28_now_base_carries_the_documents_curve_and_pattern_and_the_exported_c
     assert rows != plain_rows and all(a <= b for r, s in zip(rows, plain_rows) for a, b in zip(r, s))
     assert priced["curve"] == sellprob.encode_curve(sellprob.build_curve(10.0, 10.0, 0.5, sales[0].values, W_NOW, 1, price=150,
                                                                          acc=Acceptance(100, curve, sellprob.FLAT_HOW)))
+
+
+RS1_DAYS = [1594, 1380, 1399, 1569, 1466, 1431, 1495, 1788, 1881]    # SCENARIOS RS1: baseline 1466, then +22%, +28%
+
+
+class WithRiser(MemoryHistory):
+    """The Copper Rod as RS1's riser: 12 closes a day (hours 0-11) over the 9 days to yesterday, 50 units listed
+    in those hours and 5,000 in the other 12, which have no close."""
+
+    def hourly_closes(self, market_id: str, key: int, from_ms: int, to_ms: int) -> list[tuple[int, int]]:
+        """RS1's day medians for the Copper Rod; the usual closes for the rest."""
+        if key != 6217:
+            return super().hourly_closes(market_id, key, from_ms, to_ms)
+        first = NOW // DAY - len(RS1_DAYS)
+        return [((first + i) * DAY + h * HOUR, v) for i, v in enumerate(RS1_DAYS) for h in range(12)]
+
+    def hourly_supply(self, market_id: str, key: int, from_ms: int, to_ms: int) -> list[tuple[int, int]]:
+        """Every hour of those days: 50 units with a close, 5,000 without."""
+        if key != 6217:
+            return super().hourly_supply(market_id, key, from_ms, to_ms)
+        first = NOW // DAY - len(RS1_DAYS)
+        return [((first + i) * DAY + h * HOUR, 50 if h < 12 else 5_000) for i in range(len(RS1_DAYS)) for h in range(24)]
+
+
+def test_the_analysis_publishes_the_items_movers_from_its_closes_and_the_same_hours_units():
+    intel, _ = market.analyze_market(WithRiser(), M, NOW, MarketSettings())
+    (rod,) = intel.items[6217].movers
+    assert (rod.direction, rod.baseline, rod.level, rod.held_days, rod.state) == ("up", 1466, 1881, 2, "rising")
+    assert (rod.units, rod.units_before) == (50, 50)       # the 5,000-unit hours have no close, so they don't count
+    assert intel.items[2840].movers == ()                  # 40 hours of closes: no complete history, no mover
+    assert from_json(to_json(intel)).items[6217].movers == (rod,)
+
+
+def test_movers_of_cuts_both_series_at_the_walks_reach():
+    from ahsync.engine import risers
+    old = (NOW // DAY - 1 - 36) * DAY                      # one day before reach_start: dropped from both
+    closes = [(old, 9_999)] + WithRiser().hourly_closes(M, 6217, 0, NOW)
+    supply = [(old, 9_999)] + WithRiser().hourly_supply(M, 6217, 0, NOW)
+    assert market.movers_of(closes, supply, NOW) == market.movers_of(closes[1:], supply[1:], NOW)
+    assert risers.reach_start(NOW // DAY - 1) * DAY == old + DAY

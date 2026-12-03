@@ -1195,7 +1195,7 @@ Revised at Do next M7: the dashboard's Today page is the Do next list's Now grou
 | RS8 | Only 3 of the 7 baseline days are known; then 4 | no riser; with 4, the baseline is their median by the even-count rule (1380, 1431, 1466, 1594 → 1448) |
 | RS9 | An episode with an unknown day in the middle (a collector gap) | the gap neither ends it nor counts against it; `held_days` still counts calendar days |
 | RS10 | RS1 where the level then holds: 1881, 1881 | state `holding` (188,100 < 1881 × 105) |
-| RS11 | Units listed: median 2,551 over the baseline days, 3,395 over the two sustain days; then 3,300 | `supply_up` true (33,950 ≥ 33,163); with 3,300 false (33,000 < 33,163) |
+| RS11 | Units listed: median 2,551 over the baseline days, 3,395 over the two sustain days; then 3,300; then RS4's series on its day 8, with 3,045 over the first two days and 3,395 over the newest two | `supply_up` true (33,950 ≥ 33,163); with 3,300 false (33,000 < 33,163); on day 8 `units` is 3,395, the newest two days, and `supply_up` true: the flag follows the supply now (the user, 2026-12-03) |
 | RS12 | The same closes and `now_ms`, run twice, and with the closes given in reverse order | identical records (§8.6) |
 | RS13 | Three risers: 20,832 sold a day at a 1466 c baseline (3,054g a day), 30 a day at 63g (1,890g), 19 a day at 100g; the gate at 50g, then 250g with Kind = commodities | the first two, in that order; the third is under 20 sold a day; at 250g and commodities, only the first; the tiles count what is shown |
 | RS14 | Launch decline: day medians halving every 3 days for 9 days, then flat for 2 | no riser: the baseline is above the price throughout |

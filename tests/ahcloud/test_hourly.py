@@ -124,3 +124,17 @@ def test_a_republish_of_the_same_state_writes_the_same_bytes(tmp_path):
     doc, pointer = read_latest(intel_store, M)
     again = publish(LocalStore(tmp_path / "other"), doc)[-1]   # the current schema's
     assert again.sha256 == pointer.sha256 and to_json(replace(doc)) == to_json(doc)
+
+
+def test_an_hourly_summary_keeps_each_items_movers_untouched(tmp_path):
+    from ahsync.engine.risers import Mover
+    rise = Mover("up", 100, 125, 130, 3, "holding", 14, 9, (None,) * 11 + (100, 130, 125))
+    daily = replace(DAILY, items={**DAILY.items, LINEN: replace(DAILY.items[LINEN], movers=(rise,))})
+    data, intel_store = LocalStore(tmp_path / "data"), LocalStore(tmp_path / "intel")
+    for stamp_ms, envelope in ((A_MS, SNAP_A), (B_MS, SNAP_B), (C_MS, SNAP_C)):
+        data.put(raw_key(M, stamp_ms), envelope)
+    publish(intel_store, daily)
+    assert run_hourly(data, intel_store, M).state == "published"              # Linen repriced: its book moved
+    doc = read_latest(intel_store, M)[0]
+    assert doc.items[LINEN].cur == 118 and doc.items[LINEN].movers == (rise,)
+    assert doc.items[SPAULDERS].movers == ()

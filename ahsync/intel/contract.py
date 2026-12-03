@@ -10,14 +10,16 @@ bytes (AR1). A document from a newer schema is refused (AR2).
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import asdict, dataclass, field, fields, replace
 
-from ahsync.engine import lifetime_prices, profile, sales_profile, sellprob
+from ahsync.engine import lifetime_prices, profile, risers, sales_profile, sellprob
 from ahsync.engine.capacity import slot_of
 
 HOUR_MS = 3_600_000
+log = logging.getLogger(__name__)
 
-INTEL_SCHEMA_VERSION = 18      # 2: weekly patterns, windows, strength, curve (AR5); 3: profiles packed (W13); 4: cur_suspect (FM5);
+INTEL_SCHEMA_VERSION = 19      # 2: weekly patterns, windows, strength, curve (AR5); 3: profiles packed (W13); 4: cur_suspect (FM5);
                                # 5: median_daily_supply (V23); 6: observed_listing_turnover (V37); 7: volume_kind (D57);
                                # 8: closes_30d (TT23); 9: each window's forecast: expected price, executable quantity,
                                # confidence, and buying windows ranked by actionable value (W14, W15); 10: the cloud
@@ -34,7 +36,8 @@ INTEL_SCHEMA_VERSION = 18      # 2: weekly patterns, windows, strength, curve (A
                                # the last 7 days' sold prices and its units (SPEC §2.4 Sold prices, BZ53, BZ54);
                                # 17: per item the price level, its source, its sold units and the sold curve, and
                                # the settings' level_divides_by_pattern (SPEC §3.3 The price level, BZ71);
-                               # 18: per item the sales profile, busy held 3 days (SPEC §3.3 Sales profiles, BZ73)
+                               # 18: per item the sales profile, busy held 3 days (SPEC §3.3 Sales profiles, BZ73);
+                               # 19: per item the sudden movers, its riser and faller records (SPEC §3.3.7, BZ75)
 # Fields each schema added, so to_json can write the previous schema for older readers (SPEC §2.4, BZ18).
 ADDED_IN = {10: {"document": ("catalog", "coverage", "settings", "ages_at_ms"),
                  "item": ("last_hour", "recent_closes", "recent_sold", "recent_listed", "recent_units")},
@@ -48,7 +51,8 @@ ADDED_IN = {10: {"document": ("catalog", "coverage", "settings", "ages_at_ms"),
             16: {"document": (), "item": ("sold_med7", "sold_units7")},
             17: {"document": (), "item": ("level", "level_source", "level_units", "sold_curve"),
                  "settings": ("level_divides_by_pattern",)},
-            18: {"document": (), "item": ("sales_profile",)}}
+            18: {"document": (), "item": ("sales_profile",)},
+            19: {"document": (), "item": ("movers",)}}
 COMPACT_SINCE = 14             # the schema from which profiles are run-length coded and items written as rows (BZ47)
 PROFILE_FIELDS = ("how", "how_weeks", "sales_how", "sales_weeks", "supply_how", "supply_weeks")
 
@@ -173,6 +177,9 @@ class ItemIntel:
     # Schema 18 (SPEC §3.3 Sales profiles, BZ73): "commodity", "busy", "thin" or "rare", the busy line held 3 days
     # (engine.sales_profile). None in older documents: `published_profile` derives it from the curve, unheld.
     sales_profile: str | None = None
+    # Schema 19 (SPEC §3.3.7, BZ75): the open riser episode, the faller one, both (riser first) or none (engine.risers).
+    # Empty in older documents, and for an item whose record a reader found malformed (FM93).
+    movers: tuple[risers.Mover, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -413,6 +420,74 @@ def _profile_form(items, form) -> None:
             item[name] = form(item[name])
 
 
+MOVER_STATES = {risers.UP: ("rising", "holding", "fading"), risers.DOWN: ("falling", "holding", "recovering")}
+MOVER_FIELDS = tuple(f.name for f in fields(risers.Mover))
+
+
+def read_movers(key: str, raw: object) -> tuple[risers.Mover, ...]:
+    """An item's movers as a document gives them, or none when any record is malformed (SPEC §3.3.7, FM93).
+
+    A document crosses a trust boundary (it is downloaded), so each record is checked before the page reads it;
+    a bad one costs that item its movers and one log line, never the document.
+
+    Args:
+        key: The item key as the document writes it.
+        raw: The item's `movers` value.
+
+    Returns:
+        The records, riser first; () when raw is malformed (logged with the key).
+    """
+    try:
+        if not isinstance(raw, list) or len(raw) > 2:
+            raise ValueError("not a list of at most two records")
+        found = tuple(_mover(record) for record in raw)
+        if len({m.direction for m in found}) != len(found):
+            raise ValueError("two records in one direction")
+        return tuple(sorted(found, key=lambda m: m.direction != risers.UP))
+    except (ValueError, TypeError) as error:
+        log.warning("item %r: malformed movers dropped (%s)", key, error)   # %r: the key is not yet checked
+        return ()
+
+
+def _mover(record: object) -> risers.Mover:
+    """One mover record, checked (FM93).
+
+    Args:
+        record: A record as the document gives it.
+
+    Returns:
+        The Mover.
+
+    Raises:
+        ValueError: a field is missing or extra, or a value is out of range.
+    """
+    if not isinstance(record, dict) or set(record) != set(MOVER_FIELDS):
+        raise ValueError("fields differ from the record's")
+    direction, days = record["direction"], record["days"]
+    if direction not in MOVER_STATES or record["state"] not in MOVER_STATES[direction]:
+        raise ValueError("bad direction or state")
+    prices_ok = all(_count(record[name], 1) for name in ("baseline", "level", "extreme"))
+    units_ok = all(record[name] is None or _count(record[name], 0) for name in ("units", "units_before"))
+    days_ok = isinstance(days, list) and len(days) == risers.MOVER_SPARK_DAYS and all(
+        d is None or _count(d, 1) for d in days)
+    if not (prices_ok and units_ok and days_ok and _count(record["held_days"], 1)):
+        raise ValueError("a value out of range")
+    return risers.Mover(**{**record, "days": tuple(days)})
+
+
+def _count(value: object, least: int) -> bool:
+    """Whether a value is a whole number (not a bool) of at least `least`.
+
+    Args:
+        value: The value.
+        least: The smallest allowed.
+
+    Returns:
+        True for an int >= least.
+    """
+    return isinstance(value, int) and not isinstance(value, bool) and value >= least
+
+
 def from_json(text: str) -> MarketIntelligence:
     """Read intelligence back (AR2).
 
@@ -453,6 +528,8 @@ def from_json(text: str) -> MarketIntelligence:
             item["sell_through"] = tuple(item["sell_through"])
         if item.get("sold_curve") is not None:
             item["sold_curve"] = tuple(item["sold_curve"])
+        if "movers" in item:
+            item["movers"] = read_movers(key, item["movers"])
         items[int(key)] = ItemIntel(**item)
     catalog = {int(k): tuple(v) for k, v in body.get("catalog", {}).items()}
     coverage = tuple(tuple(r) for r in body.get("coverage", ()))
