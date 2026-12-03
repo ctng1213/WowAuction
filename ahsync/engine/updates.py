@@ -229,6 +229,23 @@ def update_text(state: UpdateState, now_ms: int, offset_ms: int) -> dict:
     return line(f"up to date · checked {clock_time(state.checked_ms, offset_ms)}", "")
 
 
+def chat_notice(state: UpdateState) -> str | None:
+    """The addon's update notice, printed once at login from `PortfolioPlan.lua` (SPEC §3.7.8; DR36).
+
+    Args:
+        state: What was recorded.
+
+    Returns:
+        The Status card's words while the channel offers a release newer than the running one: the waiting
+        download's line, else "AHSync 0.4.0 is available · you run 0.3.1". None for a dev build or when up to date.
+    """
+    if is_dev(state.version) or not newer(state.tag, state.version):
+        return None
+    if ready(state):
+        return waiting(state)["text"]
+    return f"AHSync {tag_version(state.tag)} is available · you run {state.version}"
+
+
 def waiting(state: UpdateState) -> dict:
     """A verified download waiting for the next start (DR20, DR25), one that can't install itself (FM54), or one
     held back while Claude runs the AI assistant bridge from the install folder (FM87).

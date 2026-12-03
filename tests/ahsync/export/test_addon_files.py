@@ -140,6 +140,20 @@ def test_the_plan_file_holds_open_actions_rules_and_ingested_until(db, tmp_path)
     assert db.addon_actions([]) == []
 
 
+def test_EX27_the_plan_file_carries_the_update_notice_while_a_newer_release_is_offered(db, tmp_path):
+    now = FakeClock().now_ms()
+    folder = tmp_path / "Interface" / "AddOns" / "AHProfit_Data"
+    folder.mkdir(parents=True)
+    cfg = Config(markets=(M,), wow_path=str(tmp_path))
+    db.set_meta("update.checked_ms", str(now))
+    db.set_meta("update.tag", "v0.4.0")
+    assert addon_files.export_plan(db, cfg, now, lambda s: None, version="0.3.1")
+    text = (folder / "PortfolioPlan.lua").read_text(encoding="utf-8")
+    assert '  update = "AHSync 0.4.0 is available · you run 0.3.1",' in text
+    assert addon_files.export_plan(db, cfg, now, lambda s: None, version="0.4.0")
+    assert "update =" not in (folder / "PortfolioPlan.lua").read_text(encoding="utf-8")
+
+
 def test_A23_disenchantable_items_from_item_metadata(db):
     db.upsert_items([(6585, 6585, "Scouting Gloves", 2, 18, 4, 0, 0, 100, 1), (2589, 2589, "Linen Cloth", 1, 5, 7, 0, 0, 10, 20),
                      (9000, 9000, "Odd Sword", 2, 18, 2, 0, 0, 100, 1), (9001, 9001, "No Level", 2, None, 4, 0, 0, 1, 1)],

@@ -14,6 +14,7 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
+from ahsync.app.update_check import read_state
 from ahsync.config import Config
 from ahsync.db.sqlite import Database
 from ahsync.engine import disenchant
@@ -22,6 +23,7 @@ from ahsync.engine.coverage import ranges_to_hours
 from ahsync.engine.de_table import DE_TABLE
 from ahsync.engine.graph import Graph, build, graph_recipe
 from ahsync.engine.plan_views import record_line
+from ahsync.engine.updates import chat_notice
 from ahsync.engine.portfolio import candidate_from_json, candidate_opp_net
 from ahsync.export.market_lua import EXPORT_VERSION, item_count, market_lua, wanted
 from ahsync.export.plan_lua import PortfolioFields, plan_lua
@@ -30,6 +32,7 @@ from ahsync.intel.contract import MarketIntelligence
 from ahsync.recommend.cooldowns_page import read_catalog
 from ahsync.recommend.plan import flip_offers, sell_records
 from ahsync.state.importer import ingested_until
+from ahsync.version import VERSION
 
 DATA_FOLDER = ("Interface", "AddOns", "AHProfit_Data")
 MARKET_FILE = "MarketIntelligence.lua"
@@ -395,8 +398,9 @@ def portfolio_fields(db: Database, cfg: Config) -> PortfolioFields:
 
 
 def export_plan(db: Database, cfg: Config, now_ms: int, sleep: Callable[[float], None],
-                replace: Callable[[Path, Path], None] = os.replace) -> bool:
-    """Write PortfolioPlan.lua: open actions, item rules and ingestedUntil (SPEC §3.5, §2.2, EX3).
+                replace: Callable[[Path, Path], None] = os.replace, version: str = VERSION) -> bool:
+    """Write PortfolioPlan.lua: open actions, item rules, ingestedUntil and the update notice (SPEC §3.5, §2.2, EX3,
+    EX27).
 
     Called only after the database commit that changed them (a refresh, a SavedVariables
     read, the status pass), so the addon never prunes a row AHSync hasn't stored.
@@ -407,6 +411,7 @@ def export_plan(db: Database, cfg: Config, now_ms: int, sleep: Callable[[float],
         now_ms: Now (generatedAt).
         sleep: Waits between write attempts.
         replace: As write_atomic.
+        version: The running AHSync's version, for the update notice (DR36).
 
     Returns:
         True when written; False when the AddOns folder is missing or the write failed.
@@ -421,7 +426,7 @@ def export_plan(db: Database, cfg: Config, now_ms: int, sleep: Callable[[float],
             records[key] = f"{1 if r.not_selling else 0};{record_line(r)}"             # EX8
     actions = db.addon_actions(char_ids)
     text = plan_lua(actions, db.rule_rows(), ingested_until(db), now_ms, records, db.timed_reserves(char_ids),   # EX12
-                    portfolio_fields(db, cfg))                                                                   # EX18
+                    portfolio_fields(db, cfg), chat_notice(read_state(db, version, cfg)))                        # EX18, EX27
     ok = _write(db, folder / PLAN_FILE, text, MAX_PLAN_BYTES, now_ms, sleep, replace)
     if ok:
         _log_written(PLAN_FILE, text, now_ms, f"{len(actions)} open actions")

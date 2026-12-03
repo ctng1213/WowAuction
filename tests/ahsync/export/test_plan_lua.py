@@ -69,3 +69,10 @@ def test_EX12_reserves_with_times_go_outside_the_checksum_by_character_and_key()
     assert f'    ["{AMAYA}"] = "2589,-1,{T};2840,5,{T + HOUR};4306,0,{T + 2 * HOUR}",' in text
     assert "  reserves = {\n  }," in plain
     assert plain.split("checksum = ")[1].split(",")[0] == text.split("checksum = ")[1].split(",")[0]
+
+
+def test_EX27_the_update_notice_goes_outside_the_checksum_and_only_when_there_is_one():
+    plain = plan_lua.plan_lua([POST], [], {}, T)
+    text = plan_lua.plan_lua([POST], [], {}, T, update="AHSync 0.4.0 is available · you run 0.3.1")
+    assert '  update = "AHSync 0.4.0 is available · you run 0.3.1",\n' in text and "update =" not in plain
+    assert plain.split("checksum = ")[1].split(",")[0] == text.split("checksum = ")[1].split(",")[0]
