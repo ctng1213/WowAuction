@@ -141,3 +141,85 @@ def settings_json(s: Settings) -> dict:
         Its fields.
     """
     return asdict(s)
+
+
+# ---------------------------------------------------------------- the dashboard's page (D109-D111)
+
+GOLD = {AMAYA: 2_100_000, BRUGAN: 1_040_000}         # in hand: 314g
+TIED = 418_000                                       # Amaya 7g + Brugan 34g 80s in open positions
+CELLS = {"strategy": "Flip", "each": "—", "chance": "85%", "chance_note": "", "confidence": "high", "dot": "h",
+         "sales": "140", "supply": "320", "risk": "5%", "risk_amber": False}
+# The Not funded rows in their order (D112's groups): more room, blocked, under the minimum.
+UNFUNDED = (("room", "Lesser Mana Potion", "Brugan", "needs 1g 24s more room"),
+            ("blocked", "Elixir of Fortitude", "Amaya", "sells 3/day, 40 planned"),
+            ("blocked", "Greater Magic Essence", "Amaya", "1 week of data"),
+            ("blocked", "Grunt's Bracers of Defense", "Amaya", "needs Enchanting 150"),
+            ("min", "Silk Cloth", "Amaya", "under the 1g minimum"),
+            ("min", "Scouting Gloves of the Monkey", "Amaya", "under the 1g minimum"),
+            ("min", "Embossed Leather Gloves", "Amaya", "under the 1g minimum"),
+            ("min", "Coarse Stone", "Brugan", "under the 1g minimum"),
+            ("min", "Linen Cloth", "Amaya", "under the 1g minimum"))
+
+
+def row_fact(r: Row) -> dict:
+    """One of DN9's rows as do_next_view.stage stages it.
+
+    Args:
+        r: The row.
+
+    Returns:
+        A funded opportunity's facts (Thick Leather's buy at its Tue 20:00 slot), a mail step's or a position's.
+    """
+    base = {"id": r.row_id, "skip": "" if r.position else f"act:{r.row_id}", "char": r.char_id, "action": r.action,
+            "item": r.item, "quality": 1, "key": r.key, "qty": r.qty, "cost": r.cost, "net": r.net,
+            "rank_net": r.rank_net, "sale_ms": r.sale_ms, "chance": r.chance, "ready_ms": 0}
+    if r.position:
+        return {**base, "when": r.when, "position": True, "detail": "Listed"}
+    if r.action == "mail":
+        return {**base, "ready_ms": r.ready_ms, "to": "Brugan", "for": "Mithril Spurs"}
+    return {**base, "buy_ms": r.ready_ms if r.timed else None, "cost_now": r.timed.cost_now if r.timed else None,
+            "waiting": r.waiting, "stock": r.stock, "position": False, "verb": "buy", "cells": CELLS}
+
+
+def dashboard_payload(min_profit: int = 10_000) -> dict:
+    """The Portfolio page as stage would store it for DN9's twelve rows (D109).
+
+    Args:
+        min_profit: Config min_profit, copper.
+
+    Returns:
+        The staged payload: Amaya 210g and Brugan 104g in hand, 41g 80s tied up, 1 position waiting, the 9 Not
+        funded rows, Heavy Leather not selling and Medium Leather to reconcile; the Details tiles at 30%.
+    """
+    rows = amaya() + brugan()
+    funded = [row_fact(r) for r in rows if not r.position]
+    positions = [row_fact(r) for r in rows if r.position]
+    s = settings(NOW, min_profit)
+    return {
+        "staged": {"offset_ms": 0, "post_lead_hours": 8,
+                   "settings": {"min_profit": s.min_profit, "premium_base": s.premium_base,
+                                "premium_per_day": s.premium_per_day, "immediate_hours": s.immediate_hours},
+                   "rows": funded, "positions": positions, "waiting": 1,
+                   "reconcile": [{"item": "Medium Leather", "qty": 20, "character": "Amaya"}],
+                   "decisions": [{"key": "4234", "item": "Heavy Leather", "quality": 1, "record": ""}],
+                   "free": sum(GOLD.values()), "tied": TIED, "times": {}},
+        "strip_free": "Amaya 210g · Brugan 104g",
+        "tiles": [{"label": "Capital base", "value": "355g 80s"}, {"label": "Risk limit · 30%", "value": "106g 74s 40c"},
+                  {"label": "Remaining capacity", "value": "64g 94s 40c"}],
+        "risk": {"options": [10, 20, 30, 40, 50], "selected": 30, "values": [0.1, 0.2, 0.3, 0.4, 0.5]},
+        "min_profit": {"options": [[0, "0"], [1000, "10s"], [5000, "50s"], [10000, "1g"], [20000, "2g"],
+                                   [50000, "5g"]], "selected": min_profit},
+        "fresh": "portfolio snapshot Mon 10:38",
+        "not_funded": [{"group": g, "item": item, "character": char, "short": short} for g, item, char, short in UNFUNDED],
+        "positions": CARDS["positions"], "pool": CARDS["pool"], "empty": None, "help": CARDS["help"],
+    }
+
+
+def _cards() -> dict:
+    """Details' Active positions and pool cards, as the dashboard mockup world stages them (D78)."""
+    from ahsync.engine.do_next_view import DoNextInputs, stage
+    from tests.support import mockup_export
+    return stage(DoNextInputs(mockup_export.page_inputs(), {}))
+
+
+CARDS = _cards()

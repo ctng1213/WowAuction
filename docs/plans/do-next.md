@@ -127,6 +127,16 @@ Decided in M4 (2026-11-30):
 - **The window stays a fixed 640 × 480** (the user, 2026-12-01, after mockups of the fixed window's wrapping and a resizable one): SPEC §3.4D.11 and §4.3 corrected; the unused `SetResizable` and min-bounds calls removed from `MainWindow.lua`.
 - **The dashboard's item detail (D105) lists windows as the item tooltip does** (the user, 2026-12-01): up to 3 a side seen in 2 weeks or more, each with its time block, the plan's price, its change against now coloured by the better side, and the line coloured by its percentage; both titles always, saying why when a side has none. Built in M6 (task below); D105 is revised there.
 
+Decided in M6 (2026-12-02):
+
+- **Stage facts, render per request** (P3 as built): `do_next_view.stage` stores each row's facts with its times in ms; `render` places, orders, cuts and writes every text at the request's clock, for each Min chance step, cut and uncut (8 renderings; the page picks one). A payload staged by an older build answers "no refresh yet" until the next refresh. The assistant's `get_page` reads `assistant_view`: one ranked list, no hovers.
+- **The tests' worlds** (as M4): D109 and D111 run on DN9's twelve rows staged as facts (`do_next_world.dashboard_payload`); D110 runs end to end on the refresh fixture world (50s leaves both of its moves under the minimum, 10s funds them); D112 on the dashboard mockup world with one row relabelled under the minimum. Their SCENARIOS rows were rewritten with those numbers.
+- **The dashboard's foot follows D109, not DN13's addon line**: separate parts ("1 position waiting", "9 not funded · best: X (Character), …", "2 need a decision", the hidden line), each with its hover or link.
+- **No adjusted value anywhere on the page** (D111 over "the pool card unchanged"): the pool card under Details loses its Adjusted column (`do_next_view.pool_card`), per the user's 2026-11-30 rule.
+- **Windows are priced at `IntelWindow.expected_price`**, the plan's price at the intelligence's build, on the Do next hover and in the item detail (D105); the addon prices them at the hover's clock (`DoNextLines.WindowPrice`). The item detail has no "· now" (it is built at the refresh).
+- **A craft waits only for a mail step to its crafter inside its own opportunity**, as the addon's `WaitsFor` (crafts only); a position whose next action is "collect" shows the MAIL badge and the strategy "Position".
+- **Empty state**: the bottom line stays even when no row is left (found in the headless render: the card, and with it the "not funded" link, disappeared).
+
 ## 2. Working rules
 
 - **Scenario first.** Each test is named after its ID. Its ID leaves `tests/pending_scenarios.txt` in the same commit.

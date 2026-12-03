@@ -17,6 +17,8 @@ from ahsync.clock import Clock
 from ahsync.config import Config, market_sources
 from ahsync.db.sqlite import Database
 from ahsync.engine.cooldowns_view import render as cooldowns_render
+from ahsync.engine.do_next_view import assistant_view
+from ahsync.engine.do_next_view import render as portfolio_render
 from ahsync.export.addon_files import coverage30
 from ahsync.engine.gathering import catalog
 from ahsync.mcp import query as data
@@ -202,7 +204,8 @@ def _trim(value: object, limit: int, path: str, cut: dict) -> object:
 
 def _stored_page(ctx: ToolContext, page: str, market: str) -> tuple[dict, int]:
     """A page's payload: the stored view, or the Status page built now (it changes between refreshes); the
-    Cooldowns page is the stored view rendered now (SPEC §3.4F.6).
+    Cooldowns and Portfolio pages are the stored views rendered now (SPEC §3.4F.6, §3.4D.11; the Portfolio
+    page as do_next_view.assistant_view's one ranked list).
 
     Args:
         ctx: The context.
@@ -223,6 +226,10 @@ def _stored_page(ctx: ToolContext, page: str, market: str) -> tuple[dict, int]:
         raise ToolError(NO_REFRESH.format(market=market))
     if page == "cooldowns":                         # SPEC §3.4F.6: the clock is applied at each request (CD20)
         return cooldowns_render(stored[0], now), stored[1]
+    if page == "portfolio":                         # SPEC §3.4D.11: the Do next list at each request (D109)
+        if "staged" not in stored[0]:               # staged by the previous build
+            raise ToolError(NO_REFRESH.format(market=market))
+        return assistant_view(portfolio_render(stored[0], now)), stored[1]
     return stored
 
 

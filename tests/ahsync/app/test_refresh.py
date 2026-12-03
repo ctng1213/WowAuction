@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import replace
 
 import pytest
 
 from ahsync.config import Config
 from ahsync.db.sqlite import Database
+from ahsync.engine.do_next_view import render
 from ahsync.app import refresh
 from ahsync.intel.contract import INTEL_SCHEMA_VERSION
 from tests.support.fake_clock import FakeClock
@@ -413,9 +415,8 @@ def test_D71_with_no_enchanter_the_disenchant_page_lists_research_and_the_portfo
     [gloves] = disenchant["rows"]
     assert gloves["item"] == "Embossed Leather Gloves" and disenchant["notice"]["title"] == "Research only"
     portfolio, _ = db.view("portfolio", M)
-    today = portfolio["today"]["by_min"]["0"]
-    funded = {r["item"] for r in today["funded"] + portfolio["week"]["funded"]}
-    [excluded] = [r for r in today["excluded"] if r["item"] == "Embossed Leather Gloves"]
+    funded = {f["item"] for f in portfolio["staged"]["rows"] if "buy_ms" in f}        # the funded opportunities
+    [excluded] = [r for r in portfolio["not_funded"] if r["item"] == "Embossed Leather Gloves"]
     assert "Embossed Leather Gloves" not in funded
     assert (excluded["status"], excluded["detail"]) == ("Required profession unavailable: Enchanting 1",
                                                         "no character has Enchanting")
@@ -425,13 +426,27 @@ def test_D71_with_no_enchanter_the_disenchant_page_lists_research_and_the_portfo
 def test_D76_today_and_week_still_show_the_funded_plans_actions(db):
     refresh.refresh_all(db, NOW, CFG)
     portfolio, _ = db.view("portfolio", M)
-    funded = {r["item"] for r in portfolio["today"]["by_min"]["0"]["funded"] + portfolio["week"]["funded"]}
+    funded = {f["item"] for f in portfolio["staged"]["rows"] if "buy_ms" in f}        # the funded opportunities
     today = db.view("today", M)[0]["by_min"]["0"]["rows"]
     week = [r for day in db.view("week", M)[0]["days"] for r in day["rows"]]
     assert funded == {"Copper Rod", "Embossed Leather Gloves"}
     assert {r["item"] for r in today} == funded == {r["item"] for r in week}
     assert sorted(r["action"] for r in today) == ["buy", "craft", "de", "post"]       # as actions, not opportunities
     assert all(r["status"] == "pending" and r["id"] for r in today)
+
+
+def test_D110_lowering_min_profit_to_10s_re_plans_and_funds_what_50s_left_under_the_minimum(db):
+    refresh.refresh_all(db, NOW, replace(CFG, min_profit=5000))
+    page = render(db.view("portfolio", M)[0], NOW)
+    assert page["rows"] == {} and page["min_profit"]["selected"] == 5000
+    assert [(u["item"], u["group"], u["short"], u["net"]) for u in page["not_funded"]] == [
+        ("Copper Rod", "min", "under the 50s minimum", "+18s"),
+        ("Embossed Leather Gloves", "min", "under the 50s minimum", "+13s 38c")]
+    refresh.replan_all(db, NOW, replace(CFG, min_profit=1000))          # what POST /api/min_profit runs (SEC23)
+    page = render(db.view("portfolio", M)[0], NOW)
+    assert sorted((r["item"], r["net"]) for r in page["rows"].values()) == [
+        ("Copper Rod", "+18s"), ("Embossed Leather Gloves", "+13s 38c")]
+    assert page["not_funded"] == [] and page["min_profit"]["selected"] == 1000
 
 
 def cloud_cfg():

@@ -14,8 +14,10 @@ from ahsync.config import Config, MarketSources
 from ahsync.engine.views import (COLUMN_HELP, MARKET_COLUMNS, CraftInput, DisenchantInput, craft_money, craft_row,
                                  disenchant_row, market_activity)
 from ahsync.db.sqlite import Database
+from ahsync.engine.do_next_view import DoNextInputs, render, stage
 from ahsync.web.server import (INDEX_HTML, MAX_BODY_BYTES, PAGES, TOKEN_HEADER, TOKEN_PLACEHOLDER, AppHooks,
                                DashboardApp, new_token, open_server_db, start_dashboard, stop_dashboard)
+from tests.support import mockup_export as mx
 from tests.support.fake_clock import FakeClock
 
 M, OTHER = "forever.pvp.horde.us", "forever.pvp.alliance.us"
@@ -683,34 +685,55 @@ def test_SEC23_a_config_that_cannot_be_written_keeps_the_minimum_and_says_so_on_
     assert (line.level, line.kind, line.data) == ("error", "min_profit_not_saved", {"error": "OSError"})
 
 
-def test_portfolio_is_served_like_every_page(app, db):
-    publish(db, "portfolio", M, {"tiles": [], "empty": None})
+def test_portfolio_is_rendered_at_each_request_and_a_payload_from_the_previous_build_waits_for_a_refresh(app, db):
+    staged = stage(DoNextInputs(mx.page_inputs(), {}))
+    publish(db, "portfolio", M, staged)
     reply = app.handle("GET", f"/api/views/portfolio?market={M}", GOOD)
-    assert reply.status == 200 and json.loads(reply.body)["data"] == {"tiles": [], "empty": None}
+    assert reply.status == 200 and json.loads(reply.body)["data"] == json.loads(json.dumps(render(staged, app.clock.now_ms())))
+    publish(db, "portfolio", M, {"tiles": [], "empty": None})          # the shape before Do next M6
+    reply = app.handle("GET", f"/api/views/portfolio?market={M}", GOOD)
+    assert reply.status == 404 and json.loads(reply.body) == {"error": "no_refresh_yet"}
 
 
-def test_D72_D79_the_portfolio_page_is_first_draws_its_sections_in_order_and_posts_the_risk_dropdown():
+def test_D109_the_portfolio_page_is_first_and_draws_the_strip_the_controls_and_one_do_next_table():
     page = INDEX_HTML.read_text(encoding="utf-8")
     assert page.index("['Portfolio', 'portfolio']") < page.index("['Today', 'today']")
     assert "saved : 'portfolio'" in page and "state = { page: 'portfolio'" in page
-    body = page[page.index("const pfPage = "):page.index("// ---------- live pages")]
-    order = [body.index(s) for s in ("pfTiles(d)", "d.fresh", "'A. Active positions'", "pfLists(d, values, help)")]
+    body = page[page.index("const pfPage = "):page.index("const pfNotFundedRow = ")]
+    order = [body.index(s) for s in ("pfStrip(d.strip)", "pfTiles(d.tiles)", "pfControls(d, values, details)",
+                                     "pfDoNext(d, values, details)", "'Active positions'", "'How the pool was funded'")]
     assert order == sorted(order)
-    lists = page[page.index("const pfLists = "):page.index("const pfPage = ")]
-    assert lists.index("if (d.empty)") < lists.index("'B. Top opportunities today'") < \
-        lists.index("'C. Top opportunities, next 7 days'") < lists.index("'How the pool was funded'")
-    assert "pfCut(PF_COLS_B.length, b.cut)" in lists and "pfCut(PF_COLS_C.length, w.cut)" in lists
+    assert "details ? pfTiles(d.tiles) : ''" in body                       # the capital tiles only under Details
+    group = page[page.index("const pfGroup = "):page.index("const pfDoFoot = ")]
+    assert "g.ids" in group and "g.more" in group and "rows[id]" in group  # the engine's order, cut and "more" line
+    assert "'Adjusted'" not in page[page.index("const PF_COLS_POOL"):page.index("const pfPool = ")]   # D111
+
+
+def test_D110_the_min_profit_dropdown_posts_its_own_value_and_reloads_and_the_risk_dropdown_still_posts():
+    page = INDEX_HTML.read_text(encoding="utf-8")
+    select = page[page.index("const pfMinProfitSelect"):page.index("const pfMinChanceSelect")]
+    assert 'value="${esc(copper)}"' in select and "copper === mp.selected" in select
+    setter = page[page.index("async function setMinProfit"):page.index("async function setMinProfit") + 500]
+    assert "post('/api/min_profit', { min_profit: Number(sel.value) })" in setter and "load(id)" in setter
+    assert "select[data-min-profit]').forEach(sel => { sel.onchange = () => setMinProfit(id, sel); }" in page
     risk = page[page.index("async function setRisk"):page.index("async function setRisk") + 600]
     assert "post('/api/risk_tolerance', { risk_tolerance: Number(sel.value) })" in risk and "load(id)" in risk
-    assert "select[data-risk]').forEach(sel => { sel.onchange = () => setRisk(id, sel); }" in page
 
 
-def test_every_portfolio_column_has_its_tooltip_and_the_market_columns_in_order():
+def test_D111_D112_details_is_kept_by_the_page_and_not_funded_is_a_sub_page_of_portfolio():
+    page = INDEX_HTML.read_text(encoding="utf-8")
+    assert "storage.get('ahsync.pfDetails') !== '0'" in page                   # on unless turned off
+    assert "if (state.sub === 'not-funded') return pfNotFunded(d);" in page
+    assert '<a href="#portfolio/not-funded">' in page and "subOfHash()" in page
+    sub = page[page.index("const pfNotFunded = "):page.index("const pfNotFunded = ") + 900]
+    assert "d.not_funded_groups" in sub and "g.title" in sub and "None." in sub
+
+
+def test_every_portfolio_column_has_its_tooltip():
     page = INDEX_HTML.read_text(encoding="utf-8")
     block = page[page.index("const PF_COLS_A"):page.index("const STAGE_CLASSES")]
     headers = set(re.findall(r"\['([^']+)', [01]\]", block))
     assert headers and headers - set(COLUMN_HELP) == set()
-    assert block.count("...MARKET_COLS") == 2                                   # sections B and C show a chance
 
 
 def test_D76_the_page_bar_keeps_today_and_week_between_portfolio_and_on_the_ah():

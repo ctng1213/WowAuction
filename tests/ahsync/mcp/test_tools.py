@@ -76,7 +76,7 @@ def test_MCP11_get_page_serves_the_page_as_the_dashboard_orders_it(ctx):
                                                        "inventory do"),
     ({"page": "gathering", "character": "Cara-Grommash"}, "No character Cara-Grommash on this page; its characters "
                                                           "are: Amaya-Grommash, Brugan-Grommash"),
-    ({"page": "portfolio", "sort": "profit"}, "This page has no single list of rows to sort or search"),
+    ({"page": "week", "sort": "profit"}, "This page has no single list of rows to sort or search"),
     ({"page": "flip", "limit": 0}, "limit must be a whole number from 1 to 200"),
     ({"page": "flip", "limit": True}, "limit must be a whole number from 1 to 200"),
     ({"page": "flip", "market": "forever.rp.alliance.us"}, "market must be one of: forever.pvp.horde.us"),
