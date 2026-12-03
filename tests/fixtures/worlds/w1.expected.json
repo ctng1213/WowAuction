@@ -6613,6 +6613,7 @@
     "staged": {
      "decisions": [],
      "free": 650000,
+     "max_trend_total": 0.15,
      "offset_ms": 0,
      "positions": [
       {
@@ -6896,50 +6897,78 @@
        "buy": [],
        "cur": 119,
        "data_weeks": null,
-       "sell": []
+       "high": 120,
+       "level": 120,
+       "low": 118,
+       "sell": [],
+       "trend10": -2
       },
       "2589": {
        "buy": [],
        "cur": 50,
        "data_weeks": 6,
+       "high": 50,
+       "level": 50,
+       "low": 47,
        "sell": [
-        [136, 6, 1180, 5, 50, 1000]
-       ]
+        [136, 6, 1180, 5, 138, 1000]
+       ],
+       "trend10": -2
       },
       "2592": {
        "buy": [],
        "cur": 300,
        "data_weeks": 6,
+       "high": 994,
+       "level": 994,
+       "low": 936,
        "sell": [
-        [136, 7, 1112, 5, 994, 1000],
-        [66, 4, 1055, 5, 994, 1000]
-       ]
+        [136, 7, 1112, 5, 139, 1000],
+        [66, 4, 1055, 5, 67, 1000]
+       ],
+       "trend10": -3
       },
       "2835": {
        "buy": [],
        "cur": 30,
        "data_weeks": null,
-       "sell": []
+       "high": 30,
+       "level": 30,
+       "low": 30,
+       "sell": [],
+       "trend10": 0
       },
       "2840": {
        "buy": [],
        "cur": 792,
        "data_weeks": 6,
-       "sell": []
+       "high": 794,
+       "level": 794,
+       "low": 748,
+       "sell": [],
+       "trend10": -3
       },
       "4306": {
        "buy": [],
        "cur": 2060,
        "data_weeks": 1,
-       "sell": []
+       "high": 2002,
+       "level": 2002,
+       "low": 1969,
+       "sell": [],
+       "trend10": -2
       },
       "6217": {
        "buy": [],
        "cur": 2970,
        "data_weeks": 6,
+       "high": 2975,
+       "level": 2975,
+       "low": 2809,
        "sell": [
-        [136, 6, 1133, 5, 2975, 248]
-       ]
+        [136, 6, 1133, 5, 138, 248]
+       ],
+       "trend10": -2
       }
      },
      "waiting": 1

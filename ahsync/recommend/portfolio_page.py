@@ -18,7 +18,8 @@ from ahsync.engine.eligibility import STALE_MS
 from ahsync.engine.plan_views import decisions
 from ahsync.export.market_lua import data_weeks
 from ahsync.history.reads import ItemInfo
-from ahsync.intel.contract import IntelWindow, ItemIntel
+from ahsync.engine.views import round_half_up
+from ahsync.intel.contract import IntelWindow, ItemIntel, published_level
 from ahsync.recommend.plan_pages import item_looks
 from ahsync.recommend.portfolio import price_ages
 
@@ -45,11 +46,13 @@ def item_times(s: ItemIntel) -> ItemTimes:
         s: Its intelligence.
 
     Returns:
-        The ItemTimes: its price now, its weeks of data (market_lua.data_weeks) and its selling and buying windows,
-        best first, each with the plan's expected price there and its percentage.
+        The ItemTimes: its price now, its weeks of data (market_lua.data_weeks), its selling and buying windows,
+        best first, each with its percentage, and the level, bounds and trend (tenths) the market file carries.
     """
-    return ItemTimes(s.cur, data_weeks(s), tuple(times_window(w, w.chance24) for w in s.sell_windows),
-                     tuple(times_window(w, w.found_share) for w in s.buy_windows))
+    level = published_level(s)                     # the values the market file carries (EX25), so the hover
+    return ItemTimes(s.cur, data_weeks(s), tuple(times_window(w, w.chance24) for w in s.sell_windows),   # prices
+                     tuple(times_window(w, w.found_share) for w in s.buy_windows), level.level, level.low,  # as
+                     level.high, None if s.trend7 is None else round_half_up(s.trend7 * 10))                # the addon
 
 
 def times_window(w: IntelWindow, pct: float | None) -> TimesWindow:
@@ -60,9 +63,9 @@ def times_window(w: IntelWindow, pct: float | None) -> TimesWindow:
         pct: Its percentage: a selling window's chance24, a buying window's found_share.
 
     Returns:
-        The TimesWindow, priced at the plan's expected price there (IntelWindow.expected_price).
+        The TimesWindow; its price is worked out at each request (do_next_view.window_price).
     """
-    return TimesWindow(w.start_slot, w.hours, w.how_avg, w.weeks, w.expected_price, pct)
+    return TimesWindow(w.start_slot, w.hours, w.how_avg, w.weeks, w.best_slot, pct)
 
 
 def portfolio_page(characters: list[tuple[str, int]], plan: PortfolioPlan | None,
@@ -100,4 +103,4 @@ def portfolio_page(characters: list[tuple[str, int]], plan: PortfolioPlan | None
     flagged = {k for k, r in (records or {}).items() if r.not_selling and k not in ruled}
     times = {k: item_times(stats[k]) for k in sorted(keys) if k in stats}
     return stage(DoNextInputs(page, times, tuple(decisions(item_looks(flagged, stats, items, records=records))),
-                              cfg.post_lead_hours))
+                              cfg.post_lead_hours, cfg.max_trend_total))

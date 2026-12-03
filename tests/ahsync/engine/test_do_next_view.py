@@ -13,7 +13,8 @@ import pytest
 
 from ahsync.engine import do_next as dn
 from ahsync.engine.do_next_view import (CUT, DoNextInputs, ItemTimes, TimesWindow, _more_room, assistant_view,
-                                        best_times, foot, min_profit_options, plan_note, render, stage, window_at)
+                                        best_times, days_until_slot, foot, min_profit_options, plan_note, render,
+                                        stage, window_at, window_price)
 from ahsync.engine.plan import PlanAction
 from ahsync.engine.portfolio import CharacterGold
 from ahsync.engine.portfolio_view import _Ctx, opportunity_rows
@@ -203,11 +204,13 @@ def test_without_a_plan_the_page_has_no_rows_and_names_no_characters():
 
 # ---------------------------------------------------------------- the best times and the path (DN12)
 
-TIMES = ItemTimes(6950, 6, (TimesWindow(3 * 24 + 17, 5, 1.09, 5, 7576, 0.9),     # Thu 17-22, 75s 76c
-                            TimesWindow(6 * 24 + 17, 4, 1.07, 1, 7400, 0.6),     # seen once: not shown
-                            TimesWindow(5 * 24 + 18, 4, 1.05, 4, 7300, None)),
-                  (TimesWindow(1 * 24 + 18, 4, 0.94, 5, 6533, 0.55),             # Tue 18-22
-                   TimesWindow(2 * 24 + 3, 4, 0.96, 2, 6950, 0.3)))
+# Level 69s 50c with no trend: each window's price is the level × its ratio, half up.
+TIMES = ItemTimes(6950, 6, (TimesWindow(3 * 24 + 17, 5, 1.09, 5, 3 * 24 + 19, 0.9),     # Thu 17-22: 75s 76c
+                            TimesWindow(6 * 24 + 17, 4, 1.07, 1, 6 * 24 + 18, 0.6),     # seen once: not shown
+                            TimesWindow(5 * 24 + 18, 4, 1.05, 4, 5 * 24 + 19, None)),   # Sat: 72s 98c
+                  (TimesWindow(1 * 24 + 18, 4, 0.94, 5, 1 * 24 + 20, 0.55),             # Tue 18-22: 65s 33c
+                   TimesWindow(2 * 24 + 3, 4, 1.0, 2, 2 * 24 + 5, 0.3)),                # Wed: 69s 50c, as now
+                  level=6950, trend10=0)
 
 
 def times_payload() -> dict:
@@ -227,7 +230,7 @@ def test_DN12_hovering_when_shows_the_items_best_windows_coloured_and_the_plans_
         "colour: the chance at that price",
         "to sell (price each · vs now 69s 50c · weeks seen)",
         "1. Thu 17:00–22:00 · 75s 76c · +6s 26c · 5/6 wk",
-        "2. Sat 18:00–22:00 · 73s · +3s 50c · 4/6 wk",
+        "2. Sat 18:00–22:00 · 72s 98c · +3s 48c · 4/6 wk",
         "to buy (price each · vs now 69s 50c · weeks seen)",
         "1. Tue 18:00–22:00 · 65s 33c · −4s 17c · 5/6 wk",
         "2. Wed 03:00–07:00 · 69s 50c · 0c · 2/6 wk",                  # no change: plain
@@ -250,10 +253,19 @@ def test_DN12_a_later_rows_path_names_its_start_its_post_and_its_best_hour():
 
 def test_best_times_without_windows_say_why_and_a_past_sale_names_no_plan_windows():
     r = dn.Row("x", w.AMAYA, "buy", "Linen", 2589, 1, 100, 50.0, 50.0, w.NOW - HOUR, 0.5, 0, None, "sell now")
-    tip = best_times(r, None, w.NOW, 0)
+    tip = best_times(r, None, w.NOW, 0, 0.15)
     assert ["".join(t for t, _ in line["parts"]) for line in tip["lines"]] == [
         "colour: the chance at that price", "to sell: no hour sells better than another",
         "to buy: no hour is reliably cheaper"]
+
+
+def test_A110_a_windows_price_is_the_plans_from_the_files_values_at_the_requests_clock():
+    item, thu = {"level": 560, "trend10": 12, "low": None, "high": None}, [3 * 24 + 17, 5, 1090, 5, 3 * 24 + 19, None]
+    assert [window_price(item, thu, w.NOW, 0.15), window_price({**item, "high": 600}, thu, w.NOW, 0.15),
+            window_price({**item, "level": None}, thu, w.NOW, 0.15)] == [635, 600, None]
+    # Mon 10:38 to Thu 19:00 is 3.349 days: 560 × 1.09 × (1 + 1.2 % × 3.349) = 634.9 -> 6s 35c; a 6s high bound caps
+    # it; no level, no price. DoNextLines_spec's A110 asserts the addon's WindowPrice gives the same numbers.
+    assert days_until_slot(10, w.NOW) == 0.0 and days_until_slot(11, w.NOW) == 22 / 1440     # inside its hour: 0
 
 
 def test_window_at_finds_the_window_that_holds_a_moment():

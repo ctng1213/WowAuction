@@ -22,6 +22,7 @@ from ahsync.engine import do_next as dn
 from ahsync.engine.allocation import PortfolioPlan
 from ahsync.engine.eligibility import reason_code
 from ahsync.engine.market_lines import delta_span, line_parts, window_text
+from ahsync.engine.plan import slot_price
 from ahsync.engine.plan_chains import short_name
 from ahsync.engine.portfolio import accounting
 from ahsync.engine.portfolio_view import (ACTION_OF, OppRow, PortfolioInputs, _Ctx, excluded_order, opportunity_rows,
@@ -54,7 +55,7 @@ class TimesWindow:
     hours: int
     how_avg: float                  # its price ratio over the item's average
     weeks: int                      # weeks it was seen
-    price: int | None               # the plan's expected price each there, copper (IntelWindow.expected_price)
+    best_slot: int                  # its best hour of the week, UTC: where its price is forecast
     pct: float | None               # a selling window's 24 h chance, a buying window's found share, 0-1
 
 
@@ -66,6 +67,10 @@ class ItemTimes:
     data_weeks: int | None          # the item's weeks of data (market_lua.data_weeks)
     sell: tuple[TimesWindow, ...]   # best first
     buy: tuple[TimesWindow, ...]
+    level: int | None = None        # the price level and its bounds, copper, as the market file carries them
+    low: int | None = None          # (contract.published_level, EX25)
+    high: int | None = None
+    trend10: int | None = None      # trend7 in tenths of a % a day, half up, as the file carries it
 
 
 @dataclass(frozen=True)
@@ -76,6 +81,7 @@ class DoNextInputs:
     times: Mapping[int, ItemTimes]                   # item key -> its best times
     decisions: tuple[dict, ...] = ()                 # plan_views.decisions: the items not selling
     post_lead_hours: int = 8                         # config post_lead_hours (the path's post time)
+    max_trend_total: float = 0.15                    # config max_trend_total (the windows' prices)
 
 
 # ---------------------------------------------------------------- staging: the facts
@@ -87,10 +93,11 @@ def _times_json(t: ItemTimes) -> dict:
         t: The times.
 
     Returns:
-        {"cur", "data_weeks", "sell", "buy"}; each window [start_slot, hours, how1000, weeks, price, pct1000].
+        {"cur", "data_weeks", "level", "low", "high", "trend10", "sell", "buy"}; each window [start_slot, hours,
+        how1000, weeks, best_slot, pct1000].
     """
-    return {"cur": t.cur, "data_weeks": t.data_weeks, "sell": [_window_json(w) for w in t.sell],
-            "buy": [_window_json(w) for w in t.buy]}
+    return {"cur": t.cur, "data_weeks": t.data_weeks, "level": t.level, "low": t.low, "high": t.high,
+            "trend10": t.trend10, "sell": [_window_json(w) for w in t.sell], "buy": [_window_json(w) for w in t.buy]}
 
 
 def _window_json(w: TimesWindow) -> list:
@@ -100,10 +107,10 @@ def _window_json(w: TimesWindow) -> list:
         w: The window.
 
     Returns:
-        [start_slot, hours, how_avg in thousandths, weeks, price copper or None, pct in thousandths or None], both
+        [start_slot, hours, how_avg in thousandths, weeks, best_slot, pct in thousandths or None], both
         thousandths half up as the market file carries them.
     """
-    return [w.start_slot, w.hours, math.floor(w.how_avg * 1000 + 0.5), w.weeks, w.price,
+    return [w.start_slot, w.hours, math.floor(w.how_avg * 1000 + 0.5), w.weeks, w.best_slot,
             None if w.pct is None else math.floor(w.pct * 1000 + 0.5)]
 
 
@@ -384,6 +391,7 @@ def stage(inp: DoNextInputs) -> dict:
     unfunded = not_funded(excluded, ctx)
     return {
         "staged": {"offset_ms": page.offset_ms, "post_lead_hours": inp.post_lead_hours,
+                   "max_trend_total": inp.max_trend_total,
                    "settings": {"min_profit": ps.min_profit, "premium_base": ps.premium_base,
                                 "premium_per_day": ps.premium_per_day, "immediate_hours": ps.immediate_hours},
                    "rows": rows, "positions": positions, "waiting": waiting, "reconcile": reconcile,
@@ -507,7 +515,41 @@ def plan_note(p: dn.Placed, f: dict, now_ms: int, offset_ms: int) -> str | None:
     return f"{f['verb']} now · {sale}"
 
 
-def best_times(r: dn.Row, t: dict | None, now_ms: int, offset_ms: int) -> dict:
+def days_until_slot(slot: int, now_ms: int) -> float:
+    """Days from now to the next start of an hour of the week (the addon's Prices.DaysUntilSlot).
+
+    Args:
+        slot: The hour of the week, UTC, 0 = Mon 00:00.
+        now_ms: Now.
+
+    Returns:
+        Days, at least 0 (inside that hour it is 0).
+    """
+    hour = now_ms // HOUR_MS
+    current = (hour // 24 + 3) % 7 * 24 + hour % 24      # 1970-01-01 was a Thursday
+    return max(0.0, ((slot - current) % SLOTS * HOUR_MS - now_ms % HOUR_MS) / 86_400_000)
+
+
+def window_price(t: dict, w: list, now_ms: int, max_trend_total: float) -> int | None:
+    """A window's price each as the plan prices it, at now (DN12; the addon's DoNextLines.WindowPrice).
+
+    Args:
+        t: The item's staged times: the file's level, bounds and trend (tenths).
+        w: A staged window: its ratio (thousandths) and best hour.
+        now_ms: Now (the request's clock, as the addon's hover uses its own).
+        max_trend_total: Config max_trend_total.
+
+    Returns:
+        plan.slot_price of the level × the window's ratio with the trend to its best hour, within the bounds, from
+        the values the market file carries, so the dashboard and the addon agree to the copper; None without a level.
+    """
+    if t["level"] is None:
+        return None
+    return slot_price(t["level"], w[2] / 1000, (t["trend10"] or 0) / 10, days_until_slot(w[4], now_ms),
+                      max_trend_total, t["low"], t["high"])
+
+
+def best_times(r: dn.Row, t: dict | None, now_ms: int, offset_ms: int, max_trend_total: float) -> dict:
     """Hovering a row's When (DN12, A110 on the dashboard): the item's top 3 selling and buying windows.
 
     Args:
@@ -515,6 +557,7 @@ def best_times(r: dn.Row, t: dict | None, now_ms: int, offset_ms: int) -> dict:
         t: Its item's staged times, or None.
         now_ms: Now.
         offset_ms: Local time minus UTC.
+        max_trend_total: Config max_trend_total (the windows' prices, window_price).
 
     Returns:
         {"title", "lines": [{"parts": [[text, class]], "muted"}]}: the colour note, each side's heading and
@@ -526,8 +569,9 @@ def best_times(r: dn.Row, t: dict | None, now_ms: int, offset_ms: int) -> dict:
     for side, write in (("sell", dn.sell_window_line), ("buy", dn.buy_window_line)):
         lines.append({"parts": [[dn.windows_heading(side, cur, len(shown[side])), "muted"]]})
         for n, w in enumerate(shown[side], 1):
-            line = write(n, window_text(w[0], w[1], offset_ms), w[4], w[3], t["data_weeks"], cur)
-            lines.append({"parts": line_parts(line, delta_span(side, w[4], cur), TONE_CLASS.get(dn.window_tone(w[5]), ""))})
+            price = window_price(t, w, now_ms, max_trend_total)
+            line = write(n, window_text(w[0], w[1], offset_ms), price, w[3], t["data_weeks"], cur)
+            lines.append({"parts": line_parts(line, delta_span(side, price, cur), TONE_CLASS.get(dn.window_tone(w[5]), ""))})
     if r.sale_ms is not None and r.sale_ms > now_ms:
         buy_n = window_at(shown["buy"], r.ready_ms) if r.timed is not None else None
         text = dn.plan_windows_line(r.timed.slot_text if r.timed else None, buy_n,
@@ -540,7 +584,7 @@ NO_CELLS = {"strategy": "—", "each": "—", "chance": "—", "chance_note": ""
             "supply": "—", "risk": "—", "risk_amber": False}
 
 
-def row_cells(p: dn.Placed, f: dict, t: dict | None, now_ms: int, offset_ms: int) -> dict:
+def row_cells(p: dn.Placed, f: dict, t: dict | None, now_ms: int, offset_ms: int, max_trend_total: float) -> dict:
     """One Do next row as the table draws it (D109, D111).
 
     Args:
@@ -562,7 +606,7 @@ def row_cells(p: dn.Placed, f: dict, t: dict | None, now_ms: int, offset_ms: int
             "character": short_name(r.char_id), "cost": money(p.cost), "net": "—" if net is None else signed_money(net),
             "net_class": "" if not net else "pos" if net > 0 else "neg", "when": p.when, "why": p.why,
             "path": None if p.now else r.path, "note": plan_note(p, f, now_ms, offset_ms), "skip": f.get("skip") or "",
-            "best": best_times(r, t, now_ms, offset_ms),
+            "best": best_times(r, t, now_ms, offset_ms, max_trend_total),
             "sort": {"net": net, "cost": p.cost, "chance": None if r.chance is None else round_half_up(r.chance * 100)}}
 
 
@@ -648,7 +692,8 @@ def render(payload: dict, now_ms: int) -> dict:
         [_other_row(f, now_ms, off) for f in st["positions"]])
     full = dn.build(rows, s, None)
     placed = full.now.rows + full.later.rows
-    cells = {p.row.row_id: row_cells(p, facts[p.row.row_id], times.get(str(p.row.key)), now_ms, off) for p in placed}
+    cells = {p.row.row_id: row_cells(p, facts[p.row.row_id], times.get(str(p.row.key)), now_ms, off,
+                                     st["max_trend_total"]) for p in placed}
     strip = [{"label": "Free", "value": money(st["free"]), "detail": payload["strip_free"], "cls": ""},
              {"label": "Tied up", "value": money(st["tied"]), "detail": "in open positions", "cls": ""},
              {"label": "This list", "value": signed_money(full.total), "detail": dn.plural(len(placed), "action"),

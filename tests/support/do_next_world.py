@@ -198,7 +198,7 @@ def dashboard_payload(min_profit: int = 10_000) -> dict:
     positions = [row_fact(r) for r in rows if r.position]
     s = settings(NOW, min_profit)
     return {
-        "staged": {"offset_ms": 0, "post_lead_hours": 8,
+        "staged": {"offset_ms": 0, "post_lead_hours": 8, "max_trend_total": 0.15,
                    "settings": {"min_profit": s.min_profit, "premium_base": s.premium_base,
                                 "premium_per_day": s.premium_per_day, "immediate_hours": s.immediate_hours},
                    "rows": funded, "positions": positions, "waiting": 1,
