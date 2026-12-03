@@ -25,12 +25,12 @@ end
 
 --- One K string (SPEC §3.5).
 ---@param c table  { id, strategy, char, key, qty, inputs (string), gold, net, chance1000 (default 900), sale, windowEnd,
----                needs, status, oppNet, costNow (EX26) }
+---                needs, status, oppNet, costNow, goldBuys (EX26; goldBuys only after a costNow) }
 ---@return string
 function World.K(c)
   return table.concat({ c.id, c.strategy, c.char, c.key, c.qty or 1, c.inputs or "", c.gold, c.cashBasis or 0, c.net,
                         c.chance1000 or 900, c.sale, c.windowEnd or "", 80, c.needs or "", c.status or "",
-                        c.oppNet or "", c.costNow or "" }, ";")
+                        c.oppNet or "", c.costNow or "", c.goldBuys }, ";")
 end
 
 --- The candidates, Amaya's first (PF15's rows), then two of Brugan's.

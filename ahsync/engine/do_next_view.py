@@ -140,6 +140,7 @@ def _funded_fact(r: OppRow, ctx: _Ctx, waiting: str | None) -> dict:
     return {"id": r.opp, "skip": r.action_id, "char": c.char_id, "action": ACTION_OF[c.strategy], "item": cells["item"],
             "quality": cells["quality"], "key": c.key, "qty": r.qty, "cost": r.gold or None, "net": r.net,
             "rank_net": r.net, "sale_ms": c.sale_ms, "chance": c.chance, "ready_ms": 0, "buy_ms": c.buy_ms,
+            "buys": sum(b.gold_buys for b in r.cands),
             "cost_now": None if any(x is None for x in costs) else sum(costs), "waiting": waiting,
             "stock": c.strategy == "sell_stock", "position": False, "verb": VERB.get(c.strategy, "buy"),
             "cells": {k: cells[k] for k in ("strategy", "each", "chance", "chance_note", "confidence", "dot", "sales",
@@ -451,7 +452,7 @@ def _funded_row(f: dict, now_ms: int, offset_ms: int, t: dict | None, lead: int)
     if f["buy_ms"] is not None and f["buy_ms"] > now_ms:
         ready = f["buy_ms"]
         slot = when_text(ready, now_ms, offset_ms)
-        timed = dn.Timed(slot, f["cost"] or 0, f["cost_now"])
+        timed = dn.Timed(slot, f["buys"], f["cost_now"])          # the buy alone: the deposit costs the same now
         start = f"buy {slot}"
     if f["waiting"]:
         start = f"craft when the {f['waiting']} arrives"

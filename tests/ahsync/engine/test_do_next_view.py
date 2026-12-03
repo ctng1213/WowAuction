@@ -58,9 +58,9 @@ def test_D109_the_strip_the_dropdowns_and_one_do_next_table_replace_the_tiles_an
 
 def test_D109_each_row_shows_its_expected_net_today_and_why(page):
     rows = {r["item"]: r for r in page["rows"].values()}
-    tl = rows["Thick Leather"]                     # offered now at today's 16g 98s: 5g 50s − 90s
+    tl = rows["Thick Leather"]                     # today's 16g 98s and its 6s deposit; net 5g 50s − 90s
     assert (tl["action"], tl["qty"], tl["character"], tl["cost"], tl["net"], tl["when"], tl["why"]) == (
-        "buy", 30, "Amaya", "16g 98s", "+4g 60s", "sell Thu 19:00", "or buy Tue 20:00, when cheaper, for +90s extra profit")
+        "buy", 30, "Amaya", "17g 4s", "+4g 60s", "sell Thu 19:00", "or buy Tue 20:00, when cheaper, for +90s extra profit")
     mail = rows["Mithril Bar"]
     assert (mail["net"], mail["cost"], mail["chance"], mail["when"], mail["why"], mail["strategy"]) == (
         "—", "—", "—", "to Brugan", "for Mithril Spurs +2g 40s Wed 19:00", "Mail")
@@ -97,7 +97,7 @@ def test_a_later_clock_moves_a_timed_buy_to_its_hour_and_renames_today():
     assert rows["Thick Leather"]["when"] == "sell Thu 19:00" and rows["Silver Rod"]["note"] == "buy now · sell now"
     late = render(w.dashboard_payload(min_profit=50_000), w.NOW)                 # 4g 60s now is under 5g
     tl = {r["item"]: r for r in late["rows"].values()}["Thick Leather"]
-    assert (tl["when"], tl["cost"], tl["note"]) == ("buy Tue 20:00", "16g 8s", "buy Tue 20:00 · sell Thu 19:00")
+    assert (tl["when"], tl["cost"], tl["note"]) == ("buy Tue 20:00", "16g 14s", "buy Tue 20:00 · sell Thu 19:00")
     assert "Thick Leather" in [late["rows"][i]["item"] for i in late["lists"]["0"]["cut"]["later"]["ids"]]
 
 

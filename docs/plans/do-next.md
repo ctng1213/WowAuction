@@ -135,6 +135,7 @@ Decided in M6 (2026-12-02):
 - **No adjusted value anywhere on the page** (D111 over "the pool card unchanged"): the pool card under Details loses its Adjusted column (`do_next_view.pool_card`), per the user's 2026-11-30 rule.
 - **Windows are priced at `IntelWindow.expected_price`**, the plan's price at the intelligence's build, on the Do next hover and in the item detail (D105); the addon prices them at the hover's clock (`DoNextLines.WindowPrice`). The item detail has no "· now" (it is built at the refresh).
 - **A craft waits only for a mail step to its crafter inside its own opportunity**, as the addon's `WaitsFor` (crafts only); a position whose next action is "collect" shows the MAIL badge and the strategy "Position".
+- **A timed buy's planned cost is the buy alone** (the user, 2026-12-02, after the M6 review): `net_now = net − (cost_now − gold_buys)`, and the cost shown now is `gold − gold_buys + cost_now`, so the deposit counts once and stays in Cost. The addon reads `goldBuys`, a trailing field on a timed buy's K line (no version rise: an absent field falls back to the whole gold). DN5, D109, EX26 revised; LESSONS.
 - **Empty state**: the bottom line stays even when no row is left (found in the headless render: the card, and with it the "not funded" link, disappeared).
 
 ## 2. Working rules

@@ -314,10 +314,12 @@ local function Split(text, sep)
 end
 
 --- Decode one candidate string (SPEC §3.5 `K`, EX17).
----@param text string  "cid;strategy;charId;outKey;outQty;inputs;gold;cashBasis;net;chance1000;saleMs;windowEndMs;conf;needs;status"
+---@param text string  "cid;strategy;charId;outKey;outQty;inputs;gold;cashBasis;net;chance1000;saleMs;windowEndMs;conf;needs;status;
+---                     oppNet;costNow[;goldBuys]" (the last three trailing, EX26)
 ---@return table       { id, strategy, char, key, qty, inputs = { { key, count, source } }, gold, cashBasis, net (copper),
 ---                    chance (0-1), sale, windowEnd (ms or nil), conf (%), needs = { profession, skill } or nil,
----                    status (nil when funded, else the reason code), funded (bool) }
+---                    status (nil when funded, else the reason code), funded (bool), oppNet, costNow, goldBuys (a timed
+---                    buy's planned buy alone, no deposit; nil when absent) }
 function Market.DecodeCandidate(text)
   local f = Split(text, ";")
   local inputs = {}
@@ -332,7 +334,7 @@ function Market.DecodeCandidate(text)
            chance = tonumber(f[10]) and tonumber(f[10]) / 1000, sale = tonumber(f[11]), windowEnd = tonumber(f[12]),
            conf = tonumber(f[13]), needs = profession and { profession = profession, skill = tonumber(skill) } or nil,
            status = status ~= "" and status or nil, funded = status == "",
-           oppNet = tonumber(f[16]), costNow = tonumber(f[17]) }
+           oppNet = tonumber(f[16]), costNow = tonumber(f[17]), goldBuys = tonumber(f[18]) }
 end
 
 --- How many candidates the market exports (EX17).

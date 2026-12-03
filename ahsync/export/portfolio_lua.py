@@ -50,7 +50,8 @@ def candidate_text(c: Candidate, status: str, opp_net: float | None = None) -> s
 
     Returns:
         "cid;strategy;charId;outKey;outQty;inputs;gold;cashBasis;net;chance1000;saleMs;windowEndMs;conf;needs;status;
-        oppNet;costNow": oppNet rounded half up, "" when unknown; costNow a timed buy's price now, "" otherwise (EX26);
+        oppNet;costNow[;goldBuys]": oppNet rounded half up, "" when unknown; costNow a timed buy's price now, ""
+        otherwise; goldBuys, a timed buy's planned buy alone (no deposit), only on a line with costNow (EX26, DN5);
         inputs "key:count:source" joined by "/" (portfolio.input_sources), gold its gold needed and cashBasis the
         cost basis of bought stock it uses (copper), net rounded half up, chance in thousandths, needs
         "Profession:skill" or "", status "" when funded, else its reason code (eligibility.reason_code).
@@ -60,7 +61,8 @@ def candidate_text(c: Candidate, status: str, opp_net: float | None = None) -> s
     return ";".join((c.cand_id, c.strategy, c.char_id, str(c.key), str(c.out_qty), inputs, str(c.gold_needed),
                      str(c.cost_basis), str(round_half_up(c.expected_net)), str(round_half_up(c.chance * 1000)),
                      _field(c.sale_ms), _field(c.window_end_ms), str(c.conf), needs, reason_code(status),
-                     "" if opp_net is None else str(round_half_up(opp_net)), _field(c.cost_now)))
+                     "" if opp_net is None else str(round_half_up(opp_net)), _field(c.cost_now),
+                     *((str(c.gold_buys),) if c.cost_now is not None else ())))
 
 
 def graph_strings(g: Graph) -> tuple[dict[int, str], dict[int, str], str, str]:

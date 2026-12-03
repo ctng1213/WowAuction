@@ -12,7 +12,7 @@
      "item": "Thick Leather",
      "key": 4304,
      "qty": 30,
-     "cost": 160800,
+     "cost": 161400,
      "net": 55000,
      "rank_net": 55000,
      "sale_ms": 1728586800000,
@@ -236,7 +236,7 @@
     "tl": {
      "now": true,
      "net": 46000,
-     "cost": 169800,
+     "cost": 170400,
      "when": "sell Thu 19:00",
      "why": "or buy Tue 20:00, when cheaper, for +90s extra profit"
     },
@@ -585,7 +585,7 @@
      "item": "Thick Leather",
      "key": 4304,
      "qty": 30,
-     "cost": 160800,
+     "cost": 161400,
      "net": 55000,
      "rank_net": 55000,
      "sale_ms": 1728586800000,
@@ -657,7 +657,7 @@
      "item": "Thick Leather",
      "key": 4304,
      "qty": 30,
-     "cost": 160800,
+     "cost": 161400,
      "net": 55000,
      "rank_net": 55000,
      "sale_ms": 1728586800000,
@@ -698,7 +698,7 @@
     "tl": {
      "now": false,
      "net": 55000,
-     "cost": 160800,
+     "cost": 161400,
      "when": "buy Tue 20:00",
      "why": null
     }
@@ -719,7 +719,7 @@
      "item": "Thick Leather",
      "key": 4304,
      "qty": 30,
-     "cost": 160800,
+     "cost": 161400,
      "net": 55000,
      "rank_net": 55000,
      "sale_ms": 1728586800000,
@@ -757,7 +757,7 @@
     "tl": {
      "now": false,
      "net": 55000,
-     "cost": 160800,
+     "cost": 161400,
      "when": "buy Tue 20:00",
      "why": null
     }
@@ -1009,7 +1009,7 @@
      "item": "Thick Leather",
      "key": 4304,
      "qty": 30,
-     "cost": 160800,
+     "cost": 161400,
      "net": 55000,
      "rank_net": 55000,
      "sale_ms": 1728586800000,
@@ -1241,7 +1241,7 @@
      "item": "Thick Leather",
      "key": 4304,
      "qty": 30,
-     "cost": 160800,
+     "cost": 161400,
      "net": 55000,
      "rank_net": 55000,
      "sale_ms": 1728586800000,
@@ -1470,7 +1470,7 @@
      "item": "Thick Leather",
      "key": 4304,
      "qty": 30,
-     "cost": 160800,
+     "cost": 161400,
      "net": 55000,
      "rank_net": 55000,
      "sale_ms": 1728586800000,
@@ -1779,7 +1779,7 @@
      "item": "Thick Leather",
      "key": 4304,
      "qty": 30,
-     "cost": 160800,
+     "cost": 161400,
      "net": 55000,
      "rank_net": 55000,
      "sale_ms": 1728586800000,

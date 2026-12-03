@@ -32,7 +32,8 @@ class Timed:
     """A funded row whose first step is a buy timed for a later, cheaper hour (SPEC §3.4D.11, DN5)."""
 
     slot_text: str              # its planned hour as the page writes it, e.g. "Tue 20:00"
-    planned_cost: int           # what the plan pays for its units at that hour, copper
+    planned_cost: int           # what the plan pays for its units at that hour, copper: the buy only, no deposit
+                                # or mats (they cost the same now; the user, 2026-12-02)
     cost_now: int | None        # what the book sells its units for now, cheapest first; None when it lacks them
 
 
@@ -168,7 +169,8 @@ def place(row: Row, s: Settings) -> Placed:
     t = row.timed
     if net_now is not None and t is not None and row.net is not None:     # offer_now checked all three
         why = f"or buy {t.slot_text}, when cheaper, for +{money(row.net - net_now)} extra profit"
-        return Placed(row, True, net_now, t.cost_now, row.when, why, _adjusted(net_now, row, s))
+        cost = (row.cost or 0) - t.planned_cost + t.cost_now       # the deposit and mats stay in Cost (DN5)
+        return Placed(row, True, net_now, cost, row.when, why, _adjusted(net_now, row, s))
     now = row.waiting is None and row.ready_ms <= s.now_ms
     when = row.when
     if row.waiting is not None:

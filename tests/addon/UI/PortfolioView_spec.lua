@@ -142,6 +142,17 @@ describe("PortfolioView", function()
     World.Unname(Stubs)
   end)
 
+  it("A107 a timed buy's deposit stays in its cost now and out of its net now (DN5)", function()
+    World.Name(Stubs)
+    local o = World.DoNext()
+    local tl = o.candidates[6]
+    tl.goldBuys, tl.gold = tl.gold, tl.gold + 60                      -- the buy 1g 60s 80c and a 60c deposit
+    World.Boot(Stubs, o)
+    local thick = Placed(View(), "Thick Leather")
+    assert_eq({ thick.net, thick.cost }, { 4480, tl.gold - tl.goldBuys + 17100 },
+              "55s − (1g 71s − 1g 60s 80c) = 44s 80c as before; the cost now keeps the 60c deposit")
+  end)
+
   it("A113 buying Thick Leather now, before its Tue 20:00 slot, opens a local position at once: its row leaves Now", function()
     World.Name(Stubs)
     local o = World.DoNext()

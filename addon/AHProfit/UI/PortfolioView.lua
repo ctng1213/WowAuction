@@ -323,9 +323,11 @@ end
 ---@return table       A DoNext row, plus quality, conf, verb and saleText for the lines
 local function FundedRow(rcs, ctx)
   local c = rcs[1].c
-  local qty, gold, net, costNow = 0, 0, 0.0, 0
+  local qty, gold, net, costNow, buys = 0, 0, 0.0, 0, 0
   for _, rc in ipairs(rcs) do
     qty, gold, net = qty + rc.c.qty, gold + rc.gold, net + rc.net
+    -- the planned buy alone: the deposit and mats cost the same now (DN5); an older file has no goldBuys
+    buys = buys + rc.gold - (rc.c.goldBuys and rc.c.gold and (rc.c.gold - rc.c.goldBuys) or 0)
     costNow = (costNow and rc.c.costNow) and costNow + rc.c.costNow or nil
   end
   local look, item = ctx.lookOf(c.key), ctx.itemOf(c.key)
@@ -334,7 +336,7 @@ local function FundedRow(rcs, ctx)
   if hour and not rcs[1].buyNow and hour * HOUR_MS > ctx.nowMs then
     readyMs = hour * HOUR_MS
     local slot = PortfolioView.When(readyMs, ctx.nowMs, ctx.offsetMs)
-    timed = { slotText = slot, plannedCost = gold, costNow = BookCost(ctx.levelsOf(c.key), qty) or costNow }
+    timed = { slotText = slot, plannedCost = buys, costNow = BookCost(ctx.levelsOf(c.key), qty) or costNow }
     start = "buy " .. slot
   end
   local waiting = WaitsFor(c, ctx.incoming, ctx)

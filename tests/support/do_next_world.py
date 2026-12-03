@@ -56,7 +56,8 @@ def row(row_id: str, char: str, action: str, item: str, key: int, qty: int, cost
     return replace(base, **more)
 
 
-THICK_TIMED = Timed("Tue 20:00", 160_800, 169_800)  # 30 for 16g 8s on Tuesday; the book sells them for 16g 98s now
+THICK_TIMED = Timed("Tue 20:00", 160_800, 169_800)  # 30 for 16g 8s on Tuesday; the book sells them for 16g 98s now;
+                                                    # the row's gold adds a 6s deposit: 16g 14s
 
 
 def amaya() -> list[Row]:
@@ -66,7 +67,7 @@ def amaya() -> list[Row]:
         The rows, in no particular order.
     """
     return [
-        row("tl", AMAYA, "buy", "Thick Leather", 4304, 30, 160_800, 55_000, at(3, 19), 0.85, "sell Thu 19:00",
+        row("tl", AMAYA, "buy", "Thick Leather", 4304, 30, 161_400, 55_000, at(3, 19), 0.85, "sell Thu 19:00",
             ready_ms=at(1, 20), timed=THICK_TIMED),
         row("mb", AMAYA, "mail", "Mithril Bar", 3860, 4, None, None, at(2, 19), None, "to Brugan", rank_net=24_000.0,
             note="for Mithril Spurs +2g 40s Wed"),
@@ -178,6 +179,7 @@ def row_fact(r: Row) -> dict:
     if r.action == "mail":
         return {**base, "ready_ms": r.ready_ms, "to": "Brugan", "for": "Mithril Spurs"}
     return {**base, "buy_ms": r.ready_ms if r.timed else None, "cost_now": r.timed.cost_now if r.timed else None,
+            "buys": r.timed.planned_cost if r.timed else (r.cost or 0),
             "waiting": r.waiting, "stock": r.stock, "position": False, "verb": "buy", "cells": CELLS}
 
 
