@@ -54,6 +54,17 @@ Taken while merging the spec, where the design was silent. **The first three cha
 - **S5, names.** Constants are `MOVER_…` and `FALLER_STEADY_PCT`; the record's fields are `change` (signed) and `extreme` (Peak or Low); the page key is `movers` (`GET /api/views/movers`, `#Movers`, `#Movers/fallers`); milestones are MV1–MV5.
 - **S6, two invariants** (RS23 scale, RS24 a quiet series never fires), because a new formula gets its invariants in the same change (SPEC §8.7).
 
+Taken during MV1 (2026-12-03, Opus):
+
+- **E1, re-fire on the same day (revised after review).** The first cut followed SPEC's "from the next day". The independent review showed it loses genuine movers: on 40,000 generated runs about 1% of results changed and 166 movers vanished, each a step landing on the day an older episode hit its 14-day limit, which by the next day is inside the new baseline. The rule now fires again on the day an episode ends, as the evidence measured it (the scratch code), and SPEC §3.3.7 says so. Pinned by a test with the reviewer's series (a riser at baseline 251, held 3). RS5 and RS6 are unchanged.
+- **E2, the supply flag needs known units above zero.** SPEC's `units × 10 ≥ units_before × 13` read literally calls 0 against 0 "supply up"; `supply_up` is false when either median is unknown or `units` is 0. Written into SPEC §3.3.7.
+- **E3, RS23 holds for even-copper series only.** The even-count median floors `(a + b) ÷ 2`, and `k × floor((a+b)/2)` is not `floor((ka+kb)/2)` when `a + b` is odd, so a scaled series can move a baseline by under k copper and flip a comparison at the bar. The invariant generates even day medians, where every such median is exact; the row says so.
+- **E4, RS21's cross-direction claim was wrong.** RS15's own prior week climbs (149,850 → the baseline week), so on RS15's last day the item is also a riser (held 10 days) — the approved "an item can be in both lists". The row now says that; the rule is unchanged.
+- **E5, RS17 got a passing prior week**, so the test fails on the level test it is about, not on missing history.
+- **E6, the walk starts at yesterday − 20**, as the code, the scratch and §5's 36 days always had it; SPEC's "today − 20" was one day short and is corrected. Pinned by a test whose result differs if the walk starts a day later (baseline 23,820 held 9, against 23,952 held 8).
+- **E7, a close of 0 copper or less is skipped** (not a price, SPEC §3.3); a zero baseline would otherwise divide by zero in `change`.
+- **The oldest-anchor case** (§5) is pinned by a test: a step 22 days back fires on the walk's first day, is an open riser seen 12 days earlier, and is not flagged again once it is the new normal.
+
 Taken from the code. Opus confirms each in the milestone named and appends the outcome here:
 
 - **P1, the units listed (MV3): resolved at review, 2026-12-03.** `ItemHistory.hourly_supply` (`history/reads.py`) is `(hour ms, units listed)` read from `candles_h1.qty` — exactly the series the evidence's `units` and `units_before` used — and `analyze_item` already has it for every item. The rule takes `item.hourly_supply`; no history read is added. One difference to pin in a test: that read turns a NULL `qty` into 0, where the scratch analysis skipped it; check whether `candles_h1` holds NULL quantities for an item with a close, and if so drop those hours from the units medians (SPEC §3.3.7's definition holds).
@@ -104,7 +115,7 @@ Taken from the code. Opus confirms each in the milestone named and appends the o
 | The CLAUDE.md command line for the tool; the evidence document's §9 and §12.6 "Reproduce" notes point at it | Sonnet · routine documentation |
 
 - **Leaves pending**: nothing (the report has no scenario row).
-- **Notes for the comparison.** The scratch analysis gated on the mean of `volume_d1` (src `blizzard`) `sold` over the 7 UTC days ending the evaluation day, times the baseline; it evaluated items with at least 84 closes in the last 14 days; a 48-hour outcome needs 24 closes; "entry" is the newest day median on the listing day. The report states the same choices in its header.
+- **Notes for the comparison.** The engine fires when the baseline window reaches back before an item's first data as long as 4 of its days are known; the scratch refused any anchor whose window went past its oldest loaded block, so expect small differences at the oldest anchors of the 26-day history. E1 (same-day re-fire) matches the scratch. The scratch analysis gated on the mean of `volume_d1` (src `blizzard`) `sold` over the 7 UTC days ending the evaluation day, times the baseline; it evaluated items with at least 84 closes in the last 14 days; a 48-hour outcome needs 24 closes; "entry" is the newest day median on the listing day. The report states the same choices in its header.
 - **Verify**: `tools/verify.ps1`. Snapshot byte-identical. No bench.
 - **Commit**: `Sudden movers MV2: tools/movers_report.py, the evidence reproduced over engine/risers`
 
@@ -112,7 +123,7 @@ Taken from the code. Opus confirms each in the milestone named and appends the o
 
 | Task | Who · why |
 |---|---|
-| P1: feed `item.hourly_supply` to the rule; the NULL-quantity check | Opus · the units series must match the evidence |
+| P1: feed `item.hourly_supply` to the rule; the NULL-quantity check; confirm `hourly_closes` and `hourly_supply` hold one row per hour (the rule counts a repeated hour twice) | Opus · the units series must match the evidence |
 | `analysis/market.analyze_item` calls `risers.mover` twice per item; `ItemIntel.movers`; `INTEL_SCHEMA_VERSION` 19 and `ADDED_IN[19]`; the compact form's column; a schema-18 copy has no column; the reader validates each record (S3, S4) | Opus · a contract change read by released apps |
 | BZ74, BZ75, FM93; P4's test that an hourly summary keeps `movers` | Opus · cross-version behaviour and a failure path |
 | `tools/verify.ps1 -Bench` and `tools/bench.py --summary` on a schema-19 document built from the real history; record the numbers here | Opus · budgets could move |
