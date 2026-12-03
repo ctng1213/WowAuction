@@ -65,6 +65,13 @@ Taken during MV1 (2026-12-03, Opus):
 - **E7, a close of 0 copper or less is skipped** (not a price, SPEC §3.3); a zero baseline would otherwise divide by zero in `change`.
 - **The oldest-anchor case** (§5) is pinned by a test: a step 22 days back fires on the walk's first day, is an open riser seen 12 days earlier, and is not flagged again once it is the new normal.
 
+Taken during MV2 (2026-12-03, Opus), `tools/movers_report.py` against the evidence:
+
+- **R1, the two halves of the evidence counted entries differently.** The riser analysis counted an item joining the gated list (including one that crosses the gate partway through an episode); the faller analysis counted only the rule firing for an item over the gate that day. Evidence §12 said "same method". With one definition for both, either the risers (439 against 501) or the fallers (116 against 97) were off; with each counted as its analysis did, both reproduce. The report states both; evidence §2 and §12 are corrected. Not a rule difference: it changes only which day an outcome is measured from.
+- **R2, a 48-hour outcome needs the history to cover all 48 hours** (the evidence's 378 outcomes; counting a window cut by the history's end gave 470).
+- **R3, the residual differences are the walk start.** Risers 511 entries against 501 and 260 Dec 3 rows against 258; fallers 98 against 97. 9 of the 10 extra riser entries have a baseline that starts before the history's first full day, which the scratch refused (§3 MV2's note), and the Dec 3 list is exactly 258 with the walk cut to 17 days, all 26 loaded days allowed the scratch. The engine's 20 days are the approved rule (E6).
+- **P1's NULL check: none.** The history holds no `candles_h1` hour with a close and a NULL `qty`, so the units medians and the scratch's agree; MV3 still pins the NULL case in a test.
+
 Taken from the code. Opus confirms each in the milestone named and appends the outcome here:
 
 - **P1, the units listed (MV3): resolved at review, 2026-12-03.** `ItemHistory.hourly_supply` (`history/reads.py`) is `(hour ms, units listed)` read from `candles_h1.qty` — exactly the series the evidence's `units` and `units_before` used — and `analyze_item` already has it for every item. The rule takes `item.hourly_supply`; no history read is added. One difference to pin in a test: that read turns a NULL `qty` into 0, where the scratch analysis skipped it; check whether `candles_h1` holds NULL quantities for an item with a close, and if so drop those hours from the units medians (SPEC §3.3.7's definition holds).
