@@ -3976,24 +3976,11 @@
          "d14": "",
          "d30": "",
          "d7": "",
-         "help": "Up to 3 buying windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by how often it offered that price.",
+         "help": "No hour to wait for: price is steady when no hour of the week prices better than the typical price, so buy or sell when it suits you; not enough history yet under 2 weeks of a pattern.",
          "indent": false,
-         "label": "Best Buy Time",
+         "label": "Best Time",
          "now": [
-          ["no hour is reliably cheaper", "muted"]
-         ],
-         "word": "",
-         "word_class": ""
-        },
-        {
-         "d14": "",
-         "d30": "",
-         "d7": "",
-         "help": "Up to 3 selling windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by the chance a 24 h post then sells.",
-         "indent": false,
-         "label": "Best Sell Time",
-         "now": [
-          ["no hour sells better than another", "muted"]
+          ["not enough history yet", "muted"]
          ],
          "word": "",
          "word_class": ""
@@ -4256,35 +4243,11 @@
          "d14": "",
          "d30": "",
          "d7": "",
-         "help": "Up to 3 buying windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by how often it offered that price.",
+         "help": "No hour to wait for: price is steady when no hour of the week prices better than the typical price, so buy or sell when it suits you; not enough history yet under 2 weeks of a pattern.",
          "indent": false,
-         "label": "Best Buy Time",
+         "label": "Best Time",
          "now": [
-          ["no hour is reliably cheaper", "muted"]
-         ],
-         "word": "",
-         "word_class": ""
-        },
-        {
-         "d14": "",
-         "d30": "",
-         "d7": "",
-         "help": "Up to 3 selling windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by the chance a 24 h post then sells.",
-         "indent": false,
-         "label": "Best Sell Time",
-         "now": [],
-         "word": "pattern",
-         "word_class": ""
-        },
-        {
-         "d14": "",
-         "d30": "",
-         "d7": "",
-         "help": "",
-         "indent": true,
-         "label": "",
-         "now": [
-          ["1. Sat 16:00–22:00 · 50c · 0c · 5/6 wk", "pos"]
+          ["price is steady", "muted"]
          ],
          "word": "",
          "word_class": ""
@@ -4554,24 +4517,11 @@
          "d14": "",
          "d30": "",
          "d7": "",
-         "help": "Up to 3 buying windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by how often it offered that price.",
+         "help": "No hour to wait for: price is steady when no hour of the week prices better than the typical price, so buy or sell when it suits you; not enough history yet under 2 weeks of a pattern.",
          "indent": false,
-         "label": "Best Buy Time",
+         "label": "Best Time",
          "now": [
-          ["no hour is reliably cheaper", "muted"]
-         ],
-         "word": "",
-         "word_class": ""
-        },
-        {
-         "d14": "",
-         "d30": "",
-         "d7": "",
-         "help": "Up to 3 selling windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by the chance a 24 h post then sells.",
-         "indent": false,
-         "label": "Best Sell Time",
-         "now": [
-          ["no hour sells better than another", "muted"]
+          ["not enough history yet", "muted"]
          ],
          "word": "",
          "word_class": ""
@@ -4834,24 +4784,11 @@
          "d14": "",
          "d30": "",
          "d7": "",
-         "help": "Up to 3 buying windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by how often it offered that price.",
+         "help": "No hour to wait for: price is steady when no hour of the week prices better than the typical price, so buy or sell when it suits you; not enough history yet under 2 weeks of a pattern.",
          "indent": false,
-         "label": "Best Buy Time",
+         "label": "Best Time",
          "now": [
-          ["no hour is reliably cheaper", "muted"]
-         ],
-         "word": "",
-         "word_class": ""
-        },
-        {
-         "d14": "",
-         "d30": "",
-         "d7": "",
-         "help": "Up to 3 selling windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by the chance a 24 h post then sells.",
-         "indent": false,
-         "label": "Best Sell Time",
-         "now": [
-          ["no hour sells better than another", "muted"]
+          ["not enough history yet", "muted"]
          ],
          "word": "",
          "word_class": ""
@@ -5114,24 +5051,11 @@
          "d14": "",
          "d30": "",
          "d7": "",
-         "help": "Up to 3 buying windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by how often it offered that price.",
+         "help": "No hour to wait for: price is steady when no hour of the week prices better than the typical price, so buy or sell when it suits you; not enough history yet under 2 weeks of a pattern.",
          "indent": false,
-         "label": "Best Buy Time",
+         "label": "Best Time",
          "now": [
-          ["no hour is reliably cheaper", "muted"]
-         ],
-         "word": "",
-         "word_class": ""
-        },
-        {
-         "d14": "",
-         "d30": "",
-         "d7": "",
-         "help": "Up to 3 selling windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by the chance a 24 h post then sells.",
-         "indent": false,
-         "label": "Best Sell Time",
-         "now": [
-          ["no hour sells better than another", "muted"]
+          ["price is steady", "muted"]
          ],
          "word": "",
          "word_class": ""
@@ -5394,24 +5318,11 @@
          "d14": "",
          "d30": "",
          "d7": "",
-         "help": "Up to 3 buying windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by how often it offered that price.",
+         "help": "No hour to wait for: price is steady when no hour of the week prices better than the typical price, so buy or sell when it suits you; not enough history yet under 2 weeks of a pattern.",
          "indent": false,
-         "label": "Best Buy Time",
+         "label": "Best Time",
          "now": [
-          ["no hour is reliably cheaper", "muted"]
-         ],
-         "word": "",
-         "word_class": ""
-        },
-        {
-         "d14": "",
-         "d30": "",
-         "d7": "",
-         "help": "Up to 3 selling windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by the chance a 24 h post then sells.",
-         "indent": false,
-         "label": "Best Sell Time",
-         "now": [
-          ["no hour sells better than another", "muted"]
+          ["not enough history yet", "muted"]
          ],
          "word": "",
          "word_class": ""
@@ -5727,24 +5638,11 @@
          "d14": "",
          "d30": "",
          "d7": "",
-         "help": "Up to 3 buying windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by how often it offered that price.",
+         "help": "No hour to wait for: price is steady when no hour of the week prices better than the typical price, so buy or sell when it suits you; not enough history yet under 2 weeks of a pattern.",
          "indent": false,
-         "label": "Best Buy Time",
+         "label": "Best Time",
          "now": [
-          ["no hour is reliably cheaper", "muted"]
-         ],
-         "word": "",
-         "word_class": ""
-        },
-        {
-         "d14": "",
-         "d30": "",
-         "d7": "",
-         "help": "Up to 3 selling windows seen in 2 weeks or more: the plan's price there, its change against now and the weeks seen; coloured by the chance a 24 h post then sells.",
-         "indent": false,
-         "label": "Best Sell Time",
-         "now": [
-          ["no hour sells better than another", "muted"]
+          ["not enough history yet", "muted"]
          ],
          "word": "",
          "word_class": ""

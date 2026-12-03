@@ -135,8 +135,14 @@ describe("Tooltip", function()
   end)
 
   it("TT51 the price at best time stays within the level's bounds", function()
-    Boot(60)                                                        -- the high bound 60c: 67.2c is lowered to it
-    assert_eq(ValueUnder(2589, "Best Sell Time"), "1. Sat 18:00–22:00 · 60c · +15c · 7 wk")
+    Boot(49, nil, 54)                                               -- the high bound 54c: 54.88c is lowered to it
+    assert_eq(ValueUnder(2589, "Best Sell Time"), "1. Sat 18:00–22:00 · 54c · +9c · 7 wk")
+  end)
+
+  it("W18 a selling window the level's bound prices at the level is no best time", function()
+    Boot(60, nil, nil, nil, 6)                                      -- 60c x 1.12 = 67.2c, lowered to the 60c high bound
+    assert_eq(ValueOf(2589, "Best Time"), "price is steady")        -- the plan keeps the window; the tooltip doesn't
+    assert_eq(ValueOf(2589, "Best Sell Time"), nil)
   end)
 
   it("TT38 the tooltip shows each side's top 3 windows seen in 2 weeks or more, priced as the plan prices them", function()

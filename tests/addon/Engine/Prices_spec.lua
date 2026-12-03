@@ -1,5 +1,5 @@
 -- Specs for addon/AHProfit/Engine/Prices.lua: the shared post-price and live-flip scenarios
--- (tests/scenarios/prices.json: PP1, PP5, R28, TT7, TT51).
+-- (tests/scenarios/prices.json: PP1, PP5, R28, TT7, TT51, W18, W19).
 
 local Stubs = require("wow_stubs")
 
@@ -33,6 +33,9 @@ local function Run(Prices, s)
   end
   if s.call == "slot_price" then
     return Prices.SlotPrice(a.level, a.how_best, a.trend7, a.days_ahead, a.max_trend_total, Value(a.low), Value(a.high))
+  end
+  if s.call == "beats_level" then
+    return Prices.BeatsLevel(a.side, a.how, Value(a.level), Value(a.low), Value(a.high))
   end
   error("unknown shared call " .. tostring(s.call))
 end

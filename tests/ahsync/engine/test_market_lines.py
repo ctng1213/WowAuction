@@ -57,15 +57,14 @@ def test_D105_gear_shows_its_disenchant_value_and_a_side_without_windows_says_wh
     out = rows(gloves)
     assert out[1] == ("Market Inventory", "1,713 listed", "2,751", "2,751", "2,751", "low", "amber")
     assert out[2] == ("Sell Chance Now", "5% at 1s", "6%", "6%", "6%", "est.", "amber")
-    assert out[3:5] == [("Best Buy Time", "no hour is reliably cheaper", "", "", "", "", ""),
-                        ("Best Sell Time", "no hour sells better than another", "", "", "", "", "")]  # seen once
-    assert out[5:] == [("Disenchant Value", "37% below AH · 63c", "", "", "", "", ""),
+    assert out[3] == ("Best Time", "not enough history yet", "", "", "", "", "")   # its only window seen once (TT52)
+    assert out[4:] == [("Disenchant Value", "37% below AH · 63c", "", "", "", "", ""),
                        ("80% · 1.5 Strange Dust @ 25c", "30c", "", "", "", "", ""),
                        ("20% · 1.5 Lesser Magic Essence @ 1s 10c", "33c", "", "", "", "", ""),
                        ("Vendor Price", "24c · from the game", "", "", "", "", "")]
     lines = market_lines(gloves, 0)["rows"]
-    assert lines[3]["now"] == [["no hour is reliably cheaper", "muted"]]
-    assert lines[5]["now"][0] == ["37% below AH", "neg"] and lines[6]["indent"] is True
+    assert lines[3]["now"] == [["not enough history yet", "muted"]]
+    assert lines[4]["now"][0] == ["37% below AH", "neg"] and lines[5]["indent"] is True
 
 
 def test_D105_missing_values_read_as_dashes():
@@ -73,8 +72,7 @@ def test_D105_missing_values_read_as_dashes():
     assert rows(bare) == [("Market Price", "none listed", "—", "—", "10c", "", ""),
                           ("Market Inventory", "0 listed", "—", "—", "—", "", ""),
                           ("Sell Chance Now", "—", "—", "—", "—", "", ""),
-                          ("Best Buy Time", "no hour is reliably cheaper", "", "", "", "", ""),
-                          ("Best Sell Time", "no hour sells better than another", "", "", "", "", ""),
+                          ("Best Time", "not enough history yet", "", "", "", "", ""),     # no pattern (TT52)
                           ("Vendor Price", "unknown", "", "", "", "", "")]
     assert market_lines(bare, 0)["heading"].endswith("covers — of the last 30 days)")
     thin = LineFacts(19, 2 * 3_600_000, 21, None, None, 5, None, None, None, 0.3, True, (0.41, None, None), "c--",
@@ -87,10 +85,24 @@ def test_D105_missing_values_read_as_dashes():
     assert rows(thin, 2 * 3_600_000)[6][1] == "1. Fri 20:00–21:00 · 24c · +5c · 7 wk"           # local time
     same = LineFacts(100, 0, None, None, None, None, None, None, None, None, None,
                      mats=(Mat(1.0, 1, 1, "Dust", 100), Mat(0.5, 1, 1, "Shard", None)))
-    de = market_lines(same, 0)["rows"][5:8]
+    de = market_lines(same, 0)["rows"][4:7]
     assert [r["now"] for r in de] == [[["same as AH", ""], [" · 1s", ""]], [["1s", ""]], [["no price", "amber"]]]
     assert market_lines(LineFacts(None, None, None, None, None, None, None, None, None, None, None,
-                                  mats=(Mat(1.0, 1, 1, "Dust", 100),)), 0)["rows"][5]["now"] == [["1s", ""]]
+                                  mats=(Mat(1.0, 1, 1, "Dust", 100),)), 0)["rows"][4]["now"] == [["1s", ""]]
+
+
+def test_TT52_best_time_says_the_price_is_steady_when_no_hour_beats_the_level():
+    steady = LineFacts(**{**LINEN.__dict__, "buy": (), "sell": ()})                     # 6 weeks of data
+    lines = market_lines(steady, 0)["rows"]
+    assert [(r["label"], r["now"]) for r in lines[3:5]] == [("Best Time", [["price is steady", "muted"]]),
+                                                             ("Vendor Price", [["2c", ""]])]
+    assert lines[3]["help"]
+    thin = LineFacts(**{**steady.__dict__, "data_weeks": 1})
+    unknown = LineFacts(**{**steady.__dict__, "data_weeks": None})
+    assert [rows(f)[3][:2] for f in (thin, unknown)] == [("Best Time", "not enough history yet")] * 2
+    one_side = LineFacts(**{**LINEN.__dict__, "buy": ()})
+    assert [r[:2] for r in rows(one_side)[3:5]] == [("Best Buy Time", "no hour is reliably cheaper"),
+                                                     ("Best Sell Time", "")]                        # TT38 as before
 
 
 def test_window_text_delta_span_and_line_parts_as_the_addon_writes_them():

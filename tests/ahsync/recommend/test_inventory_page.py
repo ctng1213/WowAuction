@@ -72,3 +72,10 @@ def test_T22_mail_on_its_way_is_a_transit_row_of_the_recipient_saying_from_whom_
     [row] = [r for r in page["rows"] if r["where"] == "transit"]
     assert (row["character"], row["item"], row["qty"]) == ("Amaya", "Copper Rod", 3)
     assert row["plan"] == "On its way from Brugan and Cara, mailed Mon 10:40 · Not planned"
+
+
+def test_TT52_the_tooltip_leaves_out_windows_an_ask_level_prices_at_itself():
+    capped = inventory_page.line_facts(LINEN_INTEL, None, None, None)          # ask level: its own ceiling (W18)
+    assert capped.sell == () and capped.buy == ()
+    unpriced = inventory_page.line_facts(replace(LINEN_INTEL, med7=None, med14=None, med30=None), None, None, None)
+    assert [w.start_slot for w in unpriced.sell] == [5 * 24 + 18]             # no level: how 1.12 > 1 decides

@@ -103,7 +103,7 @@ describe("TooltipView", function()
   end)
 
   it("TT17 a vendor item with nothing listed and no windows: the best times say why", function()
-    assert_eq(Variant(10), { "AHProfit | data 2 h old", "---", "Do: VENDOR 12c each | nothing better", "---", "Market Price  none listed", "   (7d) — · (14d) — · (30d) 10c", "Market Inventory  0 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  —", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  no hour is reliably cheaper", "Best Sell Time  no hour sells better than another", "---", "Vendor Price  3c each · 12c for 4", "Inventory  Total: 4 · Bags: 4" })
+    assert_eq(Variant(10), { "AHProfit | data 2 h old", "---", "Do: VENDOR 12c each | nothing better", "---", "Market Price  none listed", "   (7d) — · (14d) — · (30d) 10c", "Market Inventory  0 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  —", "   (7d) — · (14d) — · (30d) —", "---", "Best Time  not enough history yet", "---", "Vendor Price  3c each · 12c for 4", "Inventory  Total: 4 · Bags: 4" })
   end)
 
   it("TT18 no market data: the header and one line", function()
@@ -156,7 +156,7 @@ describe("TooltipView", function()
     assert_eq(TV.InventoryLine({ total = 3, places = { { "bags", 3 } } }).value, "Total: 3 · Bags: 3")
     assert_eq(TV.InventoryLine({ total = 7, places = { { "bags", 2 }, { "AH", 5 } } }).value, "Total: 7 · Bags: 2 · AH: 5")
     local none = TV.Lines({ age = { text = "data 2 h old" }, market = { cur = 40, ageText = "2 h" }, holdings = { total = 0, places = {} } })
-    assert_eq(none[#none].label, "Best Sell Time")      -- the best times are last: no Inventory line
+    assert_eq(none[#none].label, "Best Time")           -- the best times are last: no Inventory line
   end)
 
   it("TT34 the qualifier word: rising or falling only when consistent across lookbacks, else high, low or steady", function()
@@ -223,6 +223,20 @@ describe("TooltipView", function()
     local none = TV.BestLines("buy", {}, 536, 6, 0)
     assert_eq({ TW.Texts(none), none[1].muted, TW.Texts(TV.BestLines("sell", {}, 536, 6, 0)) },
               { { "Best Buy Time  no hour is reliably cheaper" }, true, { "Best Sell Time  no hour sells better than another" } })
+  end)
+
+  it("TT52 Best Time says the price is steady when no hour beats the level", function()
+    local TV = Boot()
+    local steady = TV.BestTimeLines({}, {}, false, 536, 6, 0)
+    assert_eq({ TW.Texts(steady), steady[1].muted }, { { "Best Time  price is steady" }, true })
+    assert_eq({ TW.Texts(TV.BestTimeLines({}, {}, false, 536, 1, 0)), TW.Texts(TV.BestTimeLines({}, {}, false, 536, nil, 0)),
+                TW.Texts(TV.BestTimeLines({}, {}, true, 536, 6, 0)) },
+              { { "Best Time  not enough history yet" }, { "Best Time  not enough history yet" },
+                { "Best Time  not enough history yet" } })                        -- 1 week; no weeks; only a window seen once
+    local sell = { { start = 4 * 24 + 17, hours = 4, price = 610, weeks = 5, pct1000 = 840 } }
+    assert_eq(TW.Texts(TV.BestTimeLines({}, sell, true, 536, 6, 0)),
+              { "Best Buy Time  no hour is reliably cheaper", "Best Sell Time  pattern",
+                "   1. Fri 17:00–21:00 · 6s 10c · +74c · 5/6 wk" })                -- one side: TT38 as before
   end)
 
   it("TT39 Disenchant Value: the comparison first, then the value; a line per mat and no total line", function()

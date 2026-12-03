@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ahsync.engine.do_next import buy_window_line, sell_window_line, window_shown, window_tone
+from ahsync.engine.do_next import MIN_WINDOW_WEEKS, buy_window_line, sell_window_line, window_shown, window_tone
 from ahsync.engine.patterns import WEEKDAYS
 from ahsync.engine.views import delta_percent, money, round_half_up, signed_money
 
@@ -27,6 +27,8 @@ HELP = {
                      "and the weeks seen; coloured by how often it offered that price.",
     "Best Sell Time": "Up to 3 selling windows seen in 2 weeks or more: the plan's price there, its change against now "
                       "and the weeks seen; coloured by the chance a 24 h post then sells.",
+    "Best Time": "No hour to wait for: price is steady when no hour of the week prices better than the typical price, "
+                 "so buy or sell when it suits you; not enough history yet under 2 weeks of a pattern.",
     "Disenchant Value": "One disenchant's materials at their prices now, against the item's price now.",
     "Vendor Price": "What a merchant pays for one.",
 }
@@ -283,6 +285,25 @@ def _best(side: str, windows: tuple[BestWindow, ...], cur: int | None, data_week
     return rows
 
 
+def _best_times(f: LineFacts, offset_ms: int) -> list[dict]:
+    """Best Buy and Best Sell Time, or one "Best Time" line when neither side has a window to show (TT38, TT52).
+
+    Args:
+        f: The item's facts (its windows, price now and weeks of data).
+        offset_ms: Local time minus UTC, ms.
+
+    Returns:
+        _best's rows for each side; with no window shown on either side, one muted "Best Time" row instead:
+        "price is steady" when neither side has any window and the item has MIN_WINDOW_WEEKS or more weeks of data
+        (no hour prices better than the level, W18, W19), else "not enough history yet" (no pattern, too few weeks,
+        or only windows seen too few weeks to show).
+    """
+    if not any(window_shown(w.weeks) for w in f.buy + f.sell):
+        steady = not (f.buy or f.sell) and f.data_weeks is not None and f.data_weeks >= MIN_WINDOW_WEEKS
+        return [_row("Best Time", [["price is steady" if steady else "not enough history yet", "muted"]])]
+    return _best("buy", f.buy, f.cur, f.data_weeks, offset_ms) + _best("sell", f.sell, f.cur, f.data_weeks, offset_ms)
+
+
 def _disenchant(mats: tuple[Mat, ...], cur: int | None) -> list[dict]:
     """Disenchant Value (TT39): the comparison first, then the value; a row per material.
 
@@ -320,7 +341,8 @@ def market_lines(f: LineFacts, offset_ms: int) -> dict:
 
     Returns:
         {"heading", "coverage", "rows": [row]} with rows Market Price, Market Inventory, Sell Chance Now, Best Buy
-        Time and Best Sell Time (each a title, then up to 3 window lines, or the title saying why it has none; TT38),
+        Time and Best Sell Time (each a title, then up to 3 window lines, or the title saying why it has none; TT38;
+        one "Best Time" row when neither side has a window, TT52),
         Disenchant Value and its materials (when it can
         be disenchanted) and Vendor Price.
     """
@@ -336,8 +358,7 @@ def market_lines(f: LineFacts, offset_ms: int) -> dict:
     est = "class est." if "c" in f.sell_through_how else ("est." if f.commodity is False else None)
     rows.append(_row("Sell Chance Now", [[f"{percent(f.sell_chance)}{at}", ""]],
                      tuple(percent(s) for s in f.sell_through), est, "amber" if est else ""))
-    rows += _best("buy", f.buy, f.cur, f.data_weeks, offset_ms)
-    rows += _best("sell", f.sell, f.cur, f.data_weeks, offset_ms)
+    rows += _best_times(f, offset_ms)
     if f.mats is not None:
         rows += _disenchant(f.mats, f.cur)
     rows.append(_row("Vendor Price", [[f.vendor, ""]]))
