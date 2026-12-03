@@ -442,8 +442,12 @@ def _keep_approved(splits: dict, kept: dict, item: Item, medians: dict[int, int]
     """
     kind = "commodity" if item.commodity else "gear"
     tally_item(splits, item, medians, days, Variant(f"{variant.direction} {kind}", variant.direction), found)
+    at_entry: dict[int, str] = {}              # the supply split of each episode as first listed (evidence §5)
+    for f in found:
+        if f is not None:
+            at_entry.setdefault(f.start, _supply_name(f))
     for supply in SUPPLY_SPLITS:
-        chosen = [f if f is not None and _supply_name(f) == supply else None for f in found]
+        chosen = [f if f is not None and at_entry[f.start] == supply else None for f in found]
         tally_item(splits, item, medians, days, Variant(f"{variant.direction} {supply}", variant.direction), chosen)
     if item.key in named:
         kept[(item.key, variant.direction)] = [(d, f) for d, f in zip(days[1:], found[1:]) if f is not None]

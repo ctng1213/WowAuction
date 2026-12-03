@@ -8,11 +8,12 @@ and the rest carry on (FM8).
 """
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
-from ahsync.engine import confidence, fees, lifetime_prices, patterns, prices, profile, sell_through, sellprob
+from ahsync.engine import confidence, fees, lifetime_prices, patterns, prices, profile, risers, sell_through, sellprob
 from ahsync.engine.capacity import GEAR_CLASSES, slot_of
 from ahsync.engine.lifetime_prices import weighted_median
 from ahsync.engine.sales_profile import classify as classify_profile, held_busy
@@ -478,6 +479,24 @@ def sold_median7(item: ItemHistory, week: range) -> tuple[int | None, float]:
                            for price, units in sorted(item.sold_prices.get(day, {}).items()))
 
 
+def movers_of(closes: list[tuple[int, int]], supply: list[tuple[int, int]], now_ms: int) -> tuple[risers.Mover, ...]:
+    """The item's sudden-mover records (SPEC §3.3.7), from the closes the analysis already read.
+
+    Both series are ascending (ItemHistory), so each is cut at the oldest day the walk can read before the engine
+    sees it; the engine keeps the units of the hours with a close (the same candles).
+
+    Args:
+        closes: (hour start ms, close copper), ascending: the item's closes less the unconfirmed suspect ones.
+        supply: (hour start ms, units listed), ascending.
+        now_ms: Now, UTC ms.
+
+    Returns:
+        risers.movers: the riser's record, the faller's, both or neither.
+    """
+    start_ms = risers.reach_start(now_ms // DAY_MS - 1) * DAY_MS
+    return risers.movers(closes[bisect_left(closes, (start_ms,)):], supply[bisect_left(supply, (start_ms,)):], now_ms)
+
+
 def analyze_item(item: ItemHistory, info: ItemInfo | None, now_ms: int, settings: MarketSettings) -> ItemIntel:
     """One item's intelligence from its stored history (SPEC §3.3).
 
@@ -555,7 +574,7 @@ def analyze_item(item: ItemHistory, info: ItemInfo | None, now_ms: int, settings
         supply14=median_daily_supply(item.hourly_supply, now_ms, 14),
         sell_chance=sell_chance_now(quote, base, now_ms, settings), unseen_per_day=unseen_per_day(item, week, volume),
         sold_med7=sold_med7, sold_units7=sold_units7, level=priced.level, level_source=priced.source,
-        level_units=priced.units, sold_curve=priced.curve)
+        level_units=priced.units, sold_curve=priced.curve, movers=movers_of(hourly, item.hourly_supply, now_ms))
     return replace(intel, **window_lines(intel, quote, base, hourly, now_ms, settings))
 
 

@@ -100,6 +100,9 @@ def test_RS11_supply_up_when_units_rise_30_percent():
     assert (up.units, up.units_before, up.supply_up) == (3395, 2551, True)
     flat = run(RS1, units=[2551] * 7 + [3300] * 2)
     assert (flat.units, flat.supply_up) == (3300, False)   # 33,000 < 33,163
+    # on RS4's day 8 the flag follows the newest two days, not the rise's first two (the user, 2026-12-03)
+    later = run(RS1 + [1799, 1873, 2268, 2492, 3181, 3405], units=[2551] * 7 + [3045] * 6 + [3395] * 2)
+    assert (later.units, later.units_before, later.supply_up) == (3395, 2551, True)
 
 
 def test_RS12_the_same_closes_in_any_order_give_the_same_record():
@@ -276,3 +279,31 @@ def test_RS24_a_quiet_series_never_moves_and_a_mover_sits_on_its_side():
         up, down = run(days, UP), run(days, DOWN)
         assert up is None or up.level >= up.baseline, (SEED_RS24, i)
         assert down is None or down.level <= down.baseline, (SEED_RS24, i)
+
+
+SEED_MOVERS = 1919
+
+
+def test_movers_gives_mover_up_then_down_reading_only_the_days_the_walk_reaches():
+    seen = 0
+    for i, days in enumerate(cases(SEED_MOVERS, lambda rng: [rng.randint(1, 9) * 1000 for _ in range(rng.randint(0, 50))]
+                                   + random_series(rng))):
+        closes, units, now = closes_for(days, 7), units_for([((d or 0) // 7) for d in days]), now_after(days)
+        both = tuple(m for m in (risers.mover(closes, units, now, d) for d in (UP, DOWN)) if m is not None)
+        assert risers.movers(closes, units, now) == both, (SEED_MOVERS, i)
+        seen += len(both)
+    assert seen >= 50, seen
+
+
+def test_the_walk_reaches_back_thirty_five_days_before_yesterday():
+    assert risers.reach_start(DAY0 + 40) == DAY0 + 5
+    # 41 days: yesterday is DAY0 + 40, so DAY0 .. DAY0 + 4 are before the reach and never read
+    days = [None] * 5 + [1_500] * 27 + RS1
+    early = [99_999] * 5 + [1_500] * 27 + RS1
+    found = risers.movers(closes_for(days), [], now_after(days))
+    assert found and found == risers.movers(closes_for(early), [], now_after(early))
+
+
+def test_day_medians_skips_the_days_before_the_first_wanted():
+    closes = closes_for([100, 200, 300])
+    assert risers.day_medians(closes, DAY0 + 3, DAY0 + 1) == {DAY0 + 1: 200, DAY0 + 2: 300}
