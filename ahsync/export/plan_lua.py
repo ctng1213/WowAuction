@@ -107,7 +107,8 @@ def action_text(row: tuple) -> str:
 
 def plan_lua(actions: Sequence[tuple], rules: Sequence[tuple[int, str, int]], ingested_until: Mapping[str, int],
              generated_ms: int, records: Mapping[int, str] | None = None,
-             reserves: Sequence[tuple[str, int, int, int]] = (), portfolio: PortfolioFields | None = None) -> str:
+             reserves: Sequence[tuple[str, int, int, int]] = (), portfolio: PortfolioFields | None = None,
+             update: str | None = None) -> str:
     """The whole PortfolioPlan.lua (SPEC §3.5, EX3).
 
     Args:
@@ -120,6 +121,8 @@ def plan_lua(actions: Sequence[tuple], rules: Sequence[tuple[int, str, int]], in
         reserves: (character id, item key, units kept, set_at ms) with a time, clears (0) included (EX12); outside
             the checksum.
         portfolio: The portfolio snapshot, gold, reservations and positions (EX18); empty tables when None.
+        update: The update notice the addon prints once at login (DR36, EX27); outside the checksum; no line
+            when None.
 
     Returns:
         Lua source defining the global AHProfitPlan.
@@ -135,7 +138,9 @@ def plan_lua(actions: Sequence[tuple], rules: Sequence[tuple[int, str, int]], in
              "AHProfitPlan = {", f"  schemaVersion = {PLAN_SCHEMA_VERSION},",
              f"  exportVersion = {EXPORT_VERSION},", f"  generatedAt = {generated_ms},",
              f"  checksum = {lua_string(f'{len(strings)}:{sum(len(s.encode()) for s in strings)}')},",
-             f"  basedOnUntil = {based_on if based_on is not None else 'nil'},", "  ingestedUntil = {"]
+             f"  basedOnUntil = {based_on if based_on is not None else 'nil'},"]
+    lines += [] if update is None else [f"  update = {lua_string(update)},"]
+    lines += ["  ingestedUntil = {"]
     lines += [f"    [{lua_string(c)}] = {ms}," for c, ms in sorted(ingested_until.items())]
     lines += ["  },", "  actions = {"]
     for char_id in sorted(by_char):

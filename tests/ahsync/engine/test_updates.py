@@ -143,3 +143,15 @@ def test_only_ascii_digits_make_a_tag_and_a_bad_stored_tag_never_breaks_the_line
 def test_FM88_a_blocked_install_says_what_to_do_in_one_sentence():
     assert updates.blocker_message(updates.BRIDGE_IN_USE) == "Quit Claude Desktop (it runs the AI assistant bridge), then press Restart to update."
     assert updates.blocker_message("something_new") == "The update can't install right now (something_new). Try Restart to update again later."
+
+
+def test_DR36_the_addon_s_notice_names_a_newer_release_in_the_status_card_s_words():
+    offered = UpdateState("0.3.1", auto_update=False, checked_ms=FRI_0600, tag="v0.4.0", url=PAGE)
+    assert updates.chat_notice(offered) == "AHSync 0.4.0 is available · you run 0.3.1"
+    waiting = UpdateState("0.3.1", checked_ms=FRI_0600, tag="v0.4.0", url=PAGE, downloaded="0.4.0")
+    assert updates.chat_notice(waiting) == "AHSync 0.4.0 downloaded · installs at the next start · you run 0.3.1"
+    offline = UpdateState("0.3.1", checked_ms=FRI_0600, tag="v0.4.0", url=PAGE, failure=updates.OFFLINE,
+                          failed_since_ms=FRI_0600)
+    assert updates.chat_notice(offline) == "AHSync 0.4.0 is available · you run 0.3.1"
+    assert updates.chat_notice(UpdateState("0.3.1", checked_ms=FRI_0600, tag="v0.3.1")) is None
+    assert updates.chat_notice(UpdateState("0.0.0", checked_ms=FRI_0600, tag="v0.4.0")) is None

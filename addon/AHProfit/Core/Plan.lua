@@ -274,11 +274,25 @@ function Plan.NotSelling()
   return out
 end
 
---- PLAYER_LOGIN: every addon is loaded, so check the plan and prune what AHSync committed (A4).
+Plan.MAX_NOTICE = 200             -- longest update notice shown, in bytes
+
+--- AHSync's update notice from the plan file, whatever its checks say: an old addon is when it matters most (A114).
+---@param file table|nil  The AHProfitPlan global
+---@return string|nil     The text with every "|" doubled, so it can't colour or link the chat; nil when there is none
+function Plan.UpdateNotice(file)
+  local text = type(file) == "table" and file.update or nil
+  if type(text) ~= "string" or text == "" or #text > Plan.MAX_NOTICE then return nil end
+  return (text:gsub("|", "||"))
+end
+
+--- PLAYER_LOGIN: every addon is loaded, so check the plan, prune what AHSync committed (A4) and say once when AHSync
+--- knows of a newer release (A114, DR36).
 function Plan.OnLogin()
   local s = State()
   local db = DB.Get()
   if s.status == "ok" and db then DB.Prune(db, s.file.ingestedUntil, Adapter.NowMs(), s.file.generatedAt) end
+  local notice = Plan.UpdateNotice(_G.AHProfitPlan)
+  if notice then Adapter.Print(notice) end
 end
 
 --- The reserves AHSync's plan carries for a character: dashboard and synced ones, clears included (EX12).

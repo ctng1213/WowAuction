@@ -205,6 +205,35 @@ describe("Plan", function()
                 AHProfit.Plan.Gold(A) }, { nil, 0, {}, nil })
   end)
 
+  it("A114 AHSync's update notice is printed once at login, whatever the plan's checks say", function()
+    local NOTICE = "AHSync 0.4.0 is available · you run 0.3.1"
+    --- The chat lines that carry the notice, after a login whose plan file has `update` set.
+    ---@param update any          The file's update field
+    ---@param schema number|nil   A schema version to replace the file's
+    ---@return string[]
+    local function Notices(update, schema)
+      LoginWithRows(function(file)
+        file.update = update
+        if schema then file.schemaVersion = schema end
+      end)
+      local out = {}
+      for _, line in ipairs(Stubs.chat) do
+        if line:find("AHSync 0.4.0", 1, true) or line:find("a||c", 1, true) then out[#out + 1] = line end
+      end
+      return out
+    end
+    local shown = Notices(NOTICE)
+    assert_eq(#shown, 1)
+    assert_eq(shown[1], "|cffffd100AHProfit:|r " .. NOTICE)
+    AHProfit.Plan.HasPlan()                                     -- a later check prints nothing more
+    assert_eq(#Notices(NOTICE), 1)
+    assert_eq(#Notices(NOTICE, 99), 1)
+    assert_eq(AHProfit.Plan.HasPlan(), false)                  -- the unknown schema hides the plan, not the notice
+    assert_eq(#Notices(nil), 0)
+    assert_eq(#Notices(4), 0)
+    assert_eq(Notices("a|cffff0000b")[1], "|cffffd100AHProfit:|r a||cffff0000b")
+  end)
+
   it("without a plan the addon carries on: nothing pruned, no problem shown", function()
     Stubs.Reset()
     _G.AHProfitPlan = nil
