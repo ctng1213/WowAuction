@@ -147,6 +147,17 @@ describe("DoNextLines", function()
     World.Unname(Stubs)
   end)
 
+  it("A110 a window's price is the plan's: the file's level, trend and ratio at the hover's clock (the dashboard's too)",
+     function()
+    World.Boot(Stubs, World.DoNext())
+    local price = AHProfit.DoNextLines.WindowPrice
+    local item, thu = { level = 560, trend = 1.2 }, { how = 1.09, best = 3 * 24 + 19 }
+    assert_eq({ price(item, thu, World.NOW), price({ level = 560, trend = 1.2, high = 600 }, thu, World.NOW),
+                price({ trend = 1.2 }, thu, World.NOW) }, { 635, 600, nil },
+              "Mon 10:38 to Thu 19:00 is 3.349 days: 560 × 1.09 × (1 + 1.2 % × 3.349) = 634.9 -> 6s 35c; a 6s high "
+              .. "bound caps it; no level, no price (do_next_view's test asserts the same numbers)")
+  end)
+
   it("UI32 a long item name or When wraps: the row grows by a line, nothing is cut", function()
     local DNL = AHProfit.DoNextLines
     Stubs.Reset()

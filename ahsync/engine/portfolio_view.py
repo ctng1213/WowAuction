@@ -1,8 +1,9 @@
-"""The Portfolio page's payload: every number and text the dashboard's first page shows (SPEC §3.5, §3.4D, §8.5).
+"""The Portfolio page's opportunity rows and Details cards (SPEC §3.5, §3.4D, §8.5).
 
 It reads one plan run (engine.allocation.PortfolioPlan: the funded batches, the alternatives with their reasons,
-the accounting and every batch as selection saw it) and the positions, and lays them out as the mockup does:
-summary tiles, A (positions), B (Today), C (Next 7 days), the funding card and the empty state. Nothing is
+the accounting and every batch as selection saw it) and the positions, and lays out what engine.do_next_view
+builds on: each opportunity's row and cells, Details' Active positions and How the pool was funded, and the empty
+state. Nothing is
 selected again here: a row is an opportunity, funded with the batches selection funded, or left out with its
 first batch's reason (§3.4D.6). Money is rounded half up only when formatted (§3.3). Pure: data in, text out.
 """
@@ -22,19 +23,16 @@ from ahsync.engine.portfolio import (Accounting, Candidate, CharacterGold, Portf
                                      committed_share_pct, input_sources, pool_profit_pct, profit_pct)
 from ahsync.engine.eligibility import MIN_WINDOW_CLOSES, REASON_CODES, Eligibility, empty_state, per_day, profession_detail, reason_code
 from ahsync.engine.selection import Pick
-from ahsync.engine.timing import premium_micro, wait_hundredths
 from ahsync.engine.views import (COLUMN_HELP, HIGH_RISK_PCT, market_activity, money, risk, round_half_up,
                                  signed_money)
 
 RISK_OPTIONS = (10, 20, 30, 40, 50)          # the Risk tolerance dropdown, percent (SPEC §3.5)
-MIN_CHANCE_STEPS = (0, 25, 50, 75)           # section B's "Min chance" dropdown, percent: one staged view each
 # A position's state -> its badge class (SPEC §3.4D.9).
 STAGE_CLASS = {"Acquiring": "acq", "Processing": "proc", "Holding": "hold", "Ready to sell": "ready", "Listed": "listed",
                "Partially sold": "partial", "Completed": "done", "Needs reconciliation": "recon"}
-# A strategy -> the Action column's badge (section B).
+# A strategy -> the Action column's badge.
 ACTION_OF = {"flip": "buy", "buy_later": "buy", "craft": "craft", "multistage": "craft", "disenchant": "de",
              "sell_stock": "post"}
-PROCESS_OF = {"craft": "craft", "multistage": "craft chain", "disenchant": "disenchant"}
 BUY_STRATEGIES = ("flip", "buy_later", "disenchant")       # their Each is the buy price; a craft's is its mat gold
 SOFT_CODES = ("claimed", "gold_all", "gold_char", "limit", "risk")   # left out for gold, capacity or a list limit
 NEG_CODES = ("profession", "missing")                # a status shown red; the rest amber
@@ -82,7 +80,7 @@ class PortfolioInputs:
 
 @dataclass(frozen=True)
 class OppRow:
-    """One row of section B or C: an opportunity's funded batches, or its first batch when none is funded."""
+    """One opportunity: its funded batches, or its first batch when none is funded."""
 
     opp: str
     name: str                                  # its label, e.g. "Copper Rod"
@@ -174,31 +172,6 @@ def pct_text(pct: int | None) -> str:
         E.g. "124%"; "—" for None.
     """
     return "—" if pct is None else f"{pct}%"
-
-
-def wait_text(hundredths: int) -> str:
-    """A wait in days (SPEC §3.4D.2).
-
-    Args:
-        hundredths: Whole hundredths of a day.
-
-    Returns:
-        E.g. "3.35 d".
-    """
-    return f"{hundredths // 100}.{hundredths % 100:02d} d"
-
-
-def premium_text(micro: int) -> str:
-    """A premium as a percent to two decimals, half up (SPEC §3.4D.2).
-
-    Args:
-        micro: Premium in millionths.
-
-    Returns:
-        E.g. "31.75%".
-    """
-    bp = (micro + 50) // 100
-    return f"{bp // 100}.{bp % 100:02d}%"
 
 
 def when_text(ms: int | None, now_ms: int, offset_ms: int) -> str:
@@ -431,7 +404,7 @@ def market_cells(r: OppRow, ctx: _Ctx) -> dict:
 
 
 def common_cells(r: OppRow, ctx: _Ctx) -> dict:
-    """The cells sections B and C share.
+    """The cells every opportunity row has (opp_cells).
 
     Args:
         r: The row.
@@ -450,8 +423,9 @@ def common_cells(r: OppRow, ctx: _Ctx) -> dict:
             "sort": {**m["sort"], "net": round_half_up(net), "adjusted": round_half_up(r.adjusted), "gold": r.gold}}
 
 
-def today_row(r: OppRow, ctx: _Ctx) -> dict:
-    """One row of section B (SPEC §3.5): Strategy · Action · Item · Qty · Each · Total · Expected net · market · Risk.
+def opp_cells(r: OppRow, ctx: _Ctx) -> dict:
+    """One opportunity's cells, as Details and Not funded draw them (SPEC §3.5): Strategy · Action · Item · Qty · Each ·
+    Total · Expected net · market · Risk.
 
     Args:
         r: The row.
@@ -469,142 +443,7 @@ def today_row(r: OppRow, ctx: _Ctx) -> dict:
             "risk_amber": amber}
 
 
-def week_row(r: OppRow, ctx: _Ctx) -> dict:
-    """One row of section C (SPEC §3.5): Buy when · Process · Sell when · Gold needed · Materials · Adjusted.
-
-    Args:
-        r: The row.
-        ctx: The build.
-
-    Returns:
-        Row dict; Adjusted carries "Wait 3.35 d · premium 31.75%" for its first batch's sale hour (SPEC §3.4D.2).
-    """
-    c, inp = r.first, ctx.inp
-    wait = wait_hundredths(inp.now_ms, c.sale_ms)
-    premium = premium_micro(wait, inp.ps.premium_base, inp.ps.premium_per_day, inp.ps.immediate_hours)
-    sell = sale_text(c.sale_ms, inp.now_ms, inp.offset_ms)
-    if c.window_end_ms is not None and sell != "now":
-        sell += "–" + clock(c.window_end_ms, inp.offset_ms)[1]
-    sale_note = "" if c.sale_ms is None or c.sale_ms <= inp.now_ms else \
-        f"expected sale {clock(c.sale_ms, inp.offset_ms)[1]}"
-    return {**common_cells(r, ctx), "buy_when": when_text(c.buy_ms, inp.now_ms, inp.offset_ms),
-            "process": PROCESS_OF.get(c.strategy, "—"), "sell_when": sell, "sale_note": sale_note,
-            "materials": " · ".join(materials_text(c, ctx)) or "—", "adjusted": signed_money(r.adjusted),
-            "wait_note": f"Wait {wait_text(wait)} · premium {premium_text(premium)}"}
-
-
 # ---------------------------------------------------------------- sections
-
-def alternatives_text(n: int) -> str:
-    """The footer's count of excluded rows.
-
-    Args:
-        n: Excluded rows.
-
-    Returns:
-        "3 alternatives excluded (in no total)" or "1 alternative excluded (in no total)".
-    """
-    return f"{n} alternative{'s' if n != 1 else ''} excluded (in no total)"
-
-
-def list_totals(rows: Sequence[OppRow], limit: int) -> str:
-    """The start of a list's footer (SPEC §3.5, §3.4D.8).
-
-    Args:
-        rows: The list's funded rows.
-        limit: Its limit (today_limit, week_limit).
-
-    Returns:
-        "5 of 20 funded · expected +1g 15s 14c"; the profit % leaves out rows with no cash.
-    """
-    return f"{len(rows)} of {limit} funded · expected {signed_money(shown_sum(r.net for r in rows))}"
-
-
-def profit_on_cash(rows: Sequence[OppRow]) -> str:
-    """A list's profit on cash (SPEC §3.4D.8).
-
-    Args:
-        rows: Funded rows.
-
-    Returns:
-        "profit 113% on cash"; "profit — on cash" when no row uses cash.
-    """
-    return f"profit {pct_text(pool_profit_pct((r.net, r.cash) for r in rows))} on cash"
-
-
-def today_section(funded: list[OppRow], excluded: list[OppRow], ctx: _Ctx) -> dict:
-    """Section B, one complete view per Min chance step (SPEC §3.5).
-
-    Args:
-        funded: Today's funded rows.
-        excluded: Today's excluded rows.
-        ctx: The build.
-
-    Returns:
-        {"by_min": {"0"|"25"|"50"|"75": {"funded", "excluded", "cut", "foot", "hidden"}}, "note"}: a hidden funded
-        row stays funded and counts in the footer.
-    """
-    funded = sorted(funded, key=lambda r: (-r.net, r.name, r.first.char_id, r.opp))
-    excluded = sorted(excluded, key=excluded_order)
-    gold = sum(r.gold for r in funded)
-    foot = [[f"{list_totals(funded, ctx.inp.ps.today_limit)} · gold needed {money(gold)} · {profit_on_cash(funded)}", ""],
-            [alternatives_text(len(excluded)), "muted"]]
-    rows = [(r, today_row(r, ctx)) for r in funded], [(r, today_row(r, ctx)) for r in excluded]
-    by_min = {}
-    for step in MIN_CHANCE_STEPS:
-        shown = [[row for r, row in part if round_half_up(r.first.chance * 100) >= step] for part in rows]
-        by_min[str(step)] = {"funded": shown[0], "excluded": shown[1], "cut": cut_text(ctx), "foot": foot,
-                             "hidden": len(funded) + len(excluded) - len(shown[0]) - len(shown[1])}
-    cashed = [r for r in funded if r.cash > 0]
-    note = (f"Risk = gold needed ÷ gold in hand ({money(ctx.acct.cash_gold)}), as on every page. A post needs only its "
-            f"deposit. Profit on cash = {money(shown_sum(r.net for r in cashed))} ÷ {money(sum(r.cash for r in cashed))}.")
-    return {"by_min": by_min, "note": note}
-
-
-def week_section(funded: list[OppRow], excluded: list[OppRow], ctx: _Ctx) -> dict:
-    """Section C (SPEC §3.5): funded rows by adjusted profit, the red line, the excluded ones.
-
-    Args:
-        funded: The week's funded rows.
-        excluded: The week's excluded rows.
-        ctx: The build.
-
-    Returns:
-        {"funded", "excluded", "cut", "foot", "note"}; the note lists the wait and premium of every sale hour used.
-    """
-    funded = sorted(funded, key=lambda r: (-r.adjusted, r.name, r.first.char_id, r.opp))
-    excluded = sorted(excluded, key=excluded_order)
-    gold = sum(r.gold for r in funded)
-    foot = [[f"{list_totals(funded, ctx.inp.ps.week_limit)} · adjusted {signed_money(shown_sum(r.adjusted for r in funded))}"
-             f" · gold needed {money(gold)} · {profit_on_cash(funded)}", ""],
-            [alternatives_text(len(excluded)), "muted"]]
-    return {"funded": [week_row(r, ctx) for r in funded], "excluded": [week_row(r, ctx) for r in excluded],
-            "cut": cut_text(ctx), "foot": foot, "note": premium_note(funded, ctx)}
-
-
-def premium_note(funded: Sequence[OppRow], ctx: _Ctx) -> str:
-    """The note under section C: the wait and premium of each expected sale hour the plan uses (SPEC §3.4D.2).
-
-    Args:
-        funded: The week's funded rows.
-        ctx: The build.
-
-    Returns:
-        E.g. "Premium = 15% + 5% × the wait in days from now to the expected sale hour: Thu 19:00 3.35 d → 31.75% ·
-        … Within the immediate window (8 h): 0%."
-    """
-    ps, inp = ctx.inp.ps, ctx.inp
-    hours = sorted({r.first.sale_ms for r in funded if r.first.sale_ms is not None})
-    parts = []
-    for ms in hours:
-        w = wait_hundredths(inp.now_ms, ms)
-        day, hour = clock(ms, inp.offset_ms)
-        parts.append(f"{day} {hour} {wait_text(w)} → "
-                     f"{premium_text(premium_micro(w, ps.premium_base, ps.premium_per_day, ps.immediate_hours))}")
-    base, per_day_pct = round_half_up(ps.premium_base * 100), round_half_up(ps.premium_per_day * 100)
-    head = f"Premium = {base}% + {per_day_pct}% × the wait in days from now to the expected sale hour"
-    return f"{head}{': ' + ' · '.join(parts) if parts else ''}. Within the immediate window ({ps.immediate_hours} h): 0%."
-
 
 def cut_text(ctx: _Ctx) -> str:
     """The red line between funded rows and alternatives.
@@ -667,49 +506,6 @@ def pool_section(funded: list[OppRow], excluded: list[OppRow], ctx: _Ctx) -> dic
 
 
 # ---------------------------------------------------------------- tiles, positions, empty state
-
-def _tile(label: str, value: str, detail: str, of: str = "", is_risk: bool = False) -> dict:
-    """One summary tile.
-
-    Args:
-        label: Its name.
-        value: Its formatted value.
-        detail: The line under it.
-        of: A muted suffix to the value ("of 6g 49s 40c"), or "".
-        is_risk: True for the Risk tolerance tile (drawn as the dropdown).
-
-    Returns:
-        {"label", "value", "of", "detail", "risk"}.
-    """
-    return {"label": label, "value": value, "of": of, "detail": detail, "risk": is_risk}
-
-
-def tiles(ctx: _Ctx, today_gold: int, week_gold: int) -> list[dict]:
-    """The summary tiles (SPEC §3.5, D72).
-
-    Args:
-        ctx: The build.
-        today_gold: Gold needed of Today's funded rows, copper.
-        week_gold: Gold needed of the week's funded rows, copper.
-
-    Returns:
-        Six {"label", "value", "of", "detail", "risk"}; the Risk tolerance tile has risk True (the dropdown).
-    """
-    a, inp = ctx.acct, ctx.inp
-    share = committed_share_pct(a)
-    pct = risk_percent(inp.ps.risk_tolerance)
-    golds = " · ".join(f"{short_name(c.char_id)} {money(c.gold)}" for c in sorted(inp.chars, key=lambda c: c.char_id))
-    tile = _tile
-    return [tile("Gold in hand", money(a.cash_gold), golds or "no characters yet"),
-            tile("Committed capital", money(a.committed_capital), f"{pct_text(share)} of capital base"),
-            tile("Capital base", money(a.capital_base), "gold in hand + committed"),
-            tile("Risk tolerance", f"{pct}%", f"exposure limit {money(a.risk_budget)} · changing it re-runs the allocation",
-                 is_risk=True),
-            tile("Remaining capacity", money(a.remaining_capacity),
-                 f"{money(a.risk_budget)} limit − {money(a.committed_capital)} committed"),
-            tile("Allocated to new opportunities", money(today_gold + week_gold), f"Today {money(today_gold)} · next 7 "
-                 f"days {money(week_gold)} · {money(ctx.left)} left", of=f"of {money(a.remaining_capacity)}")]
-
 
 def risk_percent(risk_tolerance: float) -> int:
     """The risk tolerance as a whole percent.
@@ -808,7 +604,7 @@ def under_minimum(plan: PortfolioPlan | None, min_profit: int) -> tuple[str, int
 
 
 def empty_block(ctx: _Ctx, funded: int, today: int, week: int, any_pays: bool) -> dict | None:
-    """The block that replaces sections B and C when nothing new is funded (SPEC §3.4D.7, D77).
+    """The block that replaces the Do next list when nothing new is funded (SPEC §3.4D.7, D77).
 
     Args:
         ctx: The build.
@@ -831,14 +627,14 @@ def empty_block(ctx: _Ctx, funded: int, today: int, week: int, any_pays: bool) -
 
 
 def portfolio_view(inp: PortfolioInputs) -> dict:
-    """The Portfolio page's payload (SPEC §3.5 dashboard data, D72, D73, D77, D78).
+    """The Portfolio page's Details cards and settings (SPEC §3.5 dashboard data, D72, D73, D77, D78).
 
     Args:
         inp: The plan run, the positions, the looks and the settings.
 
     Returns:
-        {"tiles", "fresh", "risk": {"options", "selected", "values"}, "positions", "today", "week", "pool", "empty",
-        "help"}: every cell formatted, every row with its status and sort values.
+        {"fresh", "risk": {"options", "selected", "values"}, "positions", "pool", "empty", "help"}: what
+        do_next_view.stage keeps of it (Details' Active positions and How the pool was funded, D111), every cell formatted.
     """
     plan = inp.plan
     acct = plan.accounting if plan is not None else accounting(inp.chars, [], inp.ps.risk_tolerance)
@@ -846,20 +642,15 @@ def portfolio_view(inp: PortfolioInputs) -> dict:
     ctx = _Ctx(acct, plan.selection.capacity_left if plan is not None else acct.remaining_capacity, inp,
                any(reason_code(r.reason) == "risk" for r in excluded))
     t_funded = [r for r in funded if r.lst == "today"]
-    w_funded = [r for r in funded if r.lst != "today"]
     pays = any(c.expected_net > 0 for c in (plan.funded if plan else ())) or \
         any(a.candidate.expected_net > 0 for a in (plan.alternatives if plan else ()))
     day, hour = clock(inp.now_ms, inp.offset_ms)
     pct = risk_percent(inp.ps.risk_tolerance)
     return {
-        "tiles": tiles(ctx, sum(r.gold for r in t_funded), sum(r.gold for r in w_funded)),
-        "fresh": f"portfolio snapshot {day} {hour} · tiles show the values at {pct}% · gold as each character last "
-                 f"logged in · positions from the journal",
+        "fresh": f"portfolio snapshot {day} {hour}",
         "risk": {"options": list(RISK_OPTIONS), "selected": pct, "values": [p / 100 for p in RISK_OPTIONS]},
         "positions": positions_section(ctx),
-        "today": today_section(t_funded, [r for r in excluded if r.lst == "today"], ctx),
-        "week": week_section(w_funded, [r for r in excluded if r.lst != "today"], ctx),
         "pool": pool_section(funded, excluded, ctx),
-        "empty": empty_block(ctx, len(funded), len(t_funded), len(w_funded), pays),
+        "empty": empty_block(ctx, len(funded), len(t_funded), len(funded) - len(t_funded), pays),
         "help": COLUMN_HELP,
     }

@@ -44,6 +44,8 @@ from ahsync.db.sqlite import Database
 from ahsync.intel.store import IntelCache
 from ahsync.engine.app_view import BAD_LOCATION_TEXT
 from ahsync.engine.cooldowns_view import render as cooldowns_render
+from ahsync.engine.do_next_view import MIN_PROFIT_OPTIONS
+from ahsync.engine.do_next_view import render as portfolio_render, today_render
 from ahsync.engine.gathering import catalog, eligible, why_not_eligible
 from ahsync.engine.mcp_view import NO_CLAUDE, ClaudeConfig
 from ahsync.engine.status_view import cloud_freshness
@@ -73,7 +75,7 @@ POST_PATHS = ("/api/refresh", "/api/skip", "/api/rule", "/api/reserve", "/api/ri
               "/api/autostart", "/api/update/auto", "/api/update/channel", "/api/update/restart", "/api/mcp")
 MANUAL_RATE_MAX = 10_000                           # SPEC §3.4E.5: a whole number 1-10,000 items per hour
 RISK_CHOICES = (0.1, 0.2, 0.3, 0.4, 0.5)          # SPEC §3.5: the Portfolio page's Risk tolerance dropdown
-MIN_PROFIT_CHOICES = (0, 1000, 5000, 10000, 20000, 50000)   # SPEC §3.5: the Min profit dropdown, copper (SEC23)
+MIN_PROFIT_CHOICES = MIN_PROFIT_OPTIONS            # SPEC §3.5: the Min profit dropdown, copper (SEC23, D110)
 RULES = ("no_buy", "ignore", "keep", "none")       # SPEC §3.4.2: what the dashboard may set
 VIEWS_PREFIX = "/api/views/"
 
@@ -302,6 +304,7 @@ class DashboardApp(SettingsEndpoints):
             market: Market id; "" means the first configured market.
 
         Returns:
+            Today is the Portfolio's stored payload drawn by do_next_view.today_render (D113).
             200 {"built": ms, "prices_newer": bool (IU2), "credit": {"text", "url"} or None (S19), "freshness": the cloud
             market's pill {"text", "stale"} or None (D100; the key only for a cloud market), "data": payload};
             404 {"error": "no_refresh_yet"} before the
@@ -316,7 +319,7 @@ class DashboardApp(SettingsEndpoints):
             return self.get_status()
         try:
             with self._lock:
-                stored = self.db.view(page, market)
+                stored = self.db.view("portfolio" if page == "today" else page, market)   # D113
                 primary = market_sources(self.config, market).primary
                 newer = self.db.prices_newer_than_intel(market, primary)
                 freshness = self._cloud_freshness(market) if is_cloud_market(self.config, market) else False
@@ -331,6 +334,11 @@ class DashboardApp(SettingsEndpoints):
         payload, built_ms = stored
         if page == "cooldowns":                     # SPEC §3.4F.6: the clock applied at each request (CD20)
             payload = cooldowns_render(payload, self.clock.now_ms())
+        if page in ("portfolio", "today"):          # SPEC §3.4D.11: Now and Later at each request (D109, D113)
+            if "staged" not in payload:             # staged by the previous build: wait for the next refresh
+                return json_response(404, {"error": "no_refresh_yet"})
+            draw = portfolio_render if page == "portfolio" else today_render
+            payload = draw(payload, self.clock.now_ms())
         body = {"built": built_ms, "prices_newer": newer, "credit": source_credit(primary), "data": payload}
         if freshness is not False:
             body["freshness"] = freshness

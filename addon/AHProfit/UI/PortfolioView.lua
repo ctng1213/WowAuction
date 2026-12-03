@@ -46,15 +46,6 @@ PortfolioView.DETAILS = {
 }
 PortfolioView.SOFT_CODES = { claimed = true, gold_all = true, gold_char = true, limit = true, risk = true }
 
---- Profit % = expected net ÷ cash, whole percent half up (portfolio.profit_pct, D.8).
----@param net number   Expected net, copper
----@param cash number  Gold needed + cost basis of bought stock used, copper
----@return number|nil  nil when the cash is 0
-function PortfolioView.ProfitPct(net, cash)
-  if cash <= 0 then return nil end
-  return math.floor(net * 100 / cash + 0.5)
-end
-
 --- When something happens, as the rows say it (portfolio_view.when_text): "now", "today 18:00" or "Thu 19:00".
 ---@param ms number|nil
 ---@param nowMs number
@@ -85,19 +76,6 @@ function PortfolioView.CapitalLine(snapshot)
   return "portfolio " .. Money(snapshot.capitalBase) .. " · " .. math.floor(snapshot.riskTolerance1000 / 10)
     .. "% risk → limit " .. Money(PortfolioView.RiskLimit(snapshot)) .. committed .. " · capacity "
     .. Money(snapshot.capacity) .. " · " .. Money(math.max(0, snapshot.capacity - snapshot.allocated)) .. " unallocated"
-end
-
---- Best time to buy for a buy moved to now (A76): "now · cheaper than Tue 20–23 (5s 36c)".
----@param rc table          The repriced candidate (buyNow, windowHour, expectedEach)
----@param windowHours number|nil  The buy window's length; nil leaves the end out
----@param offsetMs number
----@return string|nil       nil unless the buy moved to now
-function PortfolioView.BuyTime(rc, windowHours, offsetMs)
-  if not rc.buyNow then return nil end
-  local day, clock = ViewModel.Clock(rc.windowHour * HOUR_MS, offsetMs)
-  local hour = tonumber(clock:sub(1, 2))
-  local span = windowHours and (hour .. "–" .. ((hour + windowHours) % 24)) or tostring(hour)
-  return "now · cheaper than " .. day .. " " .. span .. " (" .. Money(ViewModel.RoundHalfUp(rc.expectedEach)) .. ")"
 end
 
 --- A status text's reason code (selection.reason_code).
@@ -323,9 +301,11 @@ end
 ---@return table       A DoNext row, plus quality, conf, verb and saleText for the lines
 local function FundedRow(rcs, ctx)
   local c = rcs[1].c
-  local qty, gold, net, costNow = 0, 0, 0.0, 0
+  local qty, gold, net, costNow, buys = 0, 0, 0.0, 0, 0
   for _, rc in ipairs(rcs) do
     qty, gold, net = qty + rc.c.qty, gold + rc.gold, net + rc.net
+    -- the planned buy alone: the deposit and mats cost the same now (DN5); an older file has no goldBuys
+    buys = buys + rc.gold - (rc.c.goldBuys and rc.c.gold and (rc.c.gold - rc.c.goldBuys) or 0)
     costNow = (costNow and rc.c.costNow) and costNow + rc.c.costNow or nil
   end
   local look, item = ctx.lookOf(c.key), ctx.itemOf(c.key)
@@ -334,7 +314,7 @@ local function FundedRow(rcs, ctx)
   if hour and not rcs[1].buyNow and hour * HOUR_MS > ctx.nowMs then
     readyMs = hour * HOUR_MS
     local slot = PortfolioView.When(readyMs, ctx.nowMs, ctx.offsetMs)
-    timed = { slotText = slot, plannedCost = gold, costNow = BookCost(ctx.levelsOf(c.key), qty) or costNow }
+    timed = { slotText = slot, plannedCost = buys, costNow = BookCost(ctx.levelsOf(c.key), qty) or costNow }
     start = "buy " .. slot
   end
   local waiting = WaitsFor(c, ctx.incoming, ctx)

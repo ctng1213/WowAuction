@@ -1,9 +1,10 @@
-"""Tests for ahsync/engine/portfolio_view.py: the Portfolio page's payload (SPEC §3.5, §3.4D; D72, D73, D77-D79).
+"""Tests for ahsync/engine/portfolio_view.py: the Portfolio page's rows and Details cards (SPEC §3.5, §3.4D; D72,
+D73, D77-D79).
 
 The mockup world (tests/support/mockup_export.py) is the dashboard mockup's: Monday 10:38, Amaya 21 g and Brugan
 10 g 40 s in hand, 4 g 18 s committed, risk tolerance 30%, its 16 candidates (12 funded, 4 excluded) and the seven
-rows of section A: six positions replayed and evaluated by the engine (M14) and the found Wool Cloth. Every expected
-text is the mockup's.
+Active positions: six replayed and evaluated by the engine (M14) and the found Wool Cloth. The strip, the Details
+tiles and the Not funded rows are do_next_view.stage's, built on this module.
 """
 from __future__ import annotations
 
@@ -19,9 +20,9 @@ from ahsync.engine.plan import Lot, PlanWindow, SellFacts
 from ahsync.engine.plan_views import ItemLook
 from ahsync.engine.position_views import PositionView
 from ahsync.engine.portfolio import Candidate, CharacterGold, PortfolioSettings, accounting
+from ahsync.engine.do_next_view import DoNextInputs, stage
 from ahsync.engine.portfolio_view import (OppRow, under_minimum, PortfolioInputs, _Ctx, each_copper, materials_text,
-                                          portfolio_view, premium_text, reason_detail, uncertain_detail, wait_text,
-                                          week_row, when_text)
+                                          opportunity_rows, portfolio_view, reason_detail, uncertain_detail, when_text)
 from ahsync.engine.eligibility import Eligibility
 from ahsync.engine.views import COLUMN_HELP
 from ahsync.engine.week import WeekInputs
@@ -39,66 +40,45 @@ def joined(foot: list) -> str:
 
 @pytest.fixture(scope="module")
 def page() -> dict:
-    """The Portfolio page of the mockup world."""
+    """The Portfolio page's Details cards of the mockup world."""
     return portfolio_view(mx.page_inputs())
 
 
-def test_D72_the_tiles_and_the_snapshot_line_show_the_mockups_capital(page):
-    tiles = [(t["label"], t["value"], t["of"], t["detail"], t["risk"]) for t in page["tiles"]]
-    assert tiles == [
-        ("Gold in hand", "31g 40s", "", "Amaya 21g · Brugan 10g 40s", False),
-        ("Committed capital", "4g 18s", "", "12% of capital base", False),
-        ("Capital base", "35g 58s", "", "gold in hand + committed", False),
-        ("Risk tolerance", "30%", "", "exposure limit 10g 67s 40c · changing it re-runs the allocation", True),
-        ("Remaining capacity", "6g 49s 40c", "", "10g 67s 40c limit − 4g 18s committed", False),
-        ("Allocated to new opportunities", "6g 25s", "of 6g 49s 40c",
-         "Today 51s 60c · next 7 days 5g 73s 40c · 24s 40c left", False)]
-    assert page["fresh"] == ("portfolio snapshot Mon 10:38 · tiles show the values at 30% · gold as each character "
-                             "last logged in · positions from the journal")
+def staged(inp: PortfolioInputs) -> dict:
+    """The Portfolio page as do_next_view.stage stages it, without best times."""
+    return stage(DoNextInputs(inp, {}))
+
+
+def funded_items(inp: PortfolioInputs) -> list[str]:
+    """The funded opportunities' names."""
+    return [r.name for r in opportunity_rows(inp.plan, inp.action_ids)[0]]
+
+
+def test_D72_the_strip_the_details_tiles_and_the_snapshot_line_show_the_mockups_capital(page):
+    st = staged(mx.page_inputs())
+    assert (st["staged"]["free"], st["strip_free"], st["staged"]["tied"]) == (314_000, "Amaya 21g · Brugan 10g 40s", 41_800)
+    assert [(t["label"], t["value"]) for t in st["tiles"]] == [
+        ("Capital base", "35g 58s"), ("Risk limit · 30%", "10g 67s 40c"), ("Remaining capacity", "6g 49s 40c")]
+    assert page["fresh"] == st["fresh"] == "portfolio snapshot Mon 10:38"
     assert page["risk"] == {"options": [10, 20, 30, 40, 50], "selected": 30, "values": [0.1, 0.2, 0.3, 0.4, 0.5]}
-    assert list(page) == ["tiles", "fresh", "risk", "positions", "today", "week", "pool", "empty", "help"]
+    assert list(page) == ["fresh", "risk", "positions", "pool", "empty", "help"]
     assert page["empty"] is None and page["help"] is COLUMN_HELP
 
 
-def test_D73_today_lists_the_funded_rows_by_net_then_the_red_line_then_the_alternatives(page):
-    b = page["today"]["by_min"]["0"]
-    assert [(r["item"], r["net"], r["status"]) for r in b["funded"]] == [
-        ("Copper Rod", "+63s 6c", "funded"), ("Silver Rod", "+40s", "funded"),
-        ("Scouting Gloves of the Monkey", "+6s 25c", "funded"), ("Embossed Leather Gloves", "+3s 80c", "funded"),
-        ("Linen Cloth", "+2s 3c", "funded")]
-    rod = b["funded"][0]
-    assert (rod["strategy"], rod["action"], rod["qty"], rod["each"], rod["total"], rod["id"], rod["character"]) == \
-        ("Sell stock", "post", 5, "41s", "2g 5s", "act:rod:1", "Brugan")
-    assert b["cut"] == "capacity reached · 24s 40c left"
-    assert [(r["item"], r["status"], r["detail"], r["status_class"], r["excluded"]) for r in b["excluded"]] == [
+def test_D73_a_funded_row_carries_its_cells_and_the_alternatives_their_reasons():
+    st = staged(mx.page_inputs())
+    rod = next(f for f in st["staged"]["rows"] if f["item"] == "Copper Rod")
+    assert (rod["cells"]["strategy"], rod["action"], rod["qty"], rod["cells"]["each"], rod["skip"], rod["char"]) == \
+        ("Sell stock", "post", 5, "41s", "act:rod:1", mx.BRUGAN)
+    assert st["pool"]["cut"] == "capacity reached · 24s 40c left"
+    assert [(r["item"], r["status"], r["detail"]) for r in st["not_funded"]] == [
         ("Lesser Mana Potion", "Exceeds risk tolerance (needs 45s, 24s 40c left)",
-         "its turn came after every funded row, so 24s 40c is also what stays unallocated", "amber", True),
-        ("Grunt's Bracers of Defense", "Required profession unavailable: Enchanting 150", "Amaya has Enchanting 142",
-         "neg", True),
-        ("Elixir of Fortitude", "Insufficient liquidity: 3/day, 40 planned",
-         "the market sells about 3 a day; 40 would take about 13 days", "amber", True)]
-    assert joined(b["foot"]) == ("5 of 20 funded · expected +1g 15s 14c · gold needed 51s 60c · profit 113% on cash · "
-                                 "3 alternatives excluded (in no total)")
-    assert page["today"]["note"].endswith("Profit on cash = 1g 15s 14c ÷ 1g 1s 60c.")
-
-
-def test_D73_the_week_lists_the_funded_rows_by_adjusted_profit_with_their_wait_and_premium(page):
-    c = page["week"]
-    assert [(r["item"], r["adjusted"]) for r in c["funded"]] == [
-        ("Mithril Spurs", "+51s 87c"), ("Thick Leather", "+41s 75c"), ("Transmute: Iron to Gold", "+14s 8c"),
-        ("Runed Copper Rod", "+11s 12c"), ("Silk Cloth", "+5s 15c"), ("Bolt of Silk Cloth", "+1s 32c"),
-        ("Heavy Grinding Stone", "+95c")]
-    spurs = c["funded"][0]
-    assert (spurs["wait_note"], spurs["sell_when"], spurs["sale_note"], spurs["net"], spurs["gold"]) == \
-        ("Wait 5.31 d · premium 41.55%", "Sat 18:00–21:00", "expected sale 18:00", "+73s 42c", "3g")
-    assert c["funded"][1]["wait_note"] == "Wait 3.35 d · premium 31.75%"                  # PF18's Thick Leather
-    assert [(r["item"], r["status"], r["detail"]) for r in c["excluded"]] == [
+         "its turn came after every funded row, so 24s 40c is also what stays unallocated"),
+        ("Grunt's Bracers of Defense", "Required profession unavailable: Enchanting 150", "Amaya has Enchanting 142"),
         ("Greater Magic Essence", "Forecast too uncertain (1 week of data)",
-         "its Sunday peak has been seen once; a forecast needs 3 weeks")]
-    assert c["cut"] == "capacity reached · 24s 40c left"
-    assert joined(c["foot"]) == ("7 of 20 funded · expected +1g 73s 85c · adjusted +1g 26s 24c · gold needed 5g 73s "
-                                 "40c · profit 30% on cash · 1 alternative excluded (in no total)")
-    assert "Thu 19:00 3.35 d → 31.75%" in c["note"] and "Sat 18:00 5.31 d → 41.55%" in c["note"]
+         "its Sunday peak has been seen once; a forecast needs 3 weeks"),
+        ("Elixir of Fortitude", "Insufficient liquidity: 3/day, 40 planned",
+         "the market sells about 3 a day; 40 would take about 13 days")]
 
 
 def test_D73_positions_count_their_cost_and_their_profit_on_committed_capital(page):
@@ -125,9 +105,8 @@ def test_D73_positions_count_their_cost_and_their_profit_on_committed_capital(pa
 
 
 def test_D73_no_excluded_row_counts_in_any_total(page):
-    funded_gold = 51_60 + 5_73_40
-    assert page["tiles"][5]["value"] == "6g 25s" and funded_gold == 62_500
     assert page["pool"]["total"]["gold"] == "6g 25s"                    # the 4 alternatives' 1g 81s 50c is in none
+    assert len(page["pool"]["rows"]) == 12
 
 
 def test_D78_the_funding_card_lists_every_funded_row_by_adjusted_profit_with_the_capacity_left(page):
@@ -151,47 +130,36 @@ def test_D78_the_funding_card_lists_every_funded_row_by_adjusted_profit_with_the
                                                              "needs 45s: not funded")
 
 
-def test_D77_with_the_risk_budget_exhausted_one_block_replaces_both_lists_and_the_tiles_stay():
+def test_D77_with_the_risk_budget_exhausted_one_block_replaces_the_list_and_the_tiles_stay():
     gold = [CharacterGold(mx.AMAYA, 143_000), CharacterGold(mx.BRUGAN, 104_000)]   # Amaya spent 6g 70s
     plan = mx.page_plan(gold, committed=108_800, paying_only=True)
     view = portfolio_view(mx.page_inputs(plan, gold))
     assert view["empty"] == {"title": "No new opportunities: risk budget exhausted (10g 67s 40c limit, 10g 88s committed)",
                              "text": "New suggestions come back as positions sell and free capital."}
-    assert view["tiles"][4]["value"] == "0c" and len(view["positions"]["rows"]) == 7          # A and the tiles stay
-    nobody = portfolio_view(replace(mx.page_inputs(), plan=None, chars=(), positions=()))
+    assert staged(mx.page_inputs(plan, gold))["tiles"][2]["value"] == "0c"                   # the tiles stay
+    assert len(view["positions"]["rows"]) == 7                                                # and the positions
+    alone = replace(mx.page_inputs(), plan=None, chars=(), positions=())
+    nobody = portfolio_view(alone)
     assert nobody["empty"] == {"title": "No characters yet",
                                "text": "Log in once with the addon so AHSync knows your gold and professions."}
-    assert nobody["tiles"][0]["detail"] == "no characters yet" and nobody["pool"]["rows"] == []
+    assert staged(alone)["strip_free"] == "no characters yet" and nobody["pool"]["rows"] == []
     assert nobody["positions"]["foot"] == [["Capital committed 0c", ""], ["estimated profit on positions 0c", ""]]
 
 
 def test_D79_at_40_percent_the_lesser_mana_potion_is_funded_and_the_rest_keep_their_reasons():
-    view = portfolio_view(mx.page_inputs(mx.page_plan(risk=0.40), risk=0.40))
-    tiles = {t["label"]: t for t in view["tiles"]}
-    assert tiles["Risk tolerance"]["detail"].startswith("exposure limit 14g 23s 20c")
-    assert tiles["Remaining capacity"]["value"] == "10g 5s 20c"
-    assert tiles["Allocated to new opportunities"]["detail"].endswith("3g 35s 20c left")
-    b, c = view["today"]["by_min"]["0"], view["week"]
-    assert "Lesser Mana Potion" in [r["item"] for r in b["funded"]]
-    assert [(r["item"], r["status"]) for r in b["excluded"] + c["excluded"]] == [
+    inp = mx.page_inputs(mx.page_plan(risk=0.40), risk=0.40)
+    view, st = portfolio_view(inp), staged(inp)
+    assert [(t["label"], t["value"]) for t in st["tiles"][1:]] == [("Risk limit · 40%", "14g 23s 20c"),
+                                                                  ("Remaining capacity", "10g 5s 20c")]
+    assert "Lesser Mana Potion" in funded_items(inp)
+    assert [(r["item"], r["status"]) for r in st["not_funded"]] == [
         ("Grunt's Bracers of Defense", "Required profession unavailable: Enchanting 150"),
-        ("Elixir of Fortitude", "Insufficient liquidity: 3/day, 40 planned"),
-        ("Greater Magic Essence", "Forecast too uncertain (1 week of data)")]
+        ("Greater Magic Essence", "Forecast too uncertain (1 week of data)"),
+        ("Elixir of Fortitude", "Insufficient liquidity: 3/day, 40 planned")]
     assert view["risk"]["selected"] == 40 and view["pool"]["first_excluded"] is None
-    assert c["cut"] == "funded rows end here · 3g 35s 20c left"                     # no row is left out for capacity
-    assert sorted(r["item"] for r in b["funded"] + b["excluded"] + c["funded"] + c["excluded"]) == \
+    assert view["pool"]["cut"] == "funded rows end here · 3g 35s 20c left"          # no row is left out for capacity
+    assert sorted(funded_items(inp) + [r["item"] for r in st["not_funded"]]) == \
         sorted(row[0] for row in mx._ROWS)                                                # PF1: the same candidates
-
-
-def test_the_min_chance_steps_hide_rows_from_view_only_and_the_footer_still_counts_them():
-    plan = mx.page_plan()
-    low = mx.candidates()[1].cand_id                                                       # Silver Rod
-    funded = tuple(replace(c, chance=0.4) if c.cand_id == low else c for c in plan.funded)
-    view = portfolio_view(mx.page_inputs(replace(plan, funded=funded)))
-    steps = view["today"]["by_min"]
-    assert steps["0"]["hidden"] == 0 and steps["50"]["hidden"] == 1
-    assert "Silver Rod" not in [r["item"] for r in steps["50"]["funded"]]
-    assert steps["50"]["foot"] == steps["0"]["foot"] and steps["50"]["foot"][0][0].startswith("5 of 20 funded")
 
 
 def test_a_real_plans_sell_stock_row_shows_its_post_price_and_skips_its_first_action():
@@ -204,18 +172,18 @@ def test_a_real_plans_sell_stock_row_shows_its_post_price_and_skips_its_first_ac
     now = monday + 10 * HOUR
     plan = plans.plan(w, now)
     ids = tuple(f"a{i}" for i in range(len(plan.actions)))
-    view = portfolio_view(PortfolioInputs(plan, (CharacterGold("Amaya-G", plans.RICH),), (), ids,
-                                          {2589: ItemLook("Linen Cloth", 1)}, PortfolioSettings(), now))
-    [row] = view["today"]["by_min"]["0"]["funded"]
-    assert (row["item"], row["strategy"], row["each"], row["id"]) == ("Linen Cloth", "Sell stock", "50c", "a0")
+    inp = PortfolioInputs(plan, (CharacterGold("Amaya-G", plans.RICH),), (), ids, {2589: ItemLook("Linen Cloth", 1)},
+                          PortfolioSettings(), now)
+    view = portfolio_view(inp)
+    [row] = staged(inp)["staged"]["rows"]
+    assert (row["item"], row["cells"]["strategy"], row["cells"]["each"], row["skip"]) == ("Linen Cloth", "Sell stock",
+                                                                                          "50c", "a0")
     assert view["positions"]["rows"] == [] and view["empty"] is None and view["pool"]["total"]["rows"] == "1 row"
 
 
 # ---------------------------------------------------------------- formatting and details
 
-def test_waits_premiums_and_moments_read_as_the_page_says_them():
-    assert (wait_text(335), wait_text(31), premium_text(317_500), premium_text(150_049)) == \
-        ("3.35 d", "0.31 d", "31.75%", "15.00%")
+def test_moments_read_as_the_page_says_them():
     assert when_text(None, NOW, 0) == "—" and when_text(NOW, NOW, 0) == "now"
     assert when_text(mx.TONIGHT, NOW, 0) == "today 18:00" and when_text(mx.at(5, 18), NOW, 0) == "Sat 18:00"
     assert when_text(mx.TONIGHT, NOW, 7 * HOUR) == "Tue 01:00"                     # 18:00 UTC is tomorrow at +7 h
@@ -281,26 +249,12 @@ def test_a_crafts_materials_name_each_source():
     assert materials_text(replace(c, strategy="flip"), ctx) == []
 
 
-def test_a_losing_position_book_shows_a_negative_return_and_no_week_sale_has_no_premium_list():
+def test_a_losing_position_book_shows_a_negative_return():
     rows = (PositionView("p", mx.BRUGAN, 7920, "Listed", 1, 1, 30_000, 30_000, -1500.0, None, "listed · cheapest"),)
     inp = replace(mx.page_inputs(), positions=rows)
     view = portfolio_view(inp)
     assert view["positions"]["foot"][-1] == ["−4% on committed capital", "neg"]
     assert view["positions"]["rows"][0]["net_class"] == "neg" and "· 1 position ·" in view["positions"]["summary"]
-    empty_week = portfolio_view(replace(inp, plan=mx.page_plan(gold=[CharacterGold(mx.AMAYA, 1)], risk=0.1,
-                                                                    paying_only=True)))
-    assert empty_week["week"]["note"].startswith("Premium = 15% + 5% × the wait in days from now to the expected sale "
-                                                 "hour. Within")
-
-
-def test_a_week_row_without_a_window_end_shows_its_sale_hour_and_one_selling_now_has_no_sale_note():
-    later = Candidate("buy_later", 4306, mx.AMAYA, "-/now/h1", 1, 40, gold_buys=2800, buy_ms=NOW, sale_ms=mx.at(5, 19))
-    row = week_row(OppRow("o", "Silk Cloth", "week", (later,), 515.0), ctx_of())
-    assert (row["sell_when"], row["sale_note"], row["buy_when"], row["process"], row["materials"]) == \
-        ("Sat 19:00", "expected sale 19:00", "now", "—", "—")
-    now = week_row(OppRow("o", "Silk Cloth", "week", (replace(later, sale_ms=None, window_end_ms=NOW + HOUR),), 1.0),
-                   ctx_of())
-    assert (now["sell_when"], now["sale_note"], now["wait_note"]) == ("now", "", "Wait 0.00 d · premium 0.00%")
 
 
 def test_PF32_the_best_paying_row_names_the_minimum_only_when_every_paying_row_is_under_it():

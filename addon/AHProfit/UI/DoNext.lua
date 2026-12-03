@@ -80,7 +80,8 @@ function DoNext.Place(row, s)
   local netNow = DoNext.OfferNow(row, s)
   if netNow ~= nil then
     local why = "or buy " .. row.timed.slotText .. ", when cheaper, for +" .. Money(row.net - netNow) .. " extra profit"
-    return { row = row, now = true, net = netNow, cost = row.timed.costNow, when = row.when, why = why,
+    local cost = (row.cost or 0) - row.timed.plannedCost + row.timed.costNow   -- the deposit stays in Cost (DN5)
+    return { row = row, now = true, net = netNow, cost = cost, when = row.when, why = why,
              adjusted = Adjusted(netNow, row, s) }
   end
   local now = row.waiting == nil and row.readyMs <= s.nowMs

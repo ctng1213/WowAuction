@@ -119,8 +119,11 @@ def test_EX26_the_do_next_fields_trail_each_line():
             for n, net in ((1, 4500.0), (2, 2800.0))]
     assert [portfolio_lua.candidate_text(c, "Under the minimum profit (73s net, minimum 1g)", 7300.0).split(";")[14:]
             for c in silk] == [["min_profit", "7300", ""]] * 2                     # oppNet on both batches
-    tl = Candidate("buy_later", 4304, mx.AMAYA, "-/h480140/h480163", 1, 30, expected_net=55_000.0, cost_now=169_800)
-    assert portfolio_lua.candidate_text(tl, "", 55_000.0).endswith(";55000;169800")  # costNow: 16g 98s
+    tl = Candidate("buy_later", 4304, mx.AMAYA, "-/h480140/h480163", 1, 30, gold_buys=160_800, gold_deposits=600,
+                   expected_net=55_000.0, cost_now=169_800)
+    assert portfolio_lua.candidate_text(tl, "", 55_000.0).endswith(";161400;0;55000;0;;;0;;;55000;169800;160800")
+    # costNow 16g 98s, then goldBuys 16g 8s: the buy alone, without the 6s deposit (DN5); a line without costNow
+    # has no goldBuys: the silk lines above end at costNow
     rows = [["mw", mx.AMAYA, 4338, "Partially sold", 25, 10, 3000, 600.0, None, "collect mail", "now"],
             ["wool", mx.AMAYA, 2592, "Holding", 20, 20, 0, 4720.0, None, "post Tue 11:00 for the 19:00 peak", "waiting"],
             ["ml", mx.AMAYA, 2319, "Needs reconciliation", 20, 20, 4000, None, None, "check bags and mail", "reconcile"]]

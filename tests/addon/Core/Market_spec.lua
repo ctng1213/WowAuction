@@ -165,6 +165,9 @@ describe("Market", function()
     assert_eq(Market.DecodeCandidate("flip:1:A:-/now/now:1;flip;A;1;1;;5;0;2;500;;;10;;").oppNet, nil)        -- older file
     local tl = Market.DecodeCandidate("buy_later:1:A:-/h1/h2:1;buy_later;A;1;30;;160800;0;55000;850;;;10;;;55000;169800")
     assert_eq({ tl.oppNet, tl.costNow }, { 55000, 169800 })                                              -- EX26
+    local dep = Market.DecodeCandidate("buy_later:1:A:-/h1/h2:1;buy_later;A;1;30;;161400;0;55000;850;;;10;;;55000;169800;160800")
+    assert_eq({ dep.gold, dep.goldBuys }, { 161400, 160800 })                    -- the buy alone, no 6s deposit (DN5)
+    assert_eq(tl.goldBuys, nil)                                                  -- a line without it: unknown
     assert_eq(Market.DecodeCandidate("flip:1:A:-/now/now:1;flip;A;1;1;;5;0;2;500;;;10;;;7300;").costNow, nil)
   end)
 

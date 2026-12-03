@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import replace
 
 import pytest
 
 from ahsync.config import Config
 from ahsync.db.sqlite import Database
+from ahsync.engine.do_next_view import render, today_render
 from ahsync.app import refresh
 from ahsync.intel.contract import INTEL_SCHEMA_VERSION
 from tests.support.fake_clock import FakeClock
@@ -174,7 +176,7 @@ def test_a_refresh_publishes_the_plan_and_the_next_one_keeps_what_was_done(db):
     first = db.conn.execute("SELECT action_id, kind, status, char_id FROM actions ORDER BY action_id").fetchall()
     assert first and {r[2] for r in first} == {"pending"} and {r[3] for r in first} <= {BRUGAN, AMAYA}
     assert db.conn.execute("SELECT COUNT(*) FROM plan_new").fetchone()[0] == 0          # staging emptied
-    assert all(db.view(page, M) for page in ("portfolio", "today", "week", "flip"))     # the plan's pages, published
+    assert all(db.view(page, M) for page in ("portfolio", "week", "flip"))     # the plan's pages, published (Today: D113)
     with db.transaction():
         db.conn.execute("UPDATE actions SET status = 'done' WHERE action_id = ?", (first[0][0],))
     refresh.refresh_all(db, NOW + HOUR, CFG)
@@ -193,7 +195,7 @@ def test_IU13_a_replan_follows_new_stock_from_the_published_intelligence_and_kee
     sells = db.conn.execute("SELECT kind, run_at FROM actions WHERE key = ? AND char_id = ?", (DUST, AMAYA)).fetchall()
     assert sells and all(run == NOW + HOUR for _, run in sells)                     # Amaya's new dust gets a plan
     assert db.conn.execute("SELECT built FROM intel WHERE market = ?", (M,)).fetchone() == intel_before
-    _, built = db.view("today", M)
+    _, built = db.view("week", M)
     assert built == NOW + HOUR                                                      # the pages follow
     assert db.view("portfolio", M)[1] == NOW + HOUR                                 # the Portfolio page too (M13)
 
@@ -236,7 +238,7 @@ def test_SEC12_a_manual_rate_rebuilds_only_the_gathering_page_without_history_or
     assert refresh.rebuild_gathering(db, NOW, CFG) == []                             # nothing published yet
     refresh.refresh_all(db, NOW, CFG)
     plan = db.conn.execute("SELECT action_id, run_at FROM actions ORDER BY 1").fetchall()
-    today = db.view("today", M)
+    week = db.view("week", M)
     with db.transaction():
         db.conn.execute("INSERT INTO professions(char_id, profession, skill, max_skill) VALUES (?, 'Mining', 50, 75)",
                         (BRUGAN,))
@@ -249,7 +251,7 @@ def test_SEC12_a_manual_rate_rebuilds_only_the_gathering_page_without_history_or
     assert (copper["rate"], copper["rate_sub"], copper["character"], built) == ("15", "manual", "Brugan", NOW + HOUR)
     assert page["gold"].startswith("Gold ")                                          # the pill, like the refresh's
     assert db.conn.execute("SELECT action_id, run_at FROM actions ORDER BY 1").fetchall() == plan
-    assert db.view("today", M) == today
+    assert db.view("week", M) == week
 
 
 # ---------------------------------------------------------------- FI1: a crash at any commit point
@@ -401,7 +403,7 @@ def test_V24_a_refresh_reports_estimates_left_on_an_older_method_and_clears_it_a
 def test_D74_every_page_response_but_rules_characters_and_status_carries_the_gold_pill(db):
     refresh.refresh_all(db, NOW, CFG)
     pill = "Gold 50g · 2 characters · Fri 12:00"               # Brugan 40g + Amaya 10g at the run, day 20000 a Friday
-    carrying = ["portfolio", "today", "week", "on_ah", "disenchant", "craft", "flip", "inventory", "history"]
+    carrying = ["portfolio", "week", "on_ah", "disenchant", "craft", "flip", "inventory", "history"]
     assert [db.view(page, M)[0]["gold"] for page in carrying] == [pill] * len(carrying)
     assert ["gold" in db.view(page, M)[0] for page in ("rules", "characters")] == [False, False]   # status: on request
 
@@ -413,25 +415,38 @@ def test_D71_with_no_enchanter_the_disenchant_page_lists_research_and_the_portfo
     [gloves] = disenchant["rows"]
     assert gloves["item"] == "Embossed Leather Gloves" and disenchant["notice"]["title"] == "Research only"
     portfolio, _ = db.view("portfolio", M)
-    today = portfolio["today"]["by_min"]["0"]
-    funded = {r["item"] for r in today["funded"] + portfolio["week"]["funded"]}
-    [excluded] = [r for r in today["excluded"] if r["item"] == "Embossed Leather Gloves"]
+    funded = {f["item"] for f in portfolio["staged"]["rows"] if "buy_ms" in f}        # the funded opportunities
+    [excluded] = [r for r in portfolio["not_funded"] if r["item"] == "Embossed Leather Gloves"]
     assert "Embossed Leather Gloves" not in funded
     assert (excluded["status"], excluded["detail"]) == ("Required profession unavailable: Enchanting 1",
                                                         "no character has Enchanting")
-    assert all(r["item"] != "Embossed Leather Gloves" for r in db.view("today", M)[0]["by_min"]["0"]["rows"])
+    today = today_render(portfolio, NOW)["rows"].values()
+    assert today and all(r["item"] != "Embossed Leather Gloves" for r in today)
 
 
 def test_D76_today_and_week_still_show_the_funded_plans_actions(db):
     refresh.refresh_all(db, NOW, CFG)
     portfolio, _ = db.view("portfolio", M)
-    funded = {r["item"] for r in portfolio["today"]["by_min"]["0"]["funded"] + portfolio["week"]["funded"]}
-    today = db.view("today", M)[0]["by_min"]["0"]["rows"]
+    funded = {f["item"] for f in portfolio["staged"]["rows"] if "buy_ms" in f}        # the funded opportunities
+    today = today_render(portfolio, NOW)["rows"].values()                         # the Now group (D113)
     week = [r for day in db.view("week", M)[0]["days"] for r in day["rows"]]
     assert funded == {"Copper Rod", "Embossed Leather Gloves"}
-    assert {r["item"] for r in today} == funded == {r["item"] for r in week}
-    assert sorted(r["action"] for r in today) == ["buy", "craft", "de", "post"]       # as actions, not opportunities
-    assert all(r["status"] == "pending" and r["id"] for r in today)
+    assert {r["item"] for r in today} <= funded == {r["item"] for r in week}
+    assert all(r["skip"] for r in today)                                           # each one Skip-able
+
+
+def test_D110_lowering_min_profit_to_10s_re_plans_and_funds_what_50s_left_under_the_minimum(db):
+    refresh.refresh_all(db, NOW, replace(CFG, min_profit=5000))
+    page = render(db.view("portfolio", M)[0], NOW)
+    assert page["rows"] == {} and page["min_profit"]["selected"] == 5000
+    assert [(u["item"], u["group"], u["short"], u["net"]) for u in page["not_funded"]] == [
+        ("Copper Rod", "min", "under the 50s minimum", "+18s"),
+        ("Embossed Leather Gloves", "min", "under the 50s minimum", "+13s 38c")]
+    refresh.replan_all(db, NOW, replace(CFG, min_profit=1000))          # what POST /api/min_profit runs (SEC23)
+    page = render(db.view("portfolio", M)[0], NOW)
+    assert sorted((r["item"], r["net"]) for r in page["rows"].values()) == [
+        ("Copper Rod", "+18s"), ("Embossed Leather Gloves", "+13s 38c")]
+    assert page["not_funded"] == [] and page["min_profit"]["selected"] == 1000
 
 
 def cloud_cfg():

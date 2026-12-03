@@ -1,4 +1,8 @@
-"""Tests for ahsync/engine/plan_views.py: the Today, Week and Flip tabs (SPEC §3.4, §3.5), invariant VW1."""
+"""Tests for ahsync/engine/plan_views.py: the Week and Flip tabs (SPEC §3.4, §3.5), invariant VW1.
+
+The dashboard's Today page is the Do next list's Now group since Do next M7 (D113, engine/do_next_view.py); the
+plan-level rows it showed (one row per chain, mail as the sender's row, no holds) are the Week page's, tested here.
+"""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -18,27 +22,14 @@ GOLD = 314_000
 SEED_VW1 = 4055
 
 
+def week_rows(actions: list[ViewAction], now_ms: int, looks: dict = LOOKS) -> dict[str, dict]:
+    """The Week page's rows by action id, every day."""
+    return {r["id"]: r for d in plan_views.week_view(actions, now_ms, 0, looks, GOLD)["days"] for r in d["rows"]}
+
+
 def act(action_id: str, kind: str, net: float, at: int, p: float | None = None, **changes) -> ViewAction:
     """A plan action of 20 Linen at 38c, pending, standing alone unless changed."""
     return replace(ViewAction(action_id, None, kind, "Amaya-G", LINEN, 20, 38, at, net, p, "pending"), **changes)
-
-
-def test_D1_today_is_sorted_by_net_and_hides_rows_below_the_chance_filter():
-    rows = [act("a", "post", 500, NOW, 0.9), act("b", "post", 2000, NOW, 0.3), act("c", "post", 1000, NOW, 0.6)]
-    view = plan_views.today_view(rows, NOW, 0, 0.5, LOOKS, GOLD)
-    assert ([r["net"] for r in view["rows"]], view["hidden"]) == (["+10s", "+5s"], 1)
-
-
-def test_D2_with_the_filter_at_zero_every_row_shows():
-    rows = [act("a", "post", 500, NOW, 0.9), act("b", "post", 2000, NOW, 0.3), act("c", "post", 1000, NOW, 0.6)]
-    view = plan_views.today_view(rows, NOW, 0, 0.0, LOOKS, GOLD)
-    assert [r["net"] for r in view["rows"]] == ["+20s", "+10s", "+5s"]
-
-
-def test_D16_ties_go_to_the_higher_chance_and_the_footer_adds_up():
-    rows = [act("a", "post", 1000, NOW, 0.7), act("b", "post", 500, NOW, 0.8), act("c", "post", 500, NOW, 0.9)]
-    view = plan_views.today_view(rows, NOW, 0, 0.5, LOOKS, GOLD)
-    assert [r["chance"] for r in view["rows"]] == ["70%", "90%", "80%"] and view["total"] == "+20s"
 
 
 def test_D11_the_week_starts_today_and_shows_this_mornings_done_buy():
@@ -80,7 +71,7 @@ def test_D37_a_chains_post_names_its_peak_and_where_its_profit_was_counted():
     assert sat_post["note"] == "for the 18:00 peak · profit counted on the Fri 14:10 buy"
 
 
-def test_D38_today_says_which_peak_each_post_is_for_and_when_a_chain_posts():
+def test_D38_the_week_says_which_peak_each_post_is_for_and_when_a_chain_posts():
     at = FRI + 14 * HOUR + 10 * MINUTE
     buy = act("f", "buy", 210, at, in_chain=True)
     flip_post = act("g", "post", 95, FRI + DAY + 10 * HOUR, 1.0, parent_id="f", in_chain=True, peak_ms=FRI + DAY + 18 * HOUR)
@@ -88,8 +79,8 @@ def test_D38_today_says_which_peak_each_post_is_for_and_when_a_chain_posts():
     craft_post = act("q", "post", 300, FRI + DAY + 11 * HOUR, 0.8, parent_id="k", in_chain=True, key=BAR,
                      peak_ms=FRI + DAY + 19 * HOUR)
     wool = act("w", "post", 100, at, 0.9, peak_ms=FRI + 20 * HOUR)
-    rows = plan_views.today_view([buy, flip_post, craft, craft_post, wool], at, 0, 0.0, LOOKS, GOLD)["rows"]
-    cells = {r["id"]: (r["note"], r["lines"]) for r in rows}
+    rows = week_rows([buy, flip_post, craft, craft_post, wool], at)
+    cells = {i: (r["note"], r["lines"]) for i, r in rows.items() if i in ("f", "k", "w")}
     assert cells == {"f": ("", ["then: post Sat 10:00, for the 18:00 peak"]),
                      "k": ("", ["then: post Sat 11:00, for the 19:00 peak"]), "w": ("for the 20:00 peak", [])}
 
@@ -136,18 +127,16 @@ def test_D20_once_the_buy_has_left_the_week_the_post_carries_its_own_net():
 
 def test_D21_a_post_of_found_linen_nets_its_whole_sale():
     post = act("p", "post", 5 * 45 * 0.95, NOW, 1.0, qty=5, price=45)                  # 213.75c, paid nothing
-    [row] = plan_views.today_view([post], NOW, 0, 0.5, LOOKS, GOLD)["rows"]
-    assert row["net"] == "+2s 14c"
+    assert week_rows([post], NOW)["p"]["net"] == "+2s 14c"
 
 
 def test_steps_carry_no_net_and_crafts_show_their_products_chance():
     buy = act("m", "buy", 0, NOW, in_chain=True, key=BAR, qty=2, price=1000)
     craft = act("k", "craft", 1800, NOW + MINUTE, parent_id="m", in_chain=True, qty=1, price=None)
     post = act("q", "post", 1800, NOW + DAY, 0.8, parent_id="m", in_chain=True, peak_ms=NOW + DAY + 8 * HOUR)
-    view = plan_views.today_view([buy, craft, post], NOW, 0, 0.5, LOOKS, GOLD)
-    nets = {r["action"]: (r["net"], r["chance"]) for r in view["rows"]}
-    assert nets == {"craft": ("+18s", "80%")}                      # its buy is a line under it (D62)
     week = plan_views.week_view([buy, craft, post], NOW, 0, LOOKS, GOLD)
+    nets = {r["action"]: (r["net"], r["chance"]) for r in week["days"][0]["rows"]}
+    assert nets == {"craft": ("+18s", "80%")}                      # its buy is a line under it (D62)
     assert week["categories"] == {"Crafts": "+18s"}
     assert week["days"][1]["rows"][0]["note"] == "for the 22:30 peak · profit counted on the Fri 14:31 craft"
 
@@ -199,12 +188,10 @@ def test_VW1_totals_add_up_and_each_chains_profit_counts_once():
                 if row and row["sort"]["net"]:
                     by_chain[plan_views.chain_id(a)] = by_chain.get(plan_views.chain_id(a), 0) + 1
         assert all(n == 1 for n in by_chain.values()), (SEED_VW1, i)
-        open_rows = plan_views.today_view(actions, NOW, 0, 0.0, LOOKS, GOLD)["rows"]
-        assert [r["sort"]["net"] for r in open_rows] == sorted((r["sort"]["net"] for r in open_rows), reverse=True)
         kinds = {a.action_id: a.kind for a in actions}
-        assert not [r for r in rows + open_rows if kinds[r["id"]] in ("hold", "vendor")], (SEED_VW1, i)   # D64
+        assert not [r for r in rows if kinds[r["id"]] in ("hold", "vendor")], (SEED_VW1, i)   # D64
         folds = plan_views.collapse(actions, actions)[2]
-        assert not [r for r in rows + open_rows if r["id"] in folds], (SEED_VW1, i)    # a folded step is no row (D62)
+        assert not [r for r in rows if r["id"] in folds], (SEED_VW1, i)    # a folded step is no row (D62)
 
 
 def test_D42_the_record_line_shows_the_record_and_works_p_back_from_p_prime():
@@ -230,22 +217,16 @@ def test_D43_needs_a_decision_lists_the_items_flagged_not_selling():
     from ahsync.engine.sell_record import Record
     looks = {**LOOKS, BAR: replace(LOOKS[BAR], record=Record(0, 3, 3, 3, False, True)),
              LINEN: replace(LOOKS[LINEN], record=Record(1, 1, 1, 1, False, False))}
-    today = plan_views.today_view([], NOW, 0, 0.0, looks, GOLD)
-    assert [(d["key"], d["item"]) for d in today["decisions"]] == [(str(BAR), "Copper Bar")]
-    assert today["decisions"][0]["record"].startswith("Your record (30 d): 0 of 3 sold")
+    decisions = plan_views.decisions(looks)
+    assert [(d["key"], d["item"]) for d in decisions] == [(str(BAR), "Copper Bar")]
+    assert decisions[0]["record"].startswith("Your record (30 d): 0 of 3 sold")
 
 
-def test_D58_rows_with_volume_unknown_are_shown_with_the_marker_never_hidden():
+def test_D58_rows_with_volume_unknown_carry_the_marker():
     looks = {**LOOKS, BAR: ItemLook("Copper Bar", 1, 30, None, None, None, volume_unknown=True)}
-    rows = [act("a", "post", 500, NOW, 0.8), act("b", "post", 2000, NOW, 0.3),
-            act("c", "post", 1000, NOW, 0.3, key=BAR)]
-    for step in (0.25, 0.5, 0.75):
-        view = plan_views.today_view(rows, NOW, 0, step, looks, GOLD)
-        assert [r["id"] for r in view["rows"] if r["item"] == "Copper Bar"] == ["c"]
-    view = plan_views.today_view(rows, NOW, 0, 0.5, looks, GOLD)
-    assert [(r["net"], r["chance"], r["chance_note"]) for r in view["rows"]] == \
+    rows = week_rows([act("a", "post", 500, NOW, 0.8), act("c", "post", 1000, NOW, 0.3, key=BAR)], NOW, looks)
+    assert [(rows[i]["net"], rows[i]["chance"], rows[i]["chance_note"]) for i in "ca"] == \
         [("+10s", "30%", "volume unknown"), ("+5s", "80%", "")]
-    assert (view["hidden"], view["total"]) == (1, "+15s")
 
 
 def test_R24_a_flip_relisted_now_says_so_on_the_flip_tab():
@@ -274,9 +255,9 @@ def fish_bowl_chain() -> list[ViewAction]:
                 peak_ms=MONDAY + 4 * DAY + 19 * HOUR, deposit=1570, **head)]
 
 
-def test_D62_today_shows_a_craft_chain_as_one_row_with_its_buys_as_lines():
-    view = plan_views.today_view(fish_bowl_chain(), MON, 0, 0.5, CHAIN_LOOKS, GOLD)
-    [row] = view["rows"]                                           # no BUY rows for the vial or the fish: 1 action
+def test_D62_a_craft_chain_is_one_row_with_its_buys_as_lines():
+    view = plan_views.week_view(fish_bowl_chain(), MON, 0, CHAIN_LOOKS, GOLD)
+    [row] = view["days"][0]["rows"]                                # no BUY rows for the vial or the fish: 1 action
     assert (row["action"], row["item"], row["qty"], row["each"], row["total"], row["net"]) == \
         ("craft", "Fish Bowl", 76, "95c", "72s 20c", "+12g 4s 48c")      # 15s 20c + 57s = 72s 20c; ÷ 76 = 95c
     assert row["lines"] == ["buy 76 Empty Vial from a vendor · 15s 20c",
@@ -286,7 +267,7 @@ def test_D62_today_shows_a_craft_chain_as_one_row_with_its_buys_as_lines():
     [post] = plan_views.week_view(fish_bowl_chain(), MON, 0, CHAIN_LOOKS, GOLD)["days"][4]["rows"]
     assert (post["each"], post["total"], post["risk"]) == ("25s", "19g", "0.5%")   # a post risks its deposit, 15s 70c
     owned = [a for a in fish_bowl_chain() if a.kind != "buy"]      # every mat owned: Each and Total "—"
-    [row] = plan_views.today_view(owned, MON, 0, 0.5, CHAIN_LOOKS, GOLD)["rows"]
+    row = week_rows(owned, MON, CHAIN_LOOKS)["k"]
     assert (row["each"], row["total"], row["risk"], row["lines"]) == \
         ("—", "—", "0.0%", ["then: post Fri 11:00, for the 19:00 peak"])
 
@@ -308,9 +289,7 @@ def test_D64_holds_and_vendor_sales_are_no_rows_and_count_toward_no_total():
              act("x3", "vendor", 12, MON, key=VIAL, qty=3, price=4, char_id="Brugan-G"),
              act("w", "post", 500, MON, 0.9)]
     plan = sales + fish_bowl_chain()
-    today = plan_views.today_view(plan, MON, 0, 0.5, CHAIN_LOOKS, GOLD)
-    assert [r["id"] for r in today["rows"]] == ["k", "w"] and today["total"] == "+12g 9s 48c"   # 2 actions, no 77c
-    week = plan_views.week_view(plan, MON, 0, CHAIN_LOOKS, GOLD)
+    week = plan_views.week_view(plan, MON, 0, CHAIN_LOOKS, GOLD)        # no 77c from the vendor sales
     assert [r["id"] for r in week["days"][0]["rows"]] == ["k", "w"] and week["total"] == "+12g 9s 48c"
     assert week["characters"] == {"Amaya": "+12g 9s 48c"} and "Sell owned" in week["categories"]
 
@@ -331,7 +310,7 @@ def copper_rod_chain(mail_status: str = "pending", done_at: int | None = None) -
 
 
 def test_D66_mail_is_the_senders_row_and_a_line_under_the_crafters_row():
-    rows = {r["id"]: r for r in plan_views.today_view(copper_rod_chain(), MON, 0, 0.0, CHAIN_LOOKS, GOLD)["rows"]}
+    rows = week_rows(copper_rod_chain(), MON, CHAIN_LOOKS)
     mail, craft = rows["m"], rows["k"]
     assert (mail["action"], mail["character"], mail["qty"], mail["item"], mail["net"], mail["chance"], mail["risk"]) == \
         ("mail", "Brugan", 6, "Copper Bar", "—", "—", "0.0%")
@@ -339,16 +318,14 @@ def test_D66_mail_is_the_senders_row_and_a_line_under_the_crafters_row():
     assert craft["character"] == "Amaya" and craft["lines"] == ["6 Copper Bar from Brugan · not mailed yet",
                                                                  "then: post Mon 15:38, for the 23:38 peak"]
     mailed = copper_rod_chain("done", MON + 2 * MINUTE)            # the mail_sent event matched it (T21)
-    today = {r["id"]: r for r in plan_views.today_view(mailed, MON, 0, 0.0, CHAIN_LOOKS, GOLD)["rows"]}
-    assert "m" not in today and today["k"]["lines"][0] == "6 Copper Bar from Brugan · mailed Mon 10:40"
+    assert week_rows(mailed, MON, CHAIN_LOOKS)["k"]["lines"][0] == "6 Copper Bar from Brugan · mailed Mon 10:40"
     week = plan_views.week_view(mailed, MON, 0, CHAIN_LOOKS, GOLD)
     assert [(r["id"], r["status"]) for r in week["days"][0]["rows"]] == [("m", "done"), ("k", "pending"), ("p", "pending")]
-    partly = {r["id"]: r for r in plan_views.today_view(copper_rod_chain("partial", MON + 2 * MINUTE), MON, 0, 0.0,
-                                                        CHAIN_LOOKS, GOLD)["rows"]}
+    partly = week_rows(copper_rod_chain("partial", MON + 2 * MINUTE), MON, CHAIN_LOOKS)
     assert partly["k"]["lines"][0] == "6 Copper Bar from Brugan · partly mailed Mon 10:40"
     skipped = {r["id"]: r for r in plan_views.week_view(copper_rod_chain("skipped"), MON, 0, CHAIN_LOOKS, GOLD)
                ["days"][0]["rows"]}
     assert skipped["k"]["lines"][0] == "6 Copper Bar from Brugan · skipped"
     held = [a for a in copper_rod_chain() if a.kind != "mail"]     # Amaya's snapshot holds the bars: no mail, no line
-    [craft] = [r for r in plan_views.today_view(held, MON, 0, 0.0, CHAIN_LOOKS, GOLD)["rows"] if r["id"] == "k"]
+    craft = week_rows(held, MON, CHAIN_LOOKS)["k"]
     assert craft["lines"] == ["then: post Mon 15:38, for the 23:38 peak"]
