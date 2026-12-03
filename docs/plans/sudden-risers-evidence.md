@@ -31,7 +31,7 @@ The typical item has been flat since Nov 18, so a rise is not a market-wide drif
 
 ## 2. How the measurements work
 
-Every complete UTC day from Nov 17 to Dec 3 the rule is run for every item (37,313 with enough closes). An **entry** is an item joining the list. Three outcomes per entry:
+Every complete UTC day from Nov 17 to Dec 3 the rule is run for every item (37,313 with enough closes). An **entry** is an item joining the gated list: not on it the day before (a row already listed on Nov 17 is not one), or on it with a new episode, including an item that crosses the gate partway through an episode. A 48-hour outcome needs the history to cover all 48 hours. (Corrected 2026-12-03 in MV2: the faller analysis of §12 counted entries differently, see there; `tools/movers_report.py` states both.) Three outcomes per entry:
 
 - **held 48 h**: the median close of the 48 hours after it was listed is at least baseline +10% (half the threshold);
 - **fell back**: that median is under baseline +5%;
@@ -197,7 +197,7 @@ The top by gold traded a day (baseline → latest day median), checked by eye ag
 - **Supported**: day medians over single closes; 2 days to list and 3 before advising a buy; the liquidity gate; supply up as a warning; that +20% against +25% is a list-length and lead-time choice, not a precision one.
 - **Not supported yet**: the 14-day exit (only entries to Nov 19 could reach it); baselines longer than 10 days; weekly seasonality (three weekends: the food false positives are probably a weekly pattern, and a rule that compares with the same weekdays needs 4+ weeks); how risers behave in a quiet market (17 evaluation days, 5 of them inside one market-wide consumable rally, so "still up at day 7" is flattered); day-7 outcomes for anything listed after Nov 26.
 - **Re-check at 30 and 60 days of data**: the threshold, the 14-day exit, the gate, and whether a weekday-matched baseline removes the food bumps. `engine/risers.py`'s constants are the only things that move.
-- **Reproduce**: the analysis scripts are not committed (they read an ad-hoc pickle of the history and have no tests, which the conventions require of anything in `tools/`). They lived in the design session's scratch folder and are not kept: `load2.py` (history → cache), `rule.py` (the rule, about 50 lines, standard library; its content is the appendix of `docs/plans/sudden-movers.md`), `report.py daily|persist|runs|index|dream|list` (run with `TRIM=6` for UTC-day alignment). `tools/movers_report.py` over the engine function (plan MV2) reproduces the tables.
+- **Reproduce**: the analysis scripts are not committed (they read an ad-hoc pickle of the history and have no tests, which the conventions require of anything in `tools/`). They lived in the design session's scratch folder and are not kept: `load2.py` (history → cache), `rule.py` (the rule, about 50 lines, standard library; its content is the appendix of `docs/plans/sudden-movers.md`), `report.py daily|persist|runs|index|dream|list` (run with `TRIM=6` for UTC-day alignment). **`tools/movers_report.py` over the engine function reproduces the tables** (plan MV2, 2026-12-03; [sudden-movers-report.md](sudden-movers-report.md)): 511 entries against 501, 273/384 held (71%) against 267/378, 92 fell back as here, Dreamfoil listed Nov 27 at 14.66s, and 260 risers on Dec 3 against 258. Every difference is the engine walking further back than 26 days of data let the scratch: 9 of the 10 extra entries have a baseline before Nov 7, and the Dec 3 list is 258 with the walk cut to 17 days (plan §1 R3).
 
 ## 10. Draft spec text (merged 2026-12-03; SPEC §3.3.7 and §3.5 are authoritative, with `MOVER_` constant names)
 
@@ -282,7 +282,7 @@ After Flip in the bar, with a count. Tiles: Risers (count, "N new today"), Risin
 
 ## 12. Sudden fallers: evidence and rule
 
-Same data, same method and same outcome definitions as §1–§2, mirrored: an **entry** is an item joining the fallers list on a day; **still down** means the median of the next 48 hours (or the day median 3 or 7 days later) is at most baseline −10%; **bounced back** means above baseline −5%; "entry" is the day median on the day it was listed. Evaluated every complete UTC day from Nov 17 to Dec 3, gate 20 sold a day and 50g a day. The riser numbers were not assumed to carry over, and several do not.
+Same data, same method and same outcome definitions as §1–§2, mirrored, **except the entry**: here an **entry** is the rule firing for an item that passes the gate that day (an item crossing the gate later in an episode is listed but is not an entry; corrected 2026-12-03 in MV2, which found the two analyses had differed); **still down** means the median of the next 48 hours (or the day median 3 or 7 days later) is at most baseline −10%; **bounced back** means above baseline −5%; "entry" is the day median on the day it was listed. Evaluated every complete UTC day from Nov 17 to Dec 3, gate 20 sold a day and 50g a day. The riser numbers were not assumed to carry over, and several do not.
 
 ### 12.0 The rule
 
@@ -395,7 +395,7 @@ So the phrases are: "buy the dip" (gear, held 3 days or less), "cheap to use, do
 - **The first faller was possible on Nov 20.** There is no quiet-market sample at all, and no market-wide fall to test against: every drop here happened while the median item was flat or rising.
 - **The bounce in gear may be noise, not opportunity.** A day median of the lowest ask on 10–50 units says a cheap listing existed for two days, not that many could be bought at it. Whether a real purchase at the dip resells is a question for the simulator's paper trading, not for this table.
 - **Re-check at 30 and 60 days** with the risers: the steady percentages (10% and 10%), whether −20% should be deeper for gear, the 14-day end, and all of §12.3.
-- **Reproduce**: `rule2.py` (the rule with a direction and the steady condition) and `fall.py grid|flat|detail|sens|list` in the same scratch folder as §9, run with `TRIM=6`.
+- **Reproduce**: `rule2.py` (the rule with a direction and the steady condition) and `fall.py grid|flat|detail|sens|list` in the same scratch folder as §9, run with `TRIM=6`, not kept. **`tools/movers_report.py` reproduces these tables** (plan MV2): 98 entries against 97, 49/72 still down against 48/71, 19 bounced as here, 452 entries without the steady tests against 461, 244 at 1 day and 52 at 3 days as here, and the Dec 3 list of 46 with every count in §12.4.
 
 ## 13. Decisions: fallers (user, 2026-12-03)
 
