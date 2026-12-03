@@ -154,6 +154,22 @@ flowchart LR
 
 Rules encoded in this flow (SPEC references): the full refresh is the only heavy pass and runs once a day (§3.1.1); re-plans after a SavedVariables read touch only the plan and pages from the published intelligence, under one second (§3.1.2); publication is staging tables plus an atomic swap (§5.2); the addon files carry a schema and export version and the addon refuses mismatches (§3.5).
 
+**Planned (Sudden movers batch, SPEC §3.3.7 and §3.5; `docs/plans/sudden-movers.md`): the movers' path.** One pure rule in the analysis, one new field on the summary contract, one new page. Nothing reaches the addon, and the hourly path only carries the records forward.
+
+```mermaid
+flowchart TD
+  Hist[(history: candles_h1<br/>hourly closes and units, 30 days)] -->|the daily full analysis,<br/>closes it already reads| Rule[engine/risers.py mover<br/>day medians, frozen baseline,<br/>up and down · planned]
+  Rule --> Item[analysis/market.analyze_item<br/>ItemIntel.movers · planned]
+  Item --> Doc[(market summary schema 19<br/>movers per item, absent for most;<br/>18 and 19 published side by side · planned)]
+  Doc -->|hourly reprice carries movers unchanged| Doc
+  Doc -->|CloudFront, the existing poll| IntelLocal[(intel store)]
+  IntelLocal --> Page[recommend/movers_page.py · planned]
+  Catalog[data/gathering_catalog.json<br/>+ the recipes table] -->|Source tags, facts only| Page
+  Page --> View[engine/movers_view.py stage<br/>gate, sort, tags, What to do, counts · planned]
+  View --> Views[(views: movers)]
+  Views -->|GET /api/views/movers| Dash[Dashboard: Sudden movers<br/>Risers / Fallers · planned]
+```
+
 ## 3. Player data flow: the game to positions, history and rates
 
 ```mermaid
@@ -417,3 +433,4 @@ Nothing is rebuilt at promotion: friends get exactly the files the user tested. 
 - 2026-12-01: Do next M5 built: the Portfolio tab without a snapshot draws the Do next Now group from the plan's due actions and the addon's own options (`PortfolioView.OwnBuild`); the minimap's Now and Later lines come from the same list (`WindowLines.NowLater`); an early timed buy leaves the list through `Adapt.Unexecuted`.
 - 2026-12-02: Do next M6 built: the dashboard's Portfolio page is the Do next list. `engine/do_next_view` stages its facts at the refresh and every re-plan (`recommend/portfolio_page`) and renders them per request with the clock (`web/server`, and `mcp/tools` as one ranked list), as the Cooldowns page does; the Not funded sub-page; the item detail's Best Buy / Best Sell Time list up to 3 windows a side (`engine/market_lines`). No component or flow re-routed.
 - 2026-12-02: Do next M7 built: the dashboard's Today page is the Do next Now group, drawn per request from the Portfolio page's staged payload (`do_next_view.today_render`; `web/server` and `mcp/tools` read the Portfolio's view for `today`), so no Today payload is staged any more; `plan_views.today_view` and `portfolio_view`'s tiles and sections B and C are retired, `plan_pages` builds Week and Flip only. Re-routed: the Today page's source.
+- 2026-12-03: Sudden movers spec merge (SPEC §3.3.7, §3.5; `docs/plans/sudden-movers.md`, MV1–MV5 planned): §2 gains the movers' path as planned nodes: `engine/risers.py` in the analysis, `movers` on the market summary (schema 19, published beside 18; the cloud analyzer deployed before the desktop release that reads it), `recommend/movers_page.py` and `engine/movers_view.py` feeding a new `movers` page. A contract change on the summary and a new page; no new table, source or write endpoint, nothing in the addon. Each milestone marks its part built here.
