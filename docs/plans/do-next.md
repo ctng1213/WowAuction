@@ -142,7 +142,7 @@ Decided in M7 (2026-12-02):
 
 - **Today reads the Portfolio's staged payload** (`do_next_view.today_render`; the server and the assistant read the `portfolio` view for `today`), so the two pages can never disagree about Now and no Today payload is staged. The Character filter and each Min chance step are engine-made views; Search only hides the shown rows. The strip counts the whole Now group of the chosen characters (Min chance aside); Free is every character's gold.
 - **The old Today's plan-level rows stay the Week page's** (and the addon's `ViewModel.Today`): D38, D58, D60, D62, D64 and D66 now test Week; D1 and D16 stay as the addon's list (its Lua tests); D2, Today's dashboard-only filter at 0, is retired.
-- **D58's exception does not carry over to the dashboard**: Today's Min chance is the Do next rule's (DN10) and hides a volume-unknown row like any other; the addon's own list keeps D58. Raised with the user in the M7 report.
+- **D58's exception does not carry over to the dashboard**: Today's Min chance is the Do next rule's (DN10) and hides a volume-unknown row like any other; the addon's own list keeps D58. The user, 2026-12-02: follow the Do next rule (no exception on the dashboard).
 - **Dead code retired under coverage**: `plan_views.today_view`; `portfolio_view`'s tiles, sections B and C and their helpers (`today_row` is now `opp_cells`); the addon's `PortfolioView.ProfitPct` and `BuyTime` (called by nothing since the tab and the tooltip were rebuilt; A76's "now · cheaper than …" line is no longer drawn, its row revised).
 - **D114's browser** is the machine's Chrome or Edge, driven over the DevTools protocol by `tests/support/headless.py` (standard library); the test skips where none is installed.
 
