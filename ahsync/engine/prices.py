@@ -242,6 +242,30 @@ def forecast(level: int, how: float, factor: float, low: int | None, high: int |
     return clamp_bounds(math.floor(level * how * factor + 0.5), low, high)
 
 
+def beats_level(side: str, how: float, level: int | None, low: int | None, high: int | None) -> bool:
+    """Whether a window's hours price better than the price level, so the tooltip shows it as a best time (SPEC §4.3,
+    W18, W19; the user, 2026-12-03).
+
+    The plan still uses every window (later sales, flip exits); only the tooltip's Best Time leaves out one that
+    doesn't pay. The trend is left out: an hour priced higher only because the market is rising is not a better hour.
+
+    Args:
+        side: "sell" (it must price above the level) or "buy" (below it).
+        how: The window's average price ratio.
+        level: The price level, copper; None when the item has none.
+        low: The level's low bound, copper; None for none.
+        high: The level's high bound, copper; None for none.
+
+    Returns:
+        With a level: forecast(level, how, 1, low, high) above the level (sell) or below it (buy). Without one: how
+        above 1 (sell) or below it (buy).
+    """
+    if level is None:
+        return how > 1.0 if side == "sell" else how < 1.0
+    price = forecast(level, how, 1.0, low, high)
+    return price > level if side == "sell" else price < level
+
+
 def post_price(cur_others_copper: int | None, level: int | None, how_now: float, low: int | None,
                high: int | None) -> int | None:
     """Post price p = min(curOthers − 1, ceiling), the ceiling being this hour's forecast (SPEC §3.4, PP1, PP5).

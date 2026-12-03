@@ -289,6 +289,28 @@ function TooltipView.BestLines(side, windows, cur, dataWeeks, offsetMs)
   return lines
 end
 
+--- Best Buy and Best Sell Time, or one muted "Best Time" line when neither side has a window to show (TT52;
+--- market_lines._best_times): "price is steady" when the item has no window at all and 2 weeks of data or more (no
+--- hour prices better than the level, W18, W19), else "not enough history yet".
+---@param buy table[]           The buying windows shown
+---@param sell table[]          The selling windows shown
+---@param anyWindow boolean|nil Whether the item has any window, shown or not (one seen once is not shown)
+---@param cur number|nil        The price now, copper
+---@param dataWeeks number|nil  The item's weeks of data; nil without a pattern or from an older market file
+---@param offsetMs number
+---@return table[]              BestLines' lines for each side, or the one line
+function TooltipView.BestTimeLines(buy, sell, anyWindow, cur, dataWeeks, offsetMs)
+  if #buy == 0 and #sell == 0 then
+    local steady = not anyWindow and dataWeeks ~= nil and dataWeeks >= AHProfit.DoNext.MIN_WINDOW_WEEKS
+    local line = Section(Line("Best Time", steady and "price is steady" or "not enough history yet"), "time")
+    line.muted = true
+    return { line }
+  end
+  local lines = TooltipView.BestLines("buy", buy, cur, dataWeeks, offsetMs)
+  for _, line in ipairs(TooltipView.BestLines("sell", sell, cur, dataWeeks, offsetMs)) do lines[#lines + 1] = line end
+  return lines
+end
+
 --- An average quantity: whole when it is, else one decimal ("1.5", "3.5", "1").
 ---@param lo number
 ---@param hi number
@@ -546,14 +568,15 @@ end
 
 --- The whole block (SPEC §4.3 Tooltip, TT31, TT34-TT42): the header with the data age and the market's coverage, the
 --- Do line first, then Market Price, Market Inventory, Sell Chance Now, Best Buy and Best Sell Time (each says why
---- when it has no window), Disenchant Value (when one of your characters can, or the item is Bind on Equip and not soulbound,
+--- when it has no window; one "Best Time" line when neither has, TT52), Disenchant Value (when one of your characters can, or the item is Bind on Equip and not soulbound,
 --- TT43; Tooltip.lua decides), Vendor Price (when known) and Inventory (only
 --- when you hold some), with a divider before each section: Do, the market lines, the best times, Disenchant Value,
 --- and Vendor Price with Inventory (TT42). Without market data: the header and "no market data yet" (TT18), then
 --- Disenchant Value when it would show (TT44).
 ---@param f table  { age = { text, amber }, coverage (hours or nil), noData, doing (DoOf's), market = { cur, ageText,
 ---                med7, med14, med30, listed, supply7, supply14, supply30, chance1000, chancePrice, commodity, st,
----                stHow }, offsetMs, buyWindows, sellWindows (BestLines' windows; none: the reason), dataWeeks,
+---                stHow }, offsetMs, buyWindows, sellWindows (BestLines' windows; none: the reason), anyWindow (the
+---                item has a window, shown or not), dataWeeks,
 ---                mats = DisenchantLines' mats or nil, vendor (copper or nil), holdings = { total, places } or nil }
 ---@return table[] Lines { label, value, spans, tail, muted, header, amber, coverage, isDo, verb, rest, verbColor,
 ---                valueColor, labelMuted, joined, joiner, indent, section } and dividers { divider = true }
@@ -589,8 +612,8 @@ function TooltipView.Lines(f)
   Add(TooltipView.MarketPriceLines(m), TooltipView.MarketInventoryLines(m),
       TooltipView.SellChanceLines({ chance1000 = m.chance1000, price = m.chancePrice, commodity = m.commodity,
                                     st = m.st, stHow = m.stHow }))
-  Add(TooltipView.BestLines("buy", f.buyWindows or {}, m.cur, f.dataWeeks, f.offsetMs or 0),
-      TooltipView.BestLines("sell", f.sellWindows or {}, m.cur, f.dataWeeks, f.offsetMs or 0))
+  Add(TooltipView.BestTimeLines(f.buyWindows or {}, f.sellWindows or {}, f.anyWindow, m.cur, f.dataWeeks,
+                                f.offsetMs or 0))
   if f.mats then Add(TooltipView.DisenchantLines(f.mats, m.cur)) end
   local held = f.holdings and f.holdings.total or 0
   local vendor = TooltipView.VendorLine(f.vendor, held)

@@ -119,10 +119,24 @@ local function Windows(item, cur, nowMs)
   return sell, buy
 end
 
+--- One side's windows that price better than the level (W18, W19, Prices.BeatsLevel): the plan uses every window,
+--- the tooltip's Best Time only these.
+---@param item table
+---@param windows table[]  The market item's sellWindows or buyWindows, best first
+---@param side string      "sell" | "buy"
+---@return table[]         The windows that pay, same order
+local function PayingWindows(item, windows, side)
+  local out = {}
+  for _, w in ipairs(windows) do
+    if AHProfit.Engine.Prices.BeatsLevel(side, w.how, item.level, item.low, item.high) then out[#out + 1] = w end
+  end
+  return out
+end
+
 --- One side's windows as the tooltip shows them (TT38): the top 3 seen in 2 weeks or more (DoNext.WindowShown, as the
 --- Do next hover), best first, each priced as the plan prices it.
 ---@param item table
----@param windows table[]  The market item's sellWindows or buyWindows, best first
+---@param windows table[]  The item's paying windows of one side, best first (PayingWindows)
 ---@param nowMs number
 ---@return table[]         TooltipView.BestLines' windows { start, hours, price, weeks, now, pct1000 }
 local function ShownWindows(item, windows, nowMs)
@@ -342,9 +356,11 @@ function Tooltip.Lines(key, nowMs, bound)
   local _, deValue, mats = DisenchantValue(key, bound)
   local vendor = VendorOf(key)
   local facts = { atAH = atAH, deValue = deValue, sell = sell, buy = buy, vendor = vendor }
+  local paySell, payBuy = PayingWindows(item, item.sellWindows, "sell"), PayingWindows(item, item.buyWindows, "buy")
   return TV.Lines({ age = age, coverage = Market.Coverage30(), doing = DoFor(key, item, nowMs, facts),
-    offsetMs = offsetMs, sellWindows = ShownWindows(item, item.sellWindows, nowMs),
-    buyWindows = ShownWindows(item, item.buyWindows, nowMs), dataWeeks = item.dataWeeks, vendor = vendor,
+    offsetMs = offsetMs, sellWindows = ShownWindows(item, paySell, nowMs),
+    buyWindows = ShownWindows(item, payBuy, nowMs), dataWeeks = item.dataWeeks, vendor = vendor,
+    anyWindow = #paySell + #payBuy > 0,
     market = { cur = cur, ageText = ageText, med7 = item.med7, med14 = item.med14, med30 = item.med30, listed = listed,
               supply7 = item.supply7, supply14 = item.supply14, supply30 = item.typicalSupply,
               chance1000 = item.sellChance1000, chancePrice = item.cur, commodity = item.commodity,

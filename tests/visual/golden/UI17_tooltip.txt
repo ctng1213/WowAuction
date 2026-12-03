@@ -186,8 +186,7 @@
  99 Sell Chance Now  —
 160    (7d) — · (14d) — · (30d) —
   0 ---
-231 Best Buy Time  no hour is reliably cheaper
-270 Best Sell Time  no hour sells better than another
+182 Best Time  not enough history yet
   0 ---
 193 Vendor Price  3c each · 12c for 4
 160 Inventory  Total: 4 · Bags: 4

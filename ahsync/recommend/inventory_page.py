@@ -7,17 +7,19 @@ make every number and label.
 from __future__ import annotations
 
 from ahsync.engine.inventory_view import Holding, InventoryWorld, inventory_view
+from ahsync.engine.lifetime_prices import Level
 from ahsync.engine import disenchant
 from ahsync.engine.de_table import DE_TABLE
 from ahsync.engine.item_detail import DetailFacts, item_detail, vendor_text
 from ahsync.engine.market_lines import BestWindow, LineFacts, Mat
 from ahsync.engine.patterns import Window
 from ahsync.engine.plan_views import ItemLook, ViewAction
+from ahsync.engine.prices import beats_level
 from ahsync.engine.profile import unpack
 from ahsync.engine.views import COLUMN_HELP, round_half_up
 from ahsync.export.market_lua import data_weeks
 from ahsync.history.reads import ItemInfo
-from ahsync.intel.contract import IntelWindow, ItemIntel
+from ahsync.intel.contract import IntelWindow, ItemIntel, published_level
 from ahsync.recommend.pages import DE_KIND
 from ahsync.recommend.plan_pages import item_looks
 from ahsync.state.reads import StateReader
@@ -35,18 +37,23 @@ def windows_of(windows: tuple[IntelWindow, ...]) -> tuple[Window, ...]:
     return tuple(Window(w.start_slot, w.hours, 0.0, w.how_avg, w.weeks, w.best_slot) for w in windows)
 
 
-def _best(windows: tuple[IntelWindow, ...], sell: bool) -> tuple[BestWindow, ...]:
-    """Intelligence windows as the market lines' windows (TT38, D105).
+def _best(windows: tuple[IntelWindow, ...], sell: bool, priced: Level) -> tuple[BestWindow, ...]:
+    """Intelligence windows as the market lines' windows, only those that price better than the level (TT38, D105,
+    W18, W19).
 
     Args:
         windows: The item's windows of one side, best first.
         sell: Selling windows (their chance24) or buying ones (their found_share).
+        priced: The item's price level and bounds (published_level).
 
     Returns:
-        The BestWindows, same order.
+        The BestWindows that beat the level (prices.beats_level, with how in thousandths as the addon reads it),
+        same order.
     """
+    side = "sell" if sell else "buy"
     return tuple(BestWindow(w.expected_price, w.start_slot, w.hours, w.weeks, w.chance24 if sell else w.found_share)
-                 for w in windows)
+                 for w in windows
+                 if beats_level(side, round_half_up(w.how_avg * 1000) / 1000, priced.level, priced.low, priced.high))
 
 
 def de_mats(info: ItemInfo | None, stats: dict[int, ItemIntel], names: dict[int, str]) -> tuple[Mat, ...] | None:
@@ -81,9 +88,10 @@ def line_facts(s: ItemIntel, info: ItemInfo | None, mats: tuple[Mat, ...] | None
     Returns:
         The LineFacts.
     """
+    priced = published_level(s)
     return LineFacts(s.cur, s.cur_age_ms, s.med7, s.med14, s.med30, s.units_on_ah, s.supply7, s.supply14,
                      s.median_daily_supply, s.sell_chance, s.commodity, s.sell_through, s.sell_through_how,
-                     _best(s.buy_windows, False), _best(s.sell_windows, True), mats,
+                     _best(s.buy_windows, False, priced), _best(s.sell_windows, True, priced), mats,
                      vendor_text(info.vendor_sell if info else None, bool(info and info.vendor_src == "game")),
                      coverage30, data_weeks(s))
 
