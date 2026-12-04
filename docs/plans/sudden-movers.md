@@ -1,6 +1,8 @@
 # Sudden movers: plan (2026-12-03)
 
-Status: **design approved by the user 2026-12-03** (mockup [docs/mockups/sudden-risers.html](../mockups/sudden-risers.html); evidence and decisions [sudden-risers-evidence.md](sudden-risers-evidence.md) §11 and §13; spec merge: SPEC §3.3.7, §3.5, §5.0's summary fields, §5's layout, §7, §8.5; ARCHITECTURE §2). The scenarios RS1–RS24, D115–D119, BZ74, BZ75, SEC24 and FM93 are pending. **Standing approval** for the batch is the user's to give when this plan is committed; until then nothing below is executed.
+Status: **built, MV1–MV5 (2026-12-03 to 12-04; PRs #169, #171, #172, #173, #175, #176, #177 and MV5's).** The cloud serves summary schema 19 with movers since the 2026-12-04 daily analysis (280 risers, 48 fallers through Dec 3). Open: the desktop pre-release (the user's go) and the re-checks in §4.
+
+Design: **approved by the user 2026-12-03** (mockup [docs/mockups/sudden-risers.html](../mockups/sudden-risers.html); evidence and decisions [sudden-risers-evidence.md](sudden-risers-evidence.md) §11 and §13; spec merge: SPEC §3.3.7, §3.5, §5.0's summary fields, §5's layout, §7, §8.5; ARCHITECTURE §2). The scenarios RS1–RS24, D115–D119, BZ74, BZ75, SEC24 and FM93 are pending. **Standing approval** for the batch is the user's to give when this plan is committed; until then nothing below is executed.
 
 ## 0. The objective
 
@@ -203,7 +205,7 @@ Taken from the code. Opus confirms each in the milestone named and appends the o
 - The addon, the tooltip and the plan: nothing reads a mover. Whether Do next should treat a confirmed riser's stock as "hold" is a planner question for later.
 - The assistant's `market_stats` table carrying the record.
 - A weekday-matched baseline (the weekend food bumps), a deeper threshold for gear, a config key for any constant.
-- **Re-checks**, with `tools/movers_report.py` on the then-current history: at 30 days of data (about 2026-12-06) and at 60 (about 2027-01-05): the threshold, the 14-day end, the gate, the two steady percentages, and who bounces among fallers (evidence §9 and §12.6).
+- **Re-checks**, with `tools/movers_report.py` on the then-current history: at 30 days of data (**2026-12-06**; the history starts 2026-11-06) and at 60 (**2027-01-05**): the threshold, the 14-day end, the gate, the two steady percentages, and who bounces among fallers (evidence §9 and §12.6).
 
 ## 5. Risks and open questions
 
