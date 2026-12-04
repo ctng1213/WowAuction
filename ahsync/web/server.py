@@ -46,6 +46,7 @@ from ahsync.engine.app_view import BAD_LOCATION_TEXT
 from ahsync.engine.cooldowns_view import render as cooldowns_render
 from ahsync.engine.do_next_view import MIN_PROFIT_OPTIONS
 from ahsync.engine.do_next_view import render as portfolio_render, today_render
+from ahsync.engine.movers_view import render as movers_render
 from ahsync.engine.gathering import catalog, eligible, why_not_eligible
 from ahsync.engine.mcp_view import NO_CLAUDE, ClaudeConfig
 from ahsync.engine.status_view import cloud_freshness
@@ -67,8 +68,8 @@ MAX_BODY_BYTES = 4096
 BUSY_TIMEOUT_MS = 5000
 
 # SPEC §3.5 dashboard data. Every page is staged by the full refresh except status, built on request.
-PAGES = ("portfolio", "today", "week", "on_ah", "disenchant", "craft", "flip", "gathering", "cooldowns", "inventory",
-         "history",
+PAGES = ("portfolio", "today", "week", "on_ah", "disenchant", "craft", "flip", "movers", "gathering", "cooldowns",
+         "inventory", "history",
          "rules", "characters", "status")
 GET_PATHS = ("/", "/api/markets", "/api/items", "/api/app")
 POST_PATHS = ("/api/refresh", "/api/skip", "/api/rule", "/api/reserve", "/api/risk_tolerance", "/api/min_profit", "/api/manual_rate",
@@ -334,6 +335,8 @@ class DashboardApp(SettingsEndpoints):
         payload, built_ms = stored
         if page == "cooldowns":                     # SPEC §3.4F.6: the clock applied at each request (CD20)
             payload = cooldowns_render(payload, self.clock.now_ms())
+        if page == "movers":                        # SPEC §3.5 Sudden movers: the freshness pill at each request
+            payload = movers_render(payload, self.clock.now_ms())
         if page in ("portfolio", "today"):          # SPEC §3.4D.11: Now and Later at each request (D109, D113)
             if "staged" not in payload:             # staged by the previous build: wait for the next refresh
                 return json_response(404, {"error": "no_refresh_yet"})

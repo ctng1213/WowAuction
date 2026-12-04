@@ -154,7 +154,7 @@ flowchart LR
 
 Rules encoded in this flow (SPEC references): the full refresh is the only heavy pass and runs once a day (§3.1.1); re-plans after a SavedVariables read touch only the plan and pages from the published intelligence, under one second (§3.1.2); publication is staging tables plus an atomic swap (§5.2); the addon files carry a schema and export version and the addon refuses mismatches (§3.5).
 
-**Sudden movers (SPEC §3.3.7 and §3.5; `docs/plans/sudden-movers.md`; the rule and the summary built MV1–MV3, the page planned): the movers' path.** One pure rule in the analysis, one new field on the summary contract, one new page. Nothing reaches the addon, and the hourly path only carries the records forward.
+**Sudden movers (SPEC §3.3.7 and §3.5; `docs/plans/sudden-movers.md`; built MV1–MV4): the movers' path.** One pure rule in the analysis, one new field on the summary contract, one new page. Nothing reaches the addon, and the hourly path only carries the records forward.
 
 ```mermaid
 flowchart TD
@@ -163,11 +163,11 @@ flowchart TD
   Item --> Doc[(market summary schema 19<br/>movers per item, empty for most;<br/>18 and 19 published side by side · built MV3)]
   Doc -->|hourly reprice carries movers unchanged| Doc
   Doc -->|CloudFront, the existing poll| IntelLocal[(intel store)]
-  IntelLocal --> Page[recommend/movers_page.py · planned]
+  IntelLocal --> Page[recommend/movers_page.py · built MV4]
   Catalog[data/gathering_catalog.json<br/>+ the recipes table] -->|Source tags, facts only| Page
-  Page --> View[engine/movers_view.py stage<br/>gate, sort, tags, What to do, counts · planned]
+  Page --> View[engine/movers_view.py stage<br/>gate, sort, tags, What to do, counts · built MV4]
   View --> Views[(views: movers)]
-  Views -->|GET /api/views/movers| Dash[Dashboard: Sudden movers<br/>Risers / Fallers · planned]
+  Views -->|GET /api/views/movers,<br/>movers_view.render at each request| Dash[Dashboard: Sudden movers<br/>Risers / Fallers · built MV4]
 ```
 
 ## 3. Player data flow: the game to positions, history and rates
@@ -436,3 +436,4 @@ Nothing is rebuilt at promotion: friends get exactly the files the user tested. 
 - 2026-12-03: Sudden movers spec merge (SPEC §3.3.7, §3.5; `docs/plans/sudden-movers.md`, MV1–MV5 planned): §2 gains the movers' path as planned nodes: `engine/risers.py` in the analysis, `movers` on the market summary (schema 19, published beside 18; the cloud analyzer deployed before the desktop release that reads it), `recommend/movers_page.py` and `engine/movers_view.py` feeding a new `movers` page. A contract change on the summary and a new page; no new table, source or write endpoint, nothing in the addon. Each milestone marks its part built here.
 - 2026-12-03: Sudden movers MV1 built: `engine/risers.py` (`mover`, both directions) with RS1–RS12, RS14–RS21 and the invariants RS23, RS24. Nothing calls it yet; the analysis, summary schema 19 and the page stay planned (MV3, MV4).
 - 2026-12-03: Sudden movers MV3 built: `analysis/market.movers_of` calls `risers.movers` (both directions, day medians once, over the 36 days the walk reaches) per item in the full analysis; `ItemIntel.movers` on the market summary, schema 19, published beside 18 by the existing `PUBLISHED_SCHEMAS`; the reader drops a malformed record for its item alone (FM93); the hourly reprice carries the records unchanged. The page stays planned (MV4).
+- 2026-12-04: Sudden movers MV4 built: `recommend/movers_page` reads the summary's records, the Gathering catalog and the `recipes` table (`state.reads.recipe_professions`) at each re-plan; `engine/movers_view.stage` makes both lists and the per-gate counts into the `movers` view; the server applies the clock at each request (`movers_view.render`: the freshness pill, the stale state), as for Cooldowns; the dashboard's Sudden movers page sits between Flip and Gathering. Read only: no write endpoint (SEC24).

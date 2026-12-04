@@ -29,6 +29,7 @@ from ahsync.recommend.cooldowns_page import cooldowns_page
 from ahsync.recommend.gathering_page import gathering_page
 from ahsync.recommend.history_page import history_page
 from ahsync.recommend.inventory_page import inventory_page
+from ahsync.recommend.movers_page import movers_page
 from ahsync.recommend.on_ah_page import on_ah_page
 from ahsync.recommend.pages import craft_page, disenchant_page
 from ahsync.recommend.plan import plan_rows, sell_records
@@ -131,7 +132,7 @@ def refresh_market(db: Database, market: str, now_ms: int, cfg: Config, result: 
     with db.transaction():
         db.stage_intel(intel)
         _stage_recommendations(db, market, intel.items, now_ms, offset_ms, cfg, intel.built_ms,
-                               coverage30(db, intel, now_ms))
+                               coverage30(db, intel, now_ms), source=intel)
     result.items += len(intel.items)
 
 
@@ -177,11 +178,12 @@ def stage_document(db: Database, intel: MarketIntelligence, now_ms: int, offset_
         db.clear_status(f"cloud_settings:{intel.market}")
     scanned = scanned_intel(db, intel, planning)                                            # IU6
     _stage_recommendations(db, intel.market, scanned.items, now_ms, offset_ms, planning, ages_reference_ms(scanned),
-                           coverage30(db, intel, now_ms), scanned.ages_at_ms)
+                           coverage30(db, intel, now_ms), scanned.ages_at_ms, source=intel)
 
 
 def _stage_recommendations(db: Database, market: str, stats: dict, now_ms: int, offset_ms: int, cfg: Config,
-                           built_ms: int, coverage30: int | None = None, prices_ms: int | None = None) -> None:
+                           built_ms: int, coverage30: int | None = None, prices_ms: int | None = None, *,
+                           source: MarketIntelligence) -> None:
     """Stage a market's plan and every page built from its intelligence and character state (SPEC §3.5).
 
     Args:
@@ -194,6 +196,7 @@ def _stage_recommendations(db: Database, market: str, stats: dict, now_ms: int, 
         built_ms: The intelligence's built_ms (price ages, SPEC §3.4D.6).
         coverage30: The market's observed hours of the last 720 (the item detail's market lines, D105).
         prices_ms: A cloud document's prices time, ages_at_ms (price ages, BZ50); None for a desktop-built one.
+        source: The market's summary as published (its schema, analysis time and coverage, for Sudden movers).
     """
     items = db.items()
     characters = db.characters_in(market)
@@ -217,6 +220,8 @@ def _stage_recommendations(db: Database, market: str, stats: dict, now_ms: int, 
                                        prices_ms=prices_ms)                                   # D80, GA35
     # SPEC §3.4F.6: research only, staged without the clock; the server renders it at each request (CD20).
     pages["cooldowns"] = cooldowns_page(db, market, char_ids, stats, items, now_ms, prices_ms=prices_ms)
+    # SPEC §3.3.7, §3.5: the analysis's records, staged without the clock; the server renders it at each request.
+    pages["movers"] = movers_page(db, source, stats, items, built_ms)
     pill = gold_pill([g for _, g in characters], now_ms, offset_ms)                            # D74
     for page, body in pages.items():
         db.stage_view(page, market, {**body, "gold": pill} if page in GOLD_PAGES else body, now_ms)
