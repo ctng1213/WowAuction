@@ -93,6 +93,7 @@ Taken during MV4 (2026-12-04, Opus):
 - **V4, Source tag text.** Tags join with " + " under the item ("Mob drops + Alchemy · commodity", D117's wording); the mockup's "Enchanting (disenchanted)" label is not used: `recipes` says what Enchanting makes, never what disenchants into it.
 - **V6, the assistant does not get the page.** `mcp.protocol.PAGES` was "every dashboard page" (a test checked); decision 19 says no MCP change, so `get_page` leaves `movers` out and the test says so. Giving the assistant the page is a one-line follow-up when wanted.
 - **V7, a bug found on the way: day names before 1970.** `time.gmtime` raises on Windows for a negative time, and the bench's fake summary (built at 0 ms) has day −1 as its newest complete day, so its re-plan failed. `movers_view.day_text` uses `datetime.date` arithmetic; pinned by a test.
+- **V8, grey only for a missed run (the user, 2026-12-04, after MV4).** SPEC greyed the list whenever yesterday was not in it, which before the 09:00 UTC daily run is every day from 00:00 to 09:00 UTC (4 pm to 1 am Pacific). The list is now greyed only when its analysis is over 26 hours old (one daily run plus 2 hours' grace); the payload carries `built_ms` for it. D116 and SPEC §3.5 States changed.
 - **V5, the page bar.** Sudden movers sits between Flip and Gathering (SPEC §3.5), so D76's and D80's order tests now expect it there; D80's row notes the change.
 
 Taken from the code. Opus confirms each in the milestone named and appends the outcome here:

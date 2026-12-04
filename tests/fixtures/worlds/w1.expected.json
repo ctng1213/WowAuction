@@ -6011,6 +6011,7 @@
   },
   "movers": {
    "forever.pvp.horde.us": {
+    "built_ms": 1728477000000,
     "carried": true,
     "down": {
      "by_gate": {
