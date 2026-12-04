@@ -59,6 +59,7 @@ def test_tool_results_carry_json_text_and_errors_carry_a_sentence():
 
 
 def test_the_tools_pages_are_the_dashboards():
-    assert protocol.PAGES == DASHBOARD_PAGES
+    # Every dashboard page but Sudden movers: that batch changes nothing the assistant reads (its plan, decision 19).
+    assert protocol.PAGES == tuple(p for p in DASHBOARD_PAGES if p != "movers")
     page_tool = next(t for t in protocol.TOOLS if t["name"] == "get_page")
-    assert page_tool["inputSchema"]["properties"]["page"]["enum"] == list(DASHBOARD_PAGES)
+    assert page_tool["inputSchema"]["properties"]["page"]["enum"] == list(protocol.PAGES)

@@ -179,13 +179,37 @@
   .ga-swatch { display: inline-block; width: 10px; height: 10px; vertical-align: -1px; }
   .ga-swatch.ga-now { outline: 2px solid var(--accent); outline-offset: -2px; } .ga-swatch.ga-top { outline: 1px dashed #fffb; outline-offset: -1px; }
   .ga-swatch.ga-next { outline: 1px dotted #fff5; outline-offset: -1px; }
+  /* Sudden movers (mockups/sudden-risers.html): scoped under .mv */
+  nav .count { color: var(--muted); font: 11px system-ui, sans-serif; white-space: nowrap; margin-left: 6px; }
+  .mv .tiles { padding: 0 0 12px; border-bottom: 0; }
+  .mv .card + .card { margin-top: 14px; }
+  .mv .alert + .tiles, .mv .fresh + .alert { margin-top: 0; }
+  .mv .dir { margin: 0 0 12px; } .mv .dir button { font: 15px var(--serif); padding: 6px 16px; }
+  .mv .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .mv .seg button { background: #0b0a08; color: var(--text); border: 0; border-right: 1px solid var(--border); padding: 4px 10px; font-size: 13px; cursor: pointer; }
+  .mv .seg button:last-child { border-right: 0; } .mv .seg button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); }
+  .mv .lede { color: var(--muted); margin: 0 0 16px; max-width: 760px; }
+  .mv h3 { font: 16px var(--serif); color: var(--accent); margin: 22px 0 8px; }
+  .mv .badge { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .4px; padding: 0 6px; border-radius: 9px; border: 1px solid currentColor; margin-left: 6px; vertical-align: 1px; }
+  .mv .badge.new { color: var(--info); }
+  .mv .st.rising, .mv .st.recovering { color: var(--pos); } .mv .st.holding { color: var(--accent); } .mv .st.fading, .mv .st.falling { color: var(--neg); }
+  .mv .do { font-size: 12px; font-weight: 600; } .mv .do.buy, .mv .do.dip { color: var(--buy, #69ccf0); } .mv .do.stash, .mv .do.use { color: var(--accent); }
+  .mv .do.hold { color: var(--amber); } .mv .do.sell { color: var(--neg); } .mv .do.none { color: var(--muted); }
+  .mv svg.mini { width: 80px; height: 28px; display: block; }
+  .mv .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0; }
+  .mv .how div { padding: 10px 14px; border-right: 1px solid var(--border); font-size: 13px; } .mv .how div:last-child { border-right: 0; }
+  .mv .how b { display: block; color: var(--accent); font: 14px var(--serif); font-weight: normal; margin-bottom: 2px; }
+  .mv .greyed { opacity: .5; }
+  .mv th, .mv td { padding: 7px 6px; }
+  .mv td.do-cell { white-space: normal; min-width: 92px; max-width: 120px; }
+  .mv td .sub { white-space: nowrap; }
 
   @media (max-width: 760px) {
     .layout { grid-template-columns: 1fr; }
     .detail { grid-template-columns: 1fr; }
     nav { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 6px; }
     nav button { width: auto; white-space: nowrap; }
-    nav .soon { display: none; }
+    nav .soon, nav .count { display: none; }
     main { padding: 16px; }
   }
 </style>
@@ -811,6 +835,150 @@ function cdBind(id, card, values) {
   });
 }
 
+// ---------- Sudden movers (SPEC §3.5, §8.5): every row, tile, count, sort key and sentence comes from engine/movers_view.py ----------
+// The page only hides rows (Kind, Source, State, search, gate) and draws; the static copy below is the mockup's, per direction.
+const MV_STATES = { up: ['rising', 'holding', 'fading'], down: ['falling', 'holding', 'recovering'] };
+const MV_DO = ['sell', 'hold', 'buy', 'stash', 'use', 'dip', 'none'];
+const MV_CHANGE = ['pos', 'neg', 'amber'];
+const MV_DIR = {
+  up: { name: 'Risers', one: 'riser', color: '#3ddc4f', change: 'Rise', extreme: 'Peak', how: 'What to do with a riser',
+    lede: 'Items whose price jumped at least 20% over the week before and has held it for two full days or more. One-hour spikes and cleared books never get here. Stash what you have when an item is new; buying to hoard is for risers that have held 3 days or more and whose supply has not followed.',
+    tips: { before: "The median of the item's daily prices over the 7 days before the jump. Frozen when the item became a riser.", change: "Yesterday's median against Before.",
+      held: 'Full days the price has stayed at least 20% up. Marked new at 2 days (7 in 10 hold); from 3 days, 9 in 10 hold. After 14 days it is the new normal and leaves the list.',
+      state: 'Rising: yesterday was 5% or more above the day before. Fading: back under +20%; it leaves the list under +10%. Holding: neither.', extreme: 'The highest daily median since the jump.',
+      listed: "Units on the auction house during the rise, against the week before. 'Supply up' (30% or more): sellers are already answering the price, and such risers fall back twice as often.",
+      do: "Stash yours: stop selling your stock cheap. Buy to hoard: held 3 days or more and supply has not followed. Hold, don't add: supply is up. Sell: fading, or close to the new normal." },
+    rule: 'Rule: both of the last 2 complete days at least 20% above the median of the 7 days before them (daily medians of hourly prices) · shown when it sells 20+ a day · the Before price stays fixed while the item is listed · prices before the 5% auction cut.',
+    cards: [['New · 2 days', '7 in 10 hold. Stash your own stock instead of selling it at the old price. Costs nothing if it falls back.'],
+      ['Held 3 days+', '9 in 10 hold. If supply has not followed, buying to hoard is supported: a week later the price was at or above the alert 2 times in 3, typically +12%, with a peak of +28% inside the week.'],
+      ['Supply up', "More is listed than before the jump. Keep what you hold; don't buy more."],
+      ['Fading, or day 12–14', 'Sell. After 14 days the higher price is simply the price, and the item leaves the list.']] },
+  down: { name: 'Fallers', one: 'faller', color: '#ff4a3d', change: 'Drop', extreme: 'Low', how: 'What to do with a faller',
+    lede: 'Items that had a steady price for two weeks, then dropped at least 20% and have stayed down for two full days or more. Items still sliding from their launch price never get here. A commodity that drops usually stays cheap; a piece of gear that drops usually comes back within the week.',
+    tips: { before: "The median of the item's daily prices over the 7 days before the drop. Frozen when the item became a faller. Those 7 days were level and the week before them was no more than 10% higher, so this was a steady price, not a slide.", change: "Yesterday's median against Before.",
+      held: 'Full days the price has stayed at least 20% down. Marked new at 2 days. After 14 days it is the new normal and leaves the list.',
+      state: 'Falling: yesterday was 5% or more below the day before. Recovering: back above −20%; it leaves the list above −10%. Holding: neither.', extreme: 'The lowest daily median since the drop.',
+      listed: "Units on the auction house during the drop, against the week before. 'Supply up' (30% or more): a flood of new listings is what pushed the price down.",
+      do: "Buy the dip: gear in its first 3 days down; 4 in 5 were at least 6% above this price three days later. Cheap to use, don't flip: a commodity; 7 in 10 are still down three days later, so buy it for your own crafting, not to resell. Bouncing back: the dip is closing. Still low: gear past its third day; no advice." },
+    rule: 'Rule: both of the last 2 complete days at least 20% below the median of the 7 days before them, and a steady price before: those 7 days not sliding (their first 3 days no more than 10% above their last 3) and the week before them no more than 10% higher · shown when it sells 20+ a day · the Before price stays fixed while the item is listed.',
+    cards: [['Commodity', 'It usually stays down: 8 in 10 are still 10% or more under the old price two days later, 7 in 10 after three. Cheap for your own crafting. Not a flip, and a poor week to craft or farm it for sale.'],
+      ['Gear · first 3 days', 'It usually comes back: 4 in 5 were at least 6% above the dip price three days later, typically +25%. Buy the cheap ones; there are rarely more than a few, and the Flip page prices each one.'],
+      ['Supply up', 'More is listed than before the drop: sellers are racing each other down. These stay down a little more often (3 in 4 after two days, against 2 in 3).'],
+      ['Recovering, or day 14', 'Back above −20%, the dip is closing. After 14 days the lower price is simply the price, and the item leaves the list.']] },
+};
+const MV_FRESH_TITLE = 'Prices come from the market summary, updated hourly in the cloud. Movers are worked out once a day from complete UTC days.';
+// The gate: what was remembered, if the payload offers it; else 50 (or the first offered).
+function mvGate(d, values) {
+  const gates = d.gates || [], stored = values.gate !== undefined ? values.gate : storage.get('movers.gate');
+  return gates.find(g => String(g) === String(stored)) ?? gates.find(g => g === 50) ?? gates[0];
+}
+// A Source value only counts when the shown side's dropdown has that tag; otherwise it is "all".
+function mvSource(block, v) {
+  const groups = (block && block.sources && block.sources.groups) || [];
+  return groups.some(([, tags]) => tags.some(([t]) => t === v)) ? v : 'all';
+}
+const mvDirOfHash = () => (hashName().split('/')[1] || '').toLowerCase() === 'fallers' ? 'down' : 'up';
+// The count beside the nav label: the engine's text for the current gate, once the payload has been fetched.
+function mvNav(d, values) {
+  const el = nav.querySelector('[data-mvcount]');
+  if (!el) return;
+  const gate = d && d.carried ? mvGate(d, values || {}) : undefined;
+  el.textContent = gate === undefined ? '' : ((d.nav || {})[String(gate)] || '');
+}
+// The freshness pill (SPEC §3.5 States): the engine's text, amber when the summary is old.
+function mvPill(d) {
+  const pill = document.getElementById('built');
+  pill.hidden = !(d && d.fresh);
+  pill.classList.toggle('amber', !!(d && d.fresh_warn));
+  pill.title = MV_FRESH_TITLE;
+  if (d && d.fresh) pill.textContent = d.fresh;
+}
+let mvFetching = '';
+// Fetch the movers payload once for the bar count when another page is open; a failure is ignored.
+async function mvPrefetch() {
+  const market = state.market;
+  if (mvFetching === market) return;
+  mvFetching = market;
+  try {
+    const res = await fetch(`/api/views/movers?market=${encodeURIComponent(market)}`, { cache: 'no-store' });
+    const body = await res.json();
+    if (res.ok && state.market === market && !state.data.movers) { state.data.movers = body.data; mvNav(body.data, state.filters.movers); }
+  } catch (e) { /* the page's own load shows errors */ }
+  if (mvFetching === market) mvFetching = '';
+}
+const mvSpark = (s, color) => {
+  const sp = s || {}, line = (pts, stroke, w) => pts ? `<polyline fill="none" stroke="${stroke}" stroke-width="${w}" points="${esc(pts)}"/>` : '';
+  return `<svg class="mini" viewBox="0 0 120 28"><line x1="0" x2="120" y1="${esc(sp.base)}" y2="${esc(sp.base)}" stroke="#6b5a32" stroke-dasharray="3 3"/>` +
+    line(sp.before, '#9b917b', 1.5) + line(sp.held, color, 2) + '</svg>';
+};
+function mvRow(r, dir) {
+  const k = MV_DIR[dir], act = r.do || [], st = MV_STATES[dir].includes(r.state) ? r.state : '';
+  return `<tr><td>${item(r.name, r.quality)}${r.new ? '<span class="badge new">new</span>' : ''}<span class="sub">${esc(r.sub)}</span></td>` +
+    `<td class="num">${esc(r.before)}</td><td class="num">${esc(r.now)}<span class="sub">day ${esc(r.day)}</span></td>` +
+    `<td class="num ${MV_CHANGE.includes(r.change_class) ? r.change_class : ''}">${esc(r.change)}</td><td>${mvSpark(r.spark, k.color)}</td>` +
+    `<td class="num">${esc(r.held)}<span class="sub">${esc(r.since)}</span></td><td><span class="st ${st}">${esc(r.state)}</span></td><td class="num">${esc(r.extreme)}</td>` +
+    `<td class="num">${esc(r.sold)}</td><td class="num">${esc(r.traded)}</td>` +
+    `<td class="num">${esc(r.listed)}<span class="sub">${r.was ? esc(r.was) : ''}${r.supply_up ? `${r.was ? ' · ' : ''}<span class="amber">supply up</span>` : ''}</span></td>` +
+    `<td class="do-cell"><span class="do ${MV_DO.includes(act[0]) ? act[0] : 'none'}">${esc(act[1])}</span></td></tr>`;
+}
+const mvTh = (label, tip, num, key) => {
+  const sort = state.sort.movers || {}, cls = (num ? 'num ' : '') + (key ? 'sort' : '') + (key && sort.key === key ? ' sorted' + (sort.asc ? ' asc' : '') : '');
+  return `<th class="${cls}"${key ? ` data-mvkey="${key}"` : ''}${tip ? ` title="${esc(tip)}"` : ''}>${esc(label)}</th>`;
+};
+const mvSeg = (attr, current, options) => `<span class="seg">${options.map(([v, text]) =>
+  `<button type="button" ${attr}="${esc(v)}" aria-pressed="${current === v}">${esc(text)}</button>`).join('')}</span>`;
+const mvTiles = (block, live) => `<div class="tiles">${(block.tiles && block.tiles.length ? block.tiles : [[], [], [], []]).map(([k, v, n]) =>
+  `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${live ? esc(v) : '—'}</div><div class="d">${live ? esc(n) : ''}</div></div>`).join('')}</div>`;
+function mvPage(d, values) {
+  document.getElementById('card').className = 'mv';
+  const dir = values.dir === 'down' ? 'down' : 'up', k = MV_DIR[dir], side = d[dir] || {};
+  const loading = !('carried' in d), carried = !!d.carried;
+  const gate = mvGate(d, values), block = ((side.by_gate || {})[String(gate)]) || { count: 0, tiles: [], sources: {}, foot: '' };
+  const src = values.src = mvSource(block, values.src || 'all');
+  const live = carried && !side.short;
+  const text = values.q ? String(values.q).toLowerCase() : '';
+  const rows = sortRows('movers', (side.rows || []).filter(r => r.gates.includes(gate) && (values.kind === 'all' || r.kind === values.kind) &&
+    (values.st === 'all' || r.state === values.st) && (src === 'all' || r.tags.includes(src)) && (!text || String(r.name).toLowerCase().includes(text))));
+  const msg = loading ? 'Reading the market…' : !carried ? d.not_carried : side.short ? side.short : block.count === 0 ? side.empty : rows.length === 0 ? `No ${k.one} matches these filters.` : '';
+  const count = dr => carried && ((d[dr] || {}).by_gate || {})[String(gate)] ? ` <span class="muted">${esc(d[dr].by_gate[String(gate)].count)}</span>` : '';
+  const heads = mvTh('Item', '', 0, 'name') + mvTh('Before', k.tips.before, 1) + mvTh('Now', "The lowest buyout now. Under it, the median of yesterday's hourly prices: the level the rule reads.", 1) +
+    mvTh(k.change, k.tips.change, 1, 'change') + mvTh('14 days', 'The median price of each of the last 14 days. The dashed line is Before; the bright part is the days the move has held.', 0) +
+    mvTh('Held', k.tips.held, 1, 'held') + mvTh('State', k.tips.state, 0) + mvTh(k.extreme, k.tips.extreme, 1) + mvTh('Sold/day', 'Units sold a day, last 7 days.', 1, 'sold') +
+    mvTh('Traded/day', 'Sold a day × Before: how much of it changes hands. The list is sorted by it.', 1, 'gold') + mvTh('Listed', k.tips.listed, 1) + mvTh('What to do', k.tips.do, 0);
+  const groups = ((block.sources || {}).groups || []).map(([g, tags]) => `<optgroup label="${esc(g)}">${tags.map(([t, label]) =>
+    `<option value="${esc(t)}"${t === src ? ' selected' : ''}>${esc(label)}</option>`).join('')}</optgroup>`).join('');
+  const gates = (d.gates || [gate]).map(g => `<option value="${esc(g)}"${g === gate ? ' selected' : ''}>${esc(g)}g</option>`).join('');
+  const stateBtns = [['all', 'Any state'], ...MV_STATES[dir].map(s => [s, s[0].toUpperCase() + s.slice(1)])];
+  const body = msg ? `<tr><td colspan="12" class="empty">${esc(msg)}</td></tr>` : rows.map(r => mvRow(r, dir)).join('');
+  mvNav(d, values);
+  return `<div class="seg dir">${['up', 'down'].map(x => `<button type="button" data-mvdir="${x}" aria-pressed="${dir === x}">${esc(MV_DIR[x].name)}${count(x)}</button>`).join('')}</div>` +
+    `<p class="lede">${esc(k.lede)}</p>` +
+    (d.greyed && d.alert ? `<div class="alert warn"><div class="grow"><b>${esc(d.alert)}</b></div></div>` : '') + mvTiles(block, live) +
+    `<div class="card${d.greyed ? ' greyed' : ''}"><div class="card-h"><b>${esc(k.name)}</b><span class="muted">${live ? `${rows.length} of ${esc(block.count)} shown` : ''}</span></div>` +
+    `<div class="filters"><input type="search" class="select search" data-filter="q" placeholder="Search items" value="${esc(values.q || '')}">` +
+    mvSeg('data-mvkind', values.kind, [['all', 'All'], ['c', 'Commodities'], ['g', 'Gear']]) +
+    `<label>Source <select class="select" data-filter="src"><option value="all">${esc((block.sources || {}).all || 'All sources')}</option>${groups}</select></label>` +
+    mvSeg('data-mvst', values.st, stateBtns) +
+    `<label>Min traded a day <select class="select" data-filter="gate">${gates}</select></label></div>` +
+    `<div class="scrollx"><table><thead><tr>${heads}</tr></thead><tbody>${body}</tbody></table></div>` +
+    (live ? `<div class="foot"><span>${esc(block.foot)}</span></div>` : '') + `<div class="foot note">${esc(k.rule)}</div></div>` +
+    `<h3>${esc(k.how)}</h3><div class="card"><div class="how">${k.cards.map(([h, t]) => `<div><b>${esc(h)}</b>${esc(t)}</div>`).join('')}</div></div>`;
+}
+// The page's own controls: direction (keeps Kind, gate, search and a valid Source; resets State), Kind, State, the gate's memory and the sortable headers.
+function mvBind(id, card, values) {
+  card.querySelectorAll('button[data-mvdir]').forEach(b => {
+    b.onclick = () => {
+      values.dir = b.dataset.mvdir; values.st = 'all';
+      try { history.replaceState(null, '', values.dir === 'down' ? '#movers/fallers' : '#movers'); } catch (e) { /* the hash stays */ }
+      render(id);
+    };
+  });
+  card.querySelectorAll('button[data-mvkind]').forEach(b => { b.onclick = () => { values.kind = b.dataset.mvkind; render(id); }; });
+  card.querySelectorAll('button[data-mvst]').forEach(b => { b.onclick = () => { values.st = b.dataset.mvst; render(id); }; });
+  card.querySelectorAll('select[data-filter="gate"]').forEach(el => { el.addEventListener('change', () => storage.set('movers.gate', el.value)); });
+  card.querySelectorAll('th[data-mvkey]').forEach(th => { th.onclick = () => toggleSort(id, th.dataset.mvkey); });
+}
+
 // ---------- live pages (SPEC §3.5 dashboard data) ----------
 // Each column: [header, numeric?, sort key in row.sort (or null)]. Optional hooks: `pick` chooses the staged view
 // the filters ask for (no computing), `render` draws a page that isn't a table, `footer` adds a summary line,
@@ -855,6 +1023,13 @@ const LIVE = {
     // The Character filter only picks one of the engine's complete views (by_char); the page draws, filters and sorts.
     render: (d, values, id) => gaPage(d, values, id),
     bind: gaBind,
+    filters: [],
+  },
+  movers: {
+    lede: '',      // per direction, drawn by mvPage
+    defaults: { dir: 'up', kind: 'all', src: 'all', st: 'all', q: '' },
+    render: (d, values) => mvPage(d, values),
+    bind: mvBind,
     filters: [],
   },
   cooldowns: {
@@ -1016,19 +1191,19 @@ const storage = {
 
 // ---------- page chrome: every page, in the mockup's order ----------
 const ORDER = [['Portfolio', 'portfolio'], ['Today', 'today'], ['Week', 'week'], ['On the AH', 'on_ah'], ['Disenchant', 'disenchant'], ['Craft', 'craft'], ['Flip', 'flip'],
-               ['Gathering', 'gathering'], ['Cooldowns', 'cooldowns'], ['Inventory', 'inventory'], ['History', 'history'], ['Rules', 'rules'], ['Characters', 'characters'], ['Status', 'status']];
+               ['Sudden movers', 'movers'], ['Gathering', 'gathering'], ['Cooldowns', 'cooldowns'], ['Inventory', 'inventory'], ['History', 'history'], ['Rules', 'rules'], ['Characters', 'characters'], ['Status', 'status']];
 const nav = document.getElementById('nav');
 const main = document.getElementById('main');
 ORDER.forEach(([name, id]) => {
   const b = document.createElement('button');
   b.setAttribute('role', 'tab'); b.type = 'button'; b.dataset.page = id;
-  b.innerHTML = `<span>${esc(name)}</span>${LIVE[id] ? '' : '<span class="soon">later</span>'}`;
+  b.innerHTML = `<span>${esc(name)}</span>${LIVE[id] ? '' : '<span class="soon">later</span>'}${id === 'movers' ? '<span class="count" data-mvcount></span>' : ''}`;
   b.onclick = () => { location.hash = name; };
   nav.appendChild(b);
 });
 const titleOf = id => ORDER.find(([, i]) => i === id)[0];
 const hashName = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ''; } };
-const idOfHash = () => { const n = hashName().split('/')[0]; const hit = ORDER.find(([name, id]) => name === n || id === n); return hit ? hit[1] : null; };
+const idOfHash = () => { const n = hashName().split('/')[0]; const hit = ORDER.find(([name, id]) => name.toLowerCase() === n.toLowerCase() || id === n.toLowerCase()); return hit ? hit[1] : null; };
 // The Portfolio page's Not funded sub-view: #portfolio/not-funded.
 const subOfHash = () => ['portfolio/not-funded', 'Portfolio/not-funded'].includes(hashName()) ? 'not-funded' : '';
 
@@ -1044,7 +1219,12 @@ function show(id) {
     setGold(null);
     return;
   }
-  main.innerHTML = `<h1>${esc(titleOf(id))}</h1><p class="lede">${LIVE[id].lede}</p><div class="card" id="card"><div class="empty">Loading…</div></div>`;
+  if (id !== 'movers' && !state.data.movers) { mvNav(); mvPrefetch(); }      // the bar count, once per market
+  main.innerHTML = `<h1>${esc(titleOf(id))}</h1>${id === 'movers' ? '' : `<p class="lede">${LIVE[id].lede}</p>`}<div class="card" id="card"><div class="empty">Loading…</div></div>`;
+  if (id === 'movers') {
+    (state.filters.movers || (state.filters.movers = { ...LIVE.movers.defaults })).dir = mvDirOfHash();
+    render(id);      // "Reading the market…" until the payload arrives
+  }
   load(id);
 }
 
@@ -1068,6 +1248,7 @@ async function load(id) {
   state.data[id] = body.data;
   setBuilt(body.built, body.prices_newer, body.credit, body.freshness);
   setGold(body.data && body.data.gold);
+  if (id === 'movers') mvPill(body.data);
   render(id);
 }
 

@@ -66,6 +66,13 @@ class StateReader(Protocol):
             Recipes with reagents and crafters.
         """
 
+    def recipe_professions(self) -> dict[int, tuple[str, ...]]:
+        """The professions whose stored recipes make each item (SPEC §3.5 Sudden movers Source tags).
+
+        Returns:
+            Product item key -> professions, sorted.
+        """
+
     def recipe_cooldowns(self, char_ids: list[str]) -> dict[tuple[str, int], tuple[int, str, int]]:
         """When each character can use its cooldown spells again (SPEC §3.4F.3).
 
@@ -281,6 +288,19 @@ class StateReads:
                 (profession, spell)))
             out.append(RecipeRow(profession, spell, product, ymin or 1, ymax or ymin or 1, cooldown, reagents,
                                  tuple(sorted(crafters.split(",")))))
+        return out
+
+    def recipe_professions(self) -> dict[int, tuple[str, ...]]:
+        """The professions whose recipes in the `recipes` table make each item, whoever knows them (SPEC §3.5
+        Sudden movers Source tags, D117).
+
+        Returns:
+            Product item key -> professions, sorted; recipes without a product are left out.
+        """
+        out: dict[int, tuple[str, ...]] = {}
+        for key, profession in self.conn.execute("SELECT DISTINCT product_key, profession FROM recipes WHERE "
+                                                 "product_key IS NOT NULL ORDER BY product_key, profession"):
+            out[key] = (*out.get(key, ()), profession)
         return out
 
     def recipe_cooldowns(self, char_ids: list[str]) -> dict[tuple[str, int], tuple[int, str, int]]:

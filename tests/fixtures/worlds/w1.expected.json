@@ -6009,6 +6009,148 @@
     ]
    }
   },
+  "movers": {
+   "forever.pvp.horde.us": {
+    "carried": true,
+    "down": {
+     "by_gate": {
+      "100": {
+       "count": 0,
+       "foot": "0 fallers · 0 new · 0 with supply up · daily medians through Tue Oct 8 (UTC)",
+       "sources": {
+        "all": "All sources (0)",
+        "groups": []
+       },
+       "tiles": [
+        ["Fallers", "0", "0 new today"],
+        ["Falling", "0", "still dropping"],
+        ["Holding", "0", "down, and steady"],
+        ["Recovering", "0", "back above −20%"]
+       ]
+      },
+      "250": {
+       "count": 0,
+       "foot": "0 fallers · 0 new · 0 with supply up · daily medians through Tue Oct 8 (UTC)",
+       "sources": {
+        "all": "All sources (0)",
+        "groups": []
+       },
+       "tiles": [
+        ["Fallers", "0", "0 new today"],
+        ["Falling", "0", "still dropping"],
+        ["Holding", "0", "down, and steady"],
+        ["Recovering", "0", "back above −20%"]
+       ]
+      },
+      "50": {
+       "count": 0,
+       "foot": "0 fallers · 0 new · 0 with supply up · daily medians through Tue Oct 8 (UTC)",
+       "sources": {
+        "all": "All sources (0)",
+        "groups": []
+       },
+       "tiles": [
+        ["Fallers", "0", "0 new today"],
+        ["Falling", "0", "still dropping"],
+        ["Holding", "0", "down, and steady"],
+        ["Recovering", "0", "back above −20%"]
+       ]
+      },
+      "500": {
+       "count": 0,
+       "foot": "0 fallers · 0 new · 0 with supply up · daily medians through Tue Oct 8 (UTC)",
+       "sources": {
+        "all": "All sources (0)",
+        "groups": []
+       },
+       "tiles": [
+        ["Fallers", "0", "0 new today"],
+        ["Falling", "0", "still dropping"],
+        ["Holding", "0", "down, and steady"],
+        ["Recovering", "0", "back above −20%"]
+       ]
+      }
+     },
+     "empty": "No steady item has held a 20% drop for two days.",
+     "rows": [],
+     "short": "Needs 13 days of hourly prices; this market has 0. Fallers appear on their own once it does."
+    },
+    "gates": [50, 100, 250, 500],
+    "nav": {
+     "100": "0 ↑ 0 ↓",
+     "250": "0 ↑ 0 ↓",
+     "50": "0 ↑ 0 ↓",
+     "500": "0 ↑ 0 ↓"
+    },
+    "not_carried": "This market's summary does not carry movers yet",
+    "prices_ms": 1728477000000,
+    "through": "Tue Oct 8",
+    "through_day": 20004,
+    "up": {
+     "by_gate": {
+      "100": {
+       "count": 0,
+       "foot": "0 risers · 0 new · 0 with supply up · daily medians through Tue Oct 8 (UTC)",
+       "sources": {
+        "all": "All sources (0)",
+        "groups": []
+       },
+       "tiles": [
+        ["Risers", "0", "0 new today"],
+        ["Rising", "0", "still climbing"],
+        ["Holding", "0", "up, and steady"],
+        ["Fading", "0", "back under +20%: sell"]
+       ]
+      },
+      "250": {
+       "count": 0,
+       "foot": "0 risers · 0 new · 0 with supply up · daily medians through Tue Oct 8 (UTC)",
+       "sources": {
+        "all": "All sources (0)",
+        "groups": []
+       },
+       "tiles": [
+        ["Risers", "0", "0 new today"],
+        ["Rising", "0", "still climbing"],
+        ["Holding", "0", "up, and steady"],
+        ["Fading", "0", "back under +20%: sell"]
+       ]
+      },
+      "50": {
+       "count": 0,
+       "foot": "0 risers · 0 new · 0 with supply up · daily medians through Tue Oct 8 (UTC)",
+       "sources": {
+        "all": "All sources (0)",
+        "groups": []
+       },
+       "tiles": [
+        ["Risers", "0", "0 new today"],
+        ["Rising", "0", "still climbing"],
+        ["Holding", "0", "up, and steady"],
+        ["Fading", "0", "back under +20%: sell"]
+       ]
+      },
+      "500": {
+       "count": 0,
+       "foot": "0 risers · 0 new · 0 with supply up · daily medians through Tue Oct 8 (UTC)",
+       "sources": {
+        "all": "All sources (0)",
+        "groups": []
+       },
+       "tiles": [
+        ["Risers", "0", "0 new today"],
+        ["Rising", "0", "still climbing"],
+        ["Holding", "0", "up, and steady"],
+        ["Fading", "0", "back under +20%: sell"]
+       ]
+      }
+     },
+     "empty": "No item has held a 20% rise for two days. That is the usual state of a quiet market.",
+     "rows": [],
+     "short": "Needs 9 days of hourly prices; this market has 0. Risers appear on their own once it does."
+    }
+   }
+  },
   "on_ah": {
    "forever.pvp.horde.us": {
     "gold": "Gold 65g · 2 characters · Wed 12:30",

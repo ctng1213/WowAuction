@@ -11,7 +11,8 @@ import json
 # The MCP versions AHSync answers to, newest first. The subset used is the same in each.
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SERVER_NAME = "AHSync"
-# The dashboard pages get_page serves; the same as web.server.PAGES (a test checks).
+# The dashboard pages get_page serves; web.server.PAGES but Sudden movers, which the assistant doesn't read yet
+# (docs/plans/sudden-movers.md decision 19; a test checks).
 PAGES = ("portfolio", "today", "week", "on_ah", "disenchant", "craft", "flip", "gathering", "cooldowns", "inventory",
          "history", "rules", "characters", "status")
 

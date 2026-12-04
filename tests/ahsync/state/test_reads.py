@@ -48,6 +48,13 @@ def test_characters_skills_recipes_and_stock(db):
     assert db.vendor_reagent_keys() == {2320}
 
 
+def test_D117_the_professions_whose_recipes_make_an_item_whoever_knows_them(db):
+    sql(db, "INSERT INTO recipes(profession, spell_id, product_key, yield_min, yield_max) VALUES (?, ?, ?, ?, ?)",
+        ("Alchemy", 17562, 7080, 1, 1), ("Mining", 2657, 2840, 1, 1), ("Blacksmithing", 2663, 2840, 1, 1),
+        ("Enchanting", 7421, None, None, None))
+    assert db.recipe_professions() == {2840: ("Blacksmithing", "Mining"), 7080: ("Alchemy",)}
+
+
 def test_skill_of_a_character(db):
     sql(db, "INSERT INTO professions(char_id, profession, skill, max_skill) VALUES (?, ?, ?, ?)",
         ("A-R", "Mining", 60, 75))

@@ -82,6 +82,19 @@ Taken during MV3 (2026-12-03):
 - **P4 resolved**: the hourly path changes items through `replace`, so `movers` rides along; pinned by a test in `tests/ahcloud/test_hourly.py`.
 - **Found, not caused by MV3**: on `history-2026-12-02.db` the analysis sets aside 549 of 53,281 items with `TypeError: '<' not supported between instances of 'NoneType' and 'int'`, identically on `main`. Reported to the user as a separate bug.
 
+Taken during MV4 (2026-12-04, Opus):
+
+- **P2 resolved: no page is paged on the server.** Every page is one staged JSON payload served whole and filtered in the browser (`web/server.py` has no paging, `sortRows` sorts on the engine's keys), so S2 stands as written and nothing changes for the user.
+- **P3 resolved: the snapshot stages the too-little-history state on both sides.** `w1` has no `observed_hours` rows, so it has 0 days of hourly prices; the snapshot moved by `views.movers` alone (142 lines, insertions only).
+- **P5 resolved**: `cur`, `sold_per_day` and the commodity flag come from the summary's items as the re-plan already has them (your scans applied, IU6); names and quality from the item catalog; the Source tags from the Gathering catalog and `recipes` (`state.reads.recipe_professions`, every stored recipe, whoever knows it). No history read is added: a cloud summary's days come from its `coverage`, a desktop-built one's from `observed_hours` over the 13 days a faller needs, the count the Data coverage card makes.
+- **V1, the clock at each request.** The freshness pill and the greyed state are made by `movers_view.render` when the page is requested, as Cooldowns does: a staged payload outlives its hour, and "prices 14 min old" must not be the staging time's age.
+- **V2, Kind is the commodity flag.** The evidence's 151 commodities and 107 gear are the summary's `commodity`; an item without the flag (a local market's) is shown as gear, since the flag is the only fact there is.
+- **V3, D115 corrected.** Its Dreamfoil said "buy to hoard", written before M1 moved `units` to the newest two days: 3,395 against 2,551 is supply up (33,950 ≥ 33,163), so it reads "hold, don't add", as the approved mockup's own row does.
+- **V4, Source tag text.** Tags join with " + " under the item ("Mob drops + Alchemy · commodity", D117's wording); the mockup's "Enchanting (disenchanted)" label is not used: `recipes` says what Enchanting makes, never what disenchants into it.
+- **V6, the assistant does not get the page.** `mcp.protocol.PAGES` was "every dashboard page" (a test checked); decision 19 says no MCP change, so `get_page` leaves `movers` out and the test says so. Giving the assistant the page is a one-line follow-up when wanted.
+- **V7, a bug found on the way: day names before 1970.** `time.gmtime` raises on Windows for a negative time, and the bench's fake summary (built at 0 ms) has day −1 as its newest complete day, so its re-plan failed. `movers_view.day_text` uses `datetime.date` arithmetic; pinned by a test.
+- **V5, the page bar.** Sudden movers sits between Flip and Gathering (SPEC §3.5), so D76's and D80's order tests now expect it there; D80's row notes the change.
+
 Taken from the code. Opus confirms each in the milestone named and appends the outcome here:
 
 - **P1, the units listed (MV3): resolved at review, 2026-12-03.** `ItemHistory.hourly_supply` (`history/reads.py`) is `(hour ms, units listed)` read from `candles_h1.qty` — exactly the series the evidence's `units` and `units_before` used — and `analyze_item` already has it for every item. The rule takes `item.hourly_supply`; no history read is added. One difference to pin in a test: that read turns a NULL `qty` into 0, where the scratch analysis skipped it; check whether `candles_h1` holds NULL quantities for an item with a close, and if so drop those hours from the units medians (SPEC §3.3.7's definition holds).

@@ -334,8 +334,8 @@ def test_views_of_an_unconfigured_market_are_404(app):
 
 
 def test_every_contract_page_is_routed_and_unknown_pages_are_404(app):
-    assert set(PAGES) == {"portfolio", "disenchant", "craft", "today", "week", "on_ah", "flip", "gathering", "cooldowns",
-                          "inventory", "history", "rules", "characters", "status"}
+    assert set(PAGES) == {"portfolio", "disenchant", "craft", "today", "week", "on_ah", "flip", "movers", "gathering",
+                          "cooldowns", "inventory", "history", "rules", "characters", "status"}
     for page in PAGES:
         if page != "status":                      # built on request, never "no refresh yet"
             assert json.loads(app.handle("GET", f"/api/views/{page}", GOOD).body) == {"error": "no_refresh_yet"}
@@ -736,22 +736,41 @@ def test_every_portfolio_column_has_its_tooltip():
 
 def test_D76_the_page_bar_keeps_today_and_week_between_portfolio_and_on_the_ah():
     # The addon half (a Portfolio tab, no Today or Week) is MainWindow_spec's "the tab bar reads Portfolio, …".
-    # Since M16 Gathering follows Flip (D80); since CD3 Cooldowns follows Gathering (SPEC §3.5).
+    # Since M16 Gathering follows Flip (D80); since CD3 Cooldowns follows Gathering; since MV4 Sudden movers sits
+    # between Flip and Gathering (SPEC §3.5).
     page = INDEX_HTML.read_text(encoding="utf-8")
     order = page[page.index("const ORDER = "):page.index("const nav = ")]
     assert re.findall(r"\['([^']+)', '(\w+)'\]", order) == [
         ("Portfolio", "portfolio"), ("Today", "today"), ("Week", "week"), ("On the AH", "on_ah"),
-        ("Disenchant", "disenchant"), ("Craft", "craft"), ("Flip", "flip"), ("Gathering", "gathering"),
+        ("Disenchant", "disenchant"), ("Craft", "craft"), ("Flip", "flip"), ("Sudden movers", "movers"),
+        ("Gathering", "gathering"),
         ("Cooldowns", "cooldowns"), ("Inventory", "inventory"), ("History", "history"), ("Rules", "rules"), ("Characters", "characters"),
         ("Status", "status")]
     assert [p for _, p in re.findall(r"\['([^']+)', '(\w+)'\]", order)] == list(PAGES)
+
+
+def test_SEC24_the_movers_page_is_a_get_that_changes_nothing_and_has_no_write(app, db):
+    from ahsync.engine.movers_view import stage
+    body = stage([], 19, BUILT, 26, BUILT)
+    publish(db, "movers", M, body)
+    before = list(db.conn.iterdump())
+    foreign = app.handle("GET", f"/api/views/movers?market={M}", {"Host": "evil.example:8765"})
+    assert foreign.status == 403 and b"movers" not in foreign.body
+    reply = app.handle("GET", f"/api/views/movers?market={M}", GOOD)
+    data = json.loads(reply.body)["data"]
+    assert reply.status == 200 and data["carried"] and data["fresh"].endswith("movers through " + body["through"])
+    assert list(db.conn.iterdump()) == before                                      # nothing stored, nothing changed
+    refused = app.handle("POST", f"/api/views/movers?market={M}", write_headers(), b"{}")
+    assert refused.status == 405 and list(db.conn.iterdump()) == before
 
 
 def test_D80_the_gathering_page_follows_flip_is_served_and_carries_the_gold_pill(app, db):
     from ahsync.engine.gathering_view import gathering_view
     from ahsync.engine.views import GOLD_PAGES
     from tests.support import gathering_world as gw
-    assert PAGES.index("gathering") == PAGES.index("flip") + 1 and "gathering" in GOLD_PAGES
+    # Since MV4 Sudden movers sits between Flip and Gathering (SPEC §3.5).
+    assert PAGES.index("gathering") == PAGES.index("movers") + 1 == PAGES.index("flip") + 2
+    assert "gathering" in GOLD_PAGES
     body = {**gathering_view(gw.world()), "gold": "Gold 31g 40s · 2 characters · Mon 10:38"}
     publish(db, "gathering", M, body)
     reply = app.handle("GET", f"/api/views/gathering?market={M}", GOOD)
@@ -1300,7 +1319,11 @@ def headless_world(tmp_path, kind: str):
         market, now = rw.M, rw.NOW
     else:
         market, now = M, w.NOW
-        publish(db, "portfolio", market, w.dashboard_payload(), now)
+        from ahsync.engine.movers_view import stage as movers_stage
+        with db.transaction():                     # a refresh stages every page; the bar fetches movers (MV4)
+            db.stage_view("portfolio", market, w.dashboard_payload(), now)
+            db.stage_view("movers", market, movers_stage([], 19, now, 26, now), now)
+        db.publish_refresh([market])
     db.close()
     server_db = open_server_db(path)
     app = DashboardApp(server_db, Config(markets=(market,)), FakeClock(now), Refreshes(), token=new_token(), port=0)
