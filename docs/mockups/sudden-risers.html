@@ -10,6 +10,9 @@
   Same look as dashboard.html (its stylesheet is copied below). The rows are the REAL items the proposed rule
   flags on forever.normal.horde.us at 2026-12-03 00:00 UTC, from the cloud history; nothing is invented.
   In the app every number here is made by the engine (SPEC 8.5); this page's script only filters and draws.
+  Status: built (MV4, 2026-12-04: engine/movers_view, recommend/movers_page, the dashboard's #Movers).
+  The Stale state is greyed only when a daily analysis was missed, not while yesterday waits for the
+  09:00 UTC run (plan decision V8, D116); its text below follows the built page.
 -->
 <style>
   /* WoW-themed dark palette: stone panels, gold trim, Blizzard item-quality colours. Always dark. */
@@ -313,7 +316,7 @@ function draw() {
   const key = { gold: r => -r[10], change: d.sortKey, held: r => -r[7], sold: r => -r[9], name: r => r[0] }[f.sort];
   rows.sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : b[10] - a[10] || (a[0] < b[0] ? -1 : 1));
   const live = f.mode === 'live' || f.mode === 'stale';
-  $('alert').innerHTML = f.mode === 'stale' ? '<div class="alert warn"><div class="grow"><b>The market summary is 4 h old.</b> The list is as of Tue Dec 1; yesterday is not in it yet.</div></div>' : '';
+  $('alert').innerHTML = f.mode === 'stale' ? '<div class="alert warn"><div class="grow">The list is as of Tue Dec 1: the daily analysis that adds the newer days is overdue.</div></div>' : '';
   $('fresh').className = 'pill' + (f.mode === 'stale' ? ' warn' : ''); $('fresh').textContent = f.mode === 'stale' ? 'prices 4 h old · movers through Tue Dec 1' : 'prices 14 min old · movers through Wed Dec 2';
   $('card').className = 'card' + (f.mode === 'stale' ? ' greyed' : '');
   if (!live) rows = [];

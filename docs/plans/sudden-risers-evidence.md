@@ -1,5 +1,7 @@
 # Sudden risers: evidence, rule, draft spec (design, 2026-12-03)
 
+**Status (2026-12-04): built** in the Sudden movers batch (`docs/plans/sudden-movers.md`, MV1–MV5). SPEC §3.3.7 and §3.5 are the authority now; the draft spec sections below are kept as drafted, "planned" marks included. `tools/movers_report.py` reproduces the tables (MV2), and the re-checks at 30 and 60 days are in the plan's §4.
+
 A new dashboard tab that lists every item whose price made a noticeable jump and kept it, early enough to stash or buy before the rest of the rise. This document derives the rule from the real market, lists what it flags, and drafts the spec text and scenarios. Sudden fallers, built in the same batch, have their own evidence in §12 and open decisions in §13. **Merged 2026-12-03** into SPEC §3.3.7 and §3.5 and SCENARIOS (RS1–RS24, D115–D119, BZ74, BZ75, SEC24, FM93); §10 below is the draft as approved, and SPEC is the text that counts. The plan is [sudden-movers.md](sudden-movers.md); the mockup is [docs/mockups/sudden-risers.html](../mockups/sudden-risers.html).
 
 ## 0. The rule in one paragraph
