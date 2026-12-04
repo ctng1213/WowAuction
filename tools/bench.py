@@ -21,7 +21,7 @@ published document is served from a temporary store, and a fresh process runs wh
 app does each hour: the poll (fetch, parse, stage, re-plan, both addon files), then the
 dashboard's read of the summary on its own connection, then the next hour's summary and
 the dashboard's read again. It prints the resident size and the peak after each step.
-Budget: a cloud market's process peak ≤ 600 MB with the 88 MB summary of 2026-11-08.
+Budget: a cloud market's process peak ≤ 700 MB with the real market's summary (600 MB until 2026-12-04).
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ M = "forever.pvp.horde.us"
 HOUR, DAY = 3_600_000, 86_400_000
 NOW = 20_500 * DAY
 BUDGET_S, BUDGET_MB = 180.0, 512.0   # 120 s until 2026-11-25 (the user: a cloud market skips this analysis; SPEC §3.1.2)
-SUMMARY_BUDGET_MB = 600.0                      # a cloud market's process peak (plan summary-memory §1 item 4)
+SUMMARY_BUDGET_MB = 700.0                      # a cloud market's process peak (600 until the user, 2026-12-04)
 ORIGIN = "https://bench.cloudfront.net"
 SEED = 42
 
