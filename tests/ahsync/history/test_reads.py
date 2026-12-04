@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from ahsync.db.sqlite import Database
-from ahsync.history.reads import HistoryWindow, ItemHistory
+from ahsync.history.reads import HistoryWindow, ItemHistory, market_keys_sql
 from tests.support.fake_clock import FakeClock
 
 M, OTHER = "forever.pvp.horde.us", "forever.pvp.alliance.us"
@@ -196,3 +196,27 @@ def test_newest_partial_scan_in_range(db):
     assert db.newest_partial_scan(M, 0, 1000) == (200, 0.4)
     assert db.newest_partial_scan(M, 0, 150) == (100, 0.3)
     assert db.newest_partial_scan(M, 400, 500) is None
+
+
+def test_S26_without_the_time_indexes_sales_hours_priced_keys_and_the_candle_span_walk_the_item_keys(db):
+    hour = 3_600_000
+    linen, silk, wool = 2589, 4306, 2592
+    assert db.conn.execute("SELECT name FROM sqlite_master WHERE name IN "
+                           "('candles_h1_market_t', 'sales_h1_market_t')").fetchall() == []
+    sql(db, "INSERT INTO candles_h1(market, key, t, close, src) VALUES (?, ?, ?, ?, 'blizzard')",
+        *[(M, linen, h * hour, 100) for h in (1, 2, 3)], (M, silk, hour, 50), (OTHER, wool, 3 * hour, 70))
+    sql(db, "INSERT INTO sales_h1(market, key, t, sold_per_hour) VALUES (?, ?, ?, ?)",
+        *[(M, linen, h * hour, 1.0) for h in (1, 2, 3)], (M, silk, hour, 2.0), (M, silk, 2 * hour, 2.0),
+        (OTHER, wool, 3 * hour, 5.0))
+    with db.transaction():
+        db.replace_sales_hours(M, 2 * hour, 3 * hour, {linen: {2 * hour: 4.0}})
+    assert db.conn.execute("SELECT market, key, t / 3600000, sold_per_hour FROM sales_h1 ORDER BY 1, 2, 3").fetchall() == [
+        (OTHER, wool, 3, 5.0), (M, linen, 1, 1.0), (M, linen, 2, 4.0), (M, silk, 1, 2.0)]
+    assert db.priced_keys(M, 2 * hour) == [linen]
+    assert db.sync_facts(M, 0)[2:4] == (hour, 3 * hour)
+    assert db.sync_facts("forever.normal.horde.us", 0)[2:4] == (None, None)       # a market with no candles
+
+
+def test_market_keys_sql_refuses_a_table_it_does_not_know():
+    with pytest.raises(ValueError):
+        market_keys_sql("candles_d1")

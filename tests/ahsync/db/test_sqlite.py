@@ -389,3 +389,20 @@ def test_schema_34_adds_sold_prices_by_hour_and_the_ledgers_clean_units_and_keep
     assert migrated.conn.execute("SELECT prices, clean FROM gap_flows").fetchall() == [("50:1.0", None)]
     assert migrated.conn.execute("SELECT COUNT(*) FROM sold_prices_h1").fetchone() == (0,)
     migrated.close()
+
+
+def test_S25_schema_35_drops_the_hourly_time_indexes_and_keeps_every_row(tmp_path):
+    db = Database.open(tmp_path / "v34.db", T0, None)                  # a schema-34 database: both indexes present
+    db.conn.executescript("CREATE INDEX candles_h1_market_t ON candles_h1(market, t); "
+                          "CREATE INDEX sales_h1_market_t ON sales_h1(market, t); "
+                          "INSERT INTO candles_h1(market, key, t, close, src) VALUES ('m', 2589, 3600000, 100, 'blizzard'); "
+                          "INSERT INTO sales_h1(market, key, t, sold_per_hour) VALUES ('m', 2589, 3600000, 1.5);")
+    db.set_meta("schema_version", "34")
+    db.close()
+    migrated = Database.open(tmp_path / "v34.db", T0, None)
+    assert migrated.get_meta("schema_version") == str(db_module.SCHEMA_VERSION)
+    indexes = {r[0] for r in migrated.conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
+    assert not indexes & {"candles_h1_market_t", "sales_h1_market_t"} and "candles_d1_market_t" in indexes
+    assert migrated.conn.execute("SELECT key, close FROM candles_h1").fetchall() == [(2589, 100)]
+    assert migrated.conn.execute("SELECT key, sold_per_hour FROM sales_h1").fetchall() == [(2589, 1.5)]
+    migrated.close()

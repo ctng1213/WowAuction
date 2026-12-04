@@ -19,7 +19,7 @@ from pathlib import Path
 
 from ahsync.engine.item_key import KEY_SUFFIX_FACTOR
 from ahsync.state.writes import IngestWrites
-from ahsync.history.reads import CurrentPrice, HistoryReads  # noqa: F401  (CurrentPrice re-exported)
+from ahsync.history.reads import CurrentPrice, HistoryReads, market_keys_sql  # noqa: F401  (CurrentPrice re-exported)
 from ahsync.history.lifetime_store import LifetimeStore
 from ahsync.history.writes import HistoryWrites
 from ahsync.intel.store import IntelCache, IntelStore
@@ -706,7 +706,11 @@ class Database(IngestWrites, HistoryReads, HistoryWrites, LifetimeStore, StateRe
         newest = self.conn.execute("SELECT MAX(at) FROM current WHERE market = ? AND src = ?", (market, src)).fetchone()[0]
         priced = self.conn.execute("SELECT COUNT(DISTINCT key) FROM current WHERE market = ? AND price IS NOT NULL",
                                    (market,)).fetchone()[0]
-        oldest, latest = self.conn.execute("SELECT MIN(t), MAX(t) FROM candles_h1 WHERE market = ?", (market,)).fetchone()
+        oldest, latest = self.conn.execute(        # by item key: no (market, t) index (S26)
+            market_keys_sql("candles_h1") +
+            "SELECT MIN((SELECT MIN(t) FROM candles_h1 c WHERE c.market = :market AND c.key = walk.key)), "
+            "MAX((SELECT MAX(t) FROM candles_h1 c WHERE c.market = :market AND c.key = walk.key)) "
+            "FROM walk WHERE key IS NOT NULL", {"market": market}).fetchone()
         scans = dict(self.conn.execute("SELECT src, COUNT(*) FROM scans WHERE market = ? AND at >= ? GROUP BY src",
                                        (market, since_ms)).fetchall())
         return newest, priced, oldest, latest, scans.get("local", 0), scans.get(src, 0)
