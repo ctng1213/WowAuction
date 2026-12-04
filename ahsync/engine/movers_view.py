@@ -20,6 +20,9 @@ MOVERS_SCHEMA = 19                     # the summary schema that carries movers 
 GATES_GOLD = (50, 100, 250, 500)       # Min traded a day, gold; 50 is the default (decision 4)
 MOVER_MIN_SOLD = 20                    # sold a day for a row to be shown at all (SPEC §3.5)
 STALE_MS = 3 * 3_600_000               # the pill turns amber past this summary age (SPEC §3.5 States)
+# The list is greyed only when a daily analysis was missed: one day plus 2 hours' grace since its analysis ran
+# (the user, 2026-12-04; greying whenever yesterday was missing greyed it 9 hours a day before the 09:00 UTC run).
+MISSED_RUN_MS = DAY_MS + 2 * 3_600_000
 # Complete days of hourly prices before a direction can fire: 2 sustain + 7 baseline; a faller also needs
 # 4 known days of the week before (SPEC §3.3.7).
 NEED_DAYS = {UP: MOVER_SUSTAIN_DAYS + MOVER_BASELINE_DAYS,
@@ -362,8 +365,8 @@ def stage(facts: Sequence[MoverFacts], schema_version: int, built_ms: int, histo
         prices_ms: The time its prices are from, UTC ms (the summary's ages reference).
 
     Returns:
-        {"carried", "not_carried", "through_day", "through", "prices_ms", "gates", "nav" (gate -> "258 ↑ 46 ↓"),
-        "up", "down"}; without movers both sides are empty and the nav has no counts.
+        {"carried", "not_carried", "built_ms", "through_day", "through", "prices_ms", "gates", "nav" (gate ->
+        "258 ↑ 46 ↓"), "up", "down"}; without movers both sides are empty and the nav has no counts.
     """
     through_day = built_ms // DAY_MS - 1
     carried = schema_version >= MOVERS_SCHEMA
@@ -371,7 +374,7 @@ def stage(facts: Sequence[MoverFacts], schema_version: int, built_ms: int, histo
              for direction in (UP, DOWN)}
     nav = {str(g): (f"{sides[UP]['by_gate'][str(g)]['count']:,} ↑ {sides[DOWN]['by_gate'][str(g)]['count']:,} ↓"
                     if carried else "") for g in GATES_GOLD}
-    return {"carried": carried, "not_carried": NOT_CARRIED, "through_day": through_day,
+    return {"carried": carried, "not_carried": NOT_CARRIED, "built_ms": built_ms, "through_day": through_day,
             "through": day_text(through_day, True), "prices_ms": prices_ms, "gates": list(GATES_GOLD), "nav": nav,
             UP: sides[UP], DOWN: sides[DOWN]}
 
@@ -384,12 +387,15 @@ def render(base: Mapping, now_ms: int) -> dict:
         now_ms: The request's time, UTC ms.
 
     Returns:
-        base plus "fresh" (the pill's text), "fresh_warn" (the summary is over 3 h old), "greyed" (the newest
-        complete day is not in the list) and "alert" (the greyed list's sentence, or None).
+        base plus "fresh" (the pill's text), "fresh_warn" (the summary is over 3 h old), "greyed" (a daily
+        analysis was missed: the list's analysis is over MISSED_RUN_MS old) and "alert" (the greyed list's
+        sentence, or None). Between a day's end and the next daily run the list is a day behind by design, and
+        stays as it is (the user, 2026-12-04).
     """
     old = now_ms - base["prices_ms"]
-    behind = base["through_day"] < now_ms // DAY_MS - 1
-    alert = f"The list is as of {base['through']}; yesterday is not in it yet." if behind else None
+    behind = now_ms - base["built_ms"] > MISSED_RUN_MS
+    alert = (f"The list is as of {base['through']}: the daily analysis that adds the newer days is overdue."
+             if behind else None)
     age = age_text(max(0, old))
     prices = "prices just in" if age == "now" else f"prices {age} old"
     return {**base, "fresh": f"{prices} · movers through {base['through']}",

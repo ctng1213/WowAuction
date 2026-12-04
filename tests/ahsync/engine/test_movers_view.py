@@ -143,11 +143,15 @@ def test_D116_no_riser_too_little_history_and_a_stale_summary():
     assert mv.render(page, PRICES)["fresh"].startswith("prices just in · ")
 
 
-def test_D116_the_list_is_greyed_when_the_newest_complete_day_is_missing():
-    page = staged([facts()])
-    next_day = mv.render(page, (DEC2 + 2) * DAY_MS + 3_600_000)                        # Fri 01:00: Thu is missing
-    assert next_day["greyed"] and next_day["alert"] == "The list is as of Wed Dec 2; yesterday is not in it yet."
-    assert mv.render(page, PRICES)["alert"] is None
+def test_D116_the_list_is_greyed_only_when_a_daily_run_was_missed():
+    page = staged([facts()])                                                           # analysed Thu 09:00 UTC
+    before_run = mv.render(page, (DEC2 + 2) * DAY_MS + 3_600_000)                     # Fri 01:00: Thu not in it yet
+    assert not before_run["greyed"] and before_run["alert"] is None
+    assert not mv.render(page, BUILT + 26 * 3_600_000)["greyed"]                       # Fri 11:00: still the grace
+    missed = mv.render(page, BUILT + 26 * 3_600_000 + 60_000)                          # Fri 11:01: Friday's run missed
+    assert missed["greyed"] and missed["alert"] == ("The list is as of Wed Dec 2: the daily analysis that adds the "
+                                                    "newer days is overdue.")
+    assert mv.render(page, PRICES)["alert"] is None and page["built_ms"] == BUILT
 
 
 def test_D117_source_tags_come_from_the_catalog_and_recipes_only():
