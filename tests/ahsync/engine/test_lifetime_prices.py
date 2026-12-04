@@ -104,6 +104,14 @@ def test_BZ72_a_thin_items_ask_level_is_held_under_its_few_sales():
     assert price_level([], NOW, None, asks, None).level == 77
 
 
+def test_BZ76_sales_too_old_to_weigh_still_hold_the_level_and_make_a_sold_level():
+    asks = (60, 90, 120)                                                       # the ask level 77 c
+    assert price_level([sold(360, 50, 1.0)], NOW, None, asks, None) == Level(50, "asks", 1.0, None, 50, 50)
+    assert price_level([sold(360, 40, 1.0), sold(350, 60, 1.0)], NOW, None, asks, None).level == 60   # newer weighs more
+    none = (None, None, None)
+    assert price_level([sold(360, 50, 3.0)], NOW, None, none, None) == Level(50, "sold", 3.0, None, 50, 50)
+
+
 def test_BZ70_the_bounds_come_from_the_clean_sold_curve_at_20_weighted_units():
     rows = [sold(0, 80, 2.0), sold(0, 100, 14.0), sold(0, 150, 4.0)]
     assert price_level(rows, NOW, None, (None, None, None), 60) ==         Level(100, "sold", 20.0, (80, 80, 100, 100, 100, 150, 150), 80, 150)

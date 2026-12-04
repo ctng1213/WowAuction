@@ -259,16 +259,37 @@ def price_level(sold: Sequence[SoldHour], now_ms: int, how: Sequence[float] | No
     units = milli / UNITS_MILLI                    # summed in stored thousandths, so exactly 3 units is 3 (BZ69)
     level, source = None, None
     if milli >= units_milli(LEVEL_MIN_UNITS):
-        level, _ = weighted_median(weighted_sold(sold, now_ms, how, clean=False))
-        source = "sold" if level is not None else None
+        level, source = sold_median(sold, now_ms, how), "sold"
     if level is None:
         level = ask_level(*medians)
         source = "asks" if level is not None else None
         if level is not None and milli > 0:                          # 1-2 sales hold the ask level down (BZ72)
-            held, _ = weighted_median(weighted_sold(sold, now_ms, how, clean=False))   # units > 0: never None
-            level = min(level, held)
+            level = min(level, sold_median(sold, now_ms, how))                # units > 0: never None (BZ76)
     curve = sold_curve(weighted_sold(sold, now_ms, how, clean=True)) if source == "sold" else None
     return level_with_bounds(level, source, units, curve, p10_30)
+
+
+def sold_median(sold: Sequence[SoldHour], now_ms: int, how: Sequence[float] | None) -> int:
+    """The weighted median of the 30 days' sales, as the level weighs them (SPEC §3.3 The price level, BZ76).
+
+    A sale's weight halves every day, and weights are compared in thousandths, so sales all over about 11 days old
+    weigh nothing and the median would be None although they sold. Then it is taken on the weights relative to the
+    newest sale: scaling every weight alike leaves a weighted median unchanged.
+
+    Args:
+        sold: The item's stored prices by hour, with units sold within the 30 days (both callers check it).
+        now_ms: The document's time, UTC ms.
+        how: 168 ratios to divide the prices by, or None.
+
+    Returns:
+        Copper.
+    """
+    weighted = weighted_sold(sold, now_ms, how, clean=False)
+    median_copper, _ = weighted_median(weighted)
+    if median_copper is None:
+        top = max(units for _, units in weighted)
+        median_copper, _ = weighted_median((price, units / top) for price, units in weighted)
+    return median_copper
 
 
 def level_with_bounds(level: int | None, source: str | None, units: float, curve: tuple[int, ...] | None,
