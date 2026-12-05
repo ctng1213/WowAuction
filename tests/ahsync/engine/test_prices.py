@@ -170,3 +170,9 @@ def test_W18_a_best_selling_time_shown_must_price_above_the_level(s):
 def test_W19_a_best_buying_time_shown_must_price_below_the_level(s):
     a = s["args"]
     assert beats_level(a["side"], a["how"], a["level"], a["low"], a["high"]) is s["expect"], s["why"]
+
+
+@pytest.mark.parametrize("s", [s for s in SHARED if s["call"] == "beats_level" and s["id"] == "W20"], ids=lambda s: s["name"])
+def test_W20_a_best_time_shown_must_still_beat_the_level_at_the_price_it_shows(s):
+    a = s["args"]
+    assert beats_level(a["side"], a["how"], a["level"], a["low"], a["high"], a["price"]) is s["expect"], s["why"]

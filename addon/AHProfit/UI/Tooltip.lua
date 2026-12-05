@@ -119,16 +119,20 @@ local function Windows(item, cur, nowMs)
   return sell, buy
 end
 
---- One side's windows that price better than the level (W18, W19, Prices.BeatsLevel): the plan uses every window,
---- the tooltip's Best Time only these.
+--- One side's windows that price better than the level, by their hours and at the price shown (W18, W19, W20,
+--- Prices.BeatsLevel): the plan uses every window, the tooltip's Best Time only these.
 ---@param item table
 ---@param windows table[]  The market item's sellWindows or buyWindows, best first
 ---@param side string      "sell" | "buy"
+---@param nowMs number
 ---@return table[]         The windows that pay, same order
-local function PayingWindows(item, windows, side)
+local function PayingWindows(item, windows, side, nowMs)
   local out = {}
   for _, w in ipairs(windows) do
-    if AHProfit.Engine.Prices.BeatsLevel(side, w.how, item.level, item.low, item.high) then out[#out + 1] = w end
+    local price = WindowPrice(item, w, nowMs)
+    if AHProfit.Engine.Prices.BeatsLevel(side, w.how, item.level, item.low, item.high, price) then
+      out[#out + 1] = w
+    end
   end
   return out
 end
@@ -356,7 +360,8 @@ function Tooltip.Lines(key, nowMs, bound)
   local _, deValue, mats = DisenchantValue(key, bound)
   local vendor = VendorOf(key)
   local facts = { atAH = atAH, deValue = deValue, sell = sell, buy = buy, vendor = vendor }
-  local paySell, payBuy = PayingWindows(item, item.sellWindows, "sell"), PayingWindows(item, item.buyWindows, "buy")
+  local paySell, payBuy = PayingWindows(item, item.sellWindows, "sell", nowMs),
+                          PayingWindows(item, item.buyWindows, "buy", nowMs)
   return TV.Lines({ age = age, coverage = Market.Coverage30(), doing = DoFor(key, item, nowMs, facts),
     offsetMs = offsetMs, sellWindows = ShownWindows(item, paySell, nowMs),
     buyWindows = ShownWindows(item, payBuy, nowMs), dataWeeks = item.dataWeeks, vendor = vendor,

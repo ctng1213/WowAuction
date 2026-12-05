@@ -242,12 +242,15 @@ def forecast(level: int, how: float, factor: float, low: int | None, high: int |
     return clamp_bounds(math.floor(level * how * factor + 0.5), low, high)
 
 
-def beats_level(side: str, how: float, level: int | None, low: int | None, high: int | None) -> bool:
+def beats_level(side: str, how: float, level: int | None, low: int | None, high: int | None,
+                price: int | None = None) -> bool:
     """Whether a window's hours price better than the price level, so the tooltip shows it as a best time (SPEC §4.3,
-    W18, W19; the user, 2026-12-03).
+    W18, W19, W20; the user, 2026-12-03 and 2026-12-04).
 
     The plan still uses every window (later sales, flip exits); only the tooltip's Best Time leaves out one that
-    doesn't pay. The trend is left out: an hour priced higher only because the market is rising is not a better hour.
+    doesn't pay. The hours are judged without the trend: an hour priced higher only because the market is rising is
+    not a better hour (W18). The price the tooltip shows, which has the trend, must also stay on the same side of the
+    level (W20), so a buying window a rising market prices up to the sell windows' price is not shown as a best buy.
 
     Args:
         side: "sell" (it must price above the level) or "buy" (below it).
@@ -255,15 +258,18 @@ def beats_level(side: str, how: float, level: int | None, low: int | None, high:
         level: The price level, copper; None when the item has none.
         low: The level's low bound, copper; None for none.
         high: The level's high bound, copper; None for none.
+        price: The price the tooltip shows for the window (plan.slot_price, with the trend), copper; None to judge
+            the hours alone.
 
     Returns:
-        With a level: forecast(level, how, 1, low, high) above the level (sell) or below it (buy). Without one: how
-        above 1 (sell) or below it (buy).
+        With a level: forecast(level, how, 1, low, high) above the level (sell) or below it (buy), and so is the
+        price when given. Without one: how above 1 (sell) or below it (buy).
     """
     if level is None:
         return how > 1.0 if side == "sell" else how < 1.0
-    price = forecast(level, how, 1.0, low, high)
-    return price > level if side == "sell" else price < level
+    if side == "sell":
+        return forecast(level, how, 1.0, low, high) > level and (price is None or price > level)
+    return forecast(level, how, 1.0, low, high) < level and (price is None or price < level)
 
 
 def post_price(cur_others_copper: int | None, level: int | None, how_now: float, low: int | None,

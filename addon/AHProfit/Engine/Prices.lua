@@ -34,21 +34,24 @@ function Prices.Forecast(level, how, factor, low, high)
 end
 
 --- Whether a window's hours price better than the price level, so the tooltip shows it as a best time (SPEC §4.3,
---- W18, W19; prices.beats_level). The plan still uses every window; the trend is left out.
+--- W18, W19, W20; prices.beats_level). The plan still uses every window. The hours are judged without the trend (W18);
+--- the price the tooltip shows, with the trend, must stay on the same side of the level too (W20).
 ---@param side string        "sell" (above the level) or "buy" (below it)
 ---@param how number         The window's average price ratio
 ---@param level number|nil   The price level, copper
 ---@param low number|nil     The level's low bound, copper
 ---@param high number|nil    The level's high bound, copper
----@return boolean           With a level: Forecast(level, how, 1, low, high) past the level; without: how past 1
-function Prices.BeatsLevel(side, how, level, low, high)
+---@param price number|nil   The price the tooltip shows for it (SlotPrice, with the trend), copper; nil: the hours alone
+---@return boolean           With a level: Forecast(level, how, 1, low, high) past the level, and so is the price when
+---                          given; without: how past 1
+function Prices.BeatsLevel(side, how, level, low, high, price)
   if level == nil then
     if side == "sell" then return how > 1 end
     return how < 1
   end
-  local price = Prices.Forecast(level, how, 1, low, high)
-  if side == "sell" then return price > level end
-  return price < level
+  local hours = Prices.Forecast(level, how, 1, low, high)
+  if side == "sell" then return hours > level and (price == nil or price > level) end
+  return hours < level and (price == nil or price < level)
 end
 
 --- Post price p = min(curOthers − 1, ceiling), the ceiling being this hour's forecast (SPEC §3.4, PP1, PP5;
