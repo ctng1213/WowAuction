@@ -1,0 +1,273 @@
+# Sell-all sizing: plan (2026-12-05)
+
+Status: **M1 built (81f1838)**; M2–M8 planned. **Standing approval (the user, 2026-12-05)** for this batch's milestone commits on the branch; outward steps (push, PR, cloud deploy, pre-release) still wait for the user.
+
+## 0. The objective
+
+The plan's money stops being an average over "it might not sell". A post's profit is what it brings when every unit posted sells, and the risk moves into how many units are posted. Slow items may plan a bounded number of relists; falling prices keep today's rule.
+
+Done means:
+
+1. Every page and the addon show the same profit for the same post (decision 2), and each row says whether its profit is full or expected (decision 8).
+2. In the decision simulator (seeds 1–3; targets are proposed, P12):
+   - shown profit is within ±15% of realized in the steady and rising worlds (today −17% to +26%);
+   - sell-through of planned posts is at least 0.85 (today 0.47–0.80);
+   - the thin-gear world earns at least 80% of today's 620–650 g;
+   - SD28 still exits within 12 h; SD5 and SD7 still make their flips.
+3. `tools/verify.ps1` passes at every milestone, with only the snapshot, golden and property diffs this plan predicts.
+4. SPEC, SCENARIOS, ARCHITECTURE and both mockups say "built", with module names.
+
+## 1. Decisions already made
+
+The user, 2026-12-04/05:
+
+1. **Full value.** A post's profit is q × price × (1 − 5% cut), deposit refunded, replacing `E_post` (`engine/sellprob.py:270`, SPEC §3.3.2) as the plan's money. Risk moves into the quantity.
+2. **Everywhere.** Sell plan, flips, crafts, disenchant values, portfolio ranking, every dashboard page and the addon's ported formulas.
+3. **Sizing.** Units ≤ half the buyers in the sell window, less the units listed below your price. Buyers = `sold_per_day ÷ 24 × Σ accepted_demand(window hours, sales_how, price, acceptance)`.
+4. **Slow items may plan relists**, up to X, and must still be profitable by a non-trivial margin after the lost deposits. Measured: with one 8 h post, floor(0.5 × buyers) is 0 for 88% of the 52,339 items with sales (67% at 24 h).
+5. **No known sales rate: post 1.** If no sale was ever detected and listings were likely all expiring, do not plan the item.
+6. **P stays computed and shown as information.** It no longer reduces profit. Texts that define profit as "after the chance it sells" change.
+7. **Post price unchanged** (`prices.post_price`). The joint price/quantity rule was rejected after simulation.
+8. **Falling price: today's rule.** Today's supply cap and expected-value profit for those posts (the new rule lost 16% on gear after a 40% drop in the simulator). Such rows are labelled.
+9. **The acceptance curve's tail is fixed first (M2).** `sellprob.acceptance` runs linearly from the sold curve's 90th to its 100th, a single outlier: median a(1.5 × level) 0.20 against 0.054 actual, a(2 ×) 0.19 against 0.011; 79% of 3,353 items over-read by more than 0.05 at 2 × (market-sim, the 2026-12-02 history).
+10. **M1 is done** (81f1838, D120): the Craft page and On the AH pass the measured undercut share.
+
+**Proposed: each needs the user's OK** (asked in one round; Opus appends the answers here):
+
+- **P1 (M2), the tail rule: a top point that is not the maximum.** The curve's top becomes `min(c100, c90 + floor((c90 − c75) × 2 ÷ 3 + 0.5))`, computed on the hour-scaled points: the last tenth is as dense as the 75–90 band. With c90 = c75 it is "0 above the 90th".
+  - Why not a plain "0 above the 90th": the curve is rescaled every hour, so a cliff at the 90th switches whole hours off for a window post priced near the high bound (which is the 90th). The taper keeps a(p) continuous.
+  - Check before committing: M2 measures both rules on the same 3,353 items. If the plain cut-off is better by more than 0.02 median absolute error at 1.25 ×, 1.5 × and 2 ×, it wins and this entry records it.
+- **P2, both caps: units ≤ min(buyer cap, today's supply cap).** Reasons:
+  - `S` over-reads for busy gear by 0.06–0.23, and the supply cap is independent evidence;
+  - it is the only limit that reads the window's supply pattern (`supply_how`);
+  - falling rows need it anyway.
+
+  The supply cap's "always one stack / two gear pieces" floor (R14, R18) no longer applies in full mode: a buyer cap of 0 means no post.
+- **P3, "below" is at or below your price** (`sellprob.ahead_of`, the queue's own definition), plus your own units already planned in the same capacity group. For a post in a later window, only book units whose band midpoint outlasts the post time count; the supply cap covers the rest.
+- **P4, relists: X = 2, 24 h auctions.** The deposit costs the same per listed hour at every duration (250 bp of vendor price per hour, `fees.DEPOSIT_BP`), so 24 h means the fewest relists.
+  - The ladder: the window's own post, then one 24 h post, then 48 h (1 relist), then 72 h (2 relists). The first rung that sizes at least 1 unit is used.
+  - Buyers are counted over the whole span from the post time, at the posting-now price.
+  - Reach at X = 2: about 0.67 sales a day and up. M4 measures the share of items sized ≥ 1 at 24, 48, 72, 96 and 168 h before X is fixed.
+- **P5, the relist margin: 10%.** A relist post is planned only when `sale net − X × deposit(24 h) − alternative ≥ 0.10 × sale net`, with all X deposits charged in the gate. The shown profit charges the rung actually planned: `q × price × 0.95 − r × deposit(24 h, q) − cost`.
+- **P6, relists only for stock you hold.** A flip, a buy for later or a craft to sell never plans a relist; its ladder stops at one 24 h post.
+- **P7, falling: `trend7 ≤ −1.0` % a day, or the item is a current faller** (`ItemIntel.movers`, §3.3.7). Those posts use `_cap` and `expected_post` as today. The row's profit carries "exp." and the hover reads "Price is falling: profit is the average after the chance it sells".
+- **P8, not selling:** an item is not planned when all four hold: `sold_per_day` is None or 0, `sold_units7` is 0, `volume_kind` is "ids" (listings were watched), and `expired_share ≥ 0.9`. Its status reads "Not selling: its listings expire". Any other item without a sales rate posts 1 unit, once, for 24 h. The document carries no count of ended listings, so one expired listing is enough; adding the count would need intel schema 20 and is left out.
+- **P9, timing under full value.** `choose_option` picks the highest full value among options with room; a tie goes to the earlier option. A window must beat posting now by `max(required_uplift, 2%)` (new `min_window_gain`), since full value no longer discounts a window by its chance. A stack with no room anywhere falls to `stack_fallback` unchanged (hold while the AH pays more than vendor or DE).
+- **P10, no chance gate.** A low P does not remove a post (decision 6). M4 reports the P distribution of planned posts; a row under 25% may get a "low chance" marker, text only.
+- **P11, names.** "Expected profit" → "Profit", "Expected net" → "Net", "Est. net" → "Net", "Expected ROI" → "ROI". Their help texts say "when everything posted sells; the quantity is sized so that is expected". The addon's `/ahp profit` switch is retired (the plan's number is now the full one) and prints one line saying so.
+- **P12, the targets in §0 item 2.**
+
+**The user's answers (2026-12-05):** P1–P12 approved as written. A single unit keeps "half the buyers" (it needs two expected buyers over the span; M4's reach table is revisited with the user). The cash trade-off is accepted: honest profit first, and M4 still stops for the user when a §0 target is missed.
+
+Taken while planning (Opus does not revisit unless the user does):
+
+- **S1, one switch.** `PlanSettings.post_value` is "expected" or "full" (config `post_value`, bounded). It stays "expected" through M6 and becomes "full" in M7, so `main` never shows two meanings. The expected path stays for falling rows, so `expected_post` and `ExpectedPost` are not removed.
+- **S2, a new pure module, `engine/sizing.py`**, ported as `Engine/Sizing.lua` (a new pair in SPEC §5). It holds `buyers`, `buyer_cap`, `relist_rung`, `relist_gate`, `full_post`, `falling` and `not_selling`. The price acceptance stays unported: the export carries the buyers the addon needs.
+- **S3, the intelligence document does not change** (schema 19). `sell_value` and `chance` keep their meaning; the desktop computes full value and sizing from fields it already has. See §4.
+- **S4, a stack may be split.** `stack_choices` posts `min(stack, room)` instead of skipping an option the whole stack does not fit.
+- **S5, an unknown-sales item is still never bought** (the portfolio's "Sales volume unknown" stands). Decision 5's one unit is for stock you hold.
+- **S6, the chance shown is for the sized quantity** over the first post's window. The document's `chance` stays the reference stack's.
+- **S7, History is not rewritten.** Old rows keep the expected value they copied.
+
+To confirm in the milestone named:
+
+- **C1 (M2):** does w1 hold sold curves? If so the snapshot moves (chance, curve strings, sell values). Record the diff size.
+- **C2 (M4):** can `tools/sim_report.py decision` take a settings override? If not, add `--post-value`.
+- **C3 (M4):** does the volume prior (V41) give a small positive `S` to an item with no sale? If so P8's "0" must read the unshrunk count.
+- **C4 (M5):** are `PlanAction` or the candidates stored in SQLite? New fields would then need `CANDIDATE_SCHEMA_VERSION` 4 or a migration. Never migrate the real DB from source.
+- **C5 (M6):** what does the addon do with a file older than its `EXPORT_VERSION`?
+
+## 2. Working rules
+
+- **Scenario first.** Rows go into SCENARIOS.md and `tests/pending_scenarios.txt` at the spec merge; each ID leaves the pending list in the commit that adds its test. IDs below are the next free ones on this branch: re-check them against open branches at the merge.
+- **Both modes are tested.** A scenario whose numbers are today's pins `post_value="expected"`; new rows pin "full". Engine branch coverage stays at 100%.
+- **Twins.** `sizing.py` ↔ `Sizing.lua` change together, with shared cases in `tests/scenarios/sizing.json` and LP1 cases from `tools/gen_properties.py`.
+- **The engine is pure.** `sizing.py` takes hours, rates and prices; no clock. Money is integer copper; a full value is float copper only after a deposit or a cut.
+- **No arithmetic in `web/` or frame code.** The value marker, the relist text and every renamed number come from `engine/views.py` and `UI/ViewModel.lua`.
+- **The snapshot moves only where predicted:** M2 (if C1), M6 (export shape) and M7 (the numbers). Byte-identical in M3–M5 and M8. Every move is reviewed line by line.
+- **Verification.** `tools/verify.ps1` per milestone in its worktree; `-Bench` in M4, M5 and M6 (the plan and the export gain work per item). Simulator rows are run where named and their numbers written into SCENARIOS §6.
+- **The switch is the comparison.** Every simulator claim is "expected" against "full" on the same seeds.
+- **Bugs.** The reproducing row first, then the fix, then the SPEC rule and a LESSONS entry.
+- **Git.** One worktree and one commit per verified milestone on a `ctn-RCP-000-sell-all-…` branch, pushed, with a merge request. Nothing is committed to `main` or merged by the session.
+- **Outward steps wait for the user:** the cloud deploy after M2, and any pre-release.
+- **Delegation.** Opus reviews every Sonnet diff before the commit. Sonnet escalates anything outside its brief. Consult `wow-adapter` before M7's tooltip and slash-command code.
+
+## 3. Milestones
+
+### M2. The curve's tail
+
+Goal: `a(p)` stops reading a single outlier as buyers.
+
+Files: `engine/sellprob.py` (`share_at_or_above`, `acceptance`), `tests/ahsync/engine/test_sellprob.py`. No Lua: the acceptance is not ported.
+
+Scenarios:
+
+- New: **P35** (the tail on P28's curve: the top is 150 + 20 = 170 c, so 160 c reads 0.1 and 175 c reads 0; c90 = c75 gives 0 above the 90th), **PI23** (the new a(p) never exceeds the old one, and equals it at or below the 90th), **SM27** (a(1.5 ×) and a(2 ×) against the simulator's truth).
+- Changed: **P28** (175 c becomes 0 units; 200 c stays 0), **PI18** ("0 from the tail's top", not "the 100th"), **SM21, SM22** (numbers re-recorded), **TT37, TT38** only if their fixtures price above the 90th.
+
+| Task | Who · why |
+|---|---|
+| Measure both tail rules on the 2026-12-02 history (3,353 items); record the table and the winner in §1 P1 | Opus · it decides a formula |
+| The tail in `sellprob`; P35, PI23; P28 and PI18 corrected | Opus · an engine formula with invariants |
+| Re-run `sim_report.py inference --seeds 1,2,3`; SM21, SM22, SM27 rows | Opus · reads the rows against truth |
+| SPEC §3.3.2 Price acceptance (rule, worked example); LESSONS: "the curve's 100th is a usable top" | Opus · changes meaning |
+
+- **Verify:** `tools/verify.ps1`. Snapshot per C1, reviewed. Property files unchanged. No visual goldens.
+- **After the merge:** the cloud deploy, on the user's go. It changes the document's chances, curves and sell values, not its shape.
+- **Commit:** `Sell chance: the sold curve's tail no longer ends at its outlier (P35, PI23, SM27)`
+
+### Spec merge (before M3; the user approves)
+
+| Task | Who · why |
+|---|---|
+| SPEC: §3.3.2 (a "Sizing and full value" part; `E_post` kept for falling rows), §3.4 Liquidity, §3.4C.1 (choice, split stacks, relists), §3.4D (ranking, eligibility), §3.5 (names, marker), §3.6 (keys), §4.0 and §4.3, §5 (the new pair), §8.5 map; ARCHITECTURE draws the planned module and export 13 | Opus · meaning |
+| SCENARIOS rows and pending IDs; both mockups with the new names, the "exp." marker and a relist row | Opus writes the rows · Sonnet copies them into the mockups |
+
+### M3. The sizing module
+
+Goal: the rules as pure functions, wired nowhere.
+
+Files: `engine/sizing.py`, `tests/ahsync/engine/test_sizing.py`, `tests/scenarios/sizing.json`.
+
+Scenarios, new:
+
+- **SZ1** buyers and cap: anti-venom, S 524 a day, flat, 8 h, nothing below gives 174.67 buyers and 87 units.
+- **SZ2** units at or below subtract.
+- **SZ3** a price above the level cuts the buyers.
+- **SZ4** the smaller of the two caps wins; no one-stack floor.
+- **SZ5** the ladder 8 h, 24 h, 48 h, 72 h.
+- **SZ6** the relist gate at X = 2 and 10%.
+- **SZ7** full value with r deposits.
+- **SZ8** no sales rate gives 1 unit.
+- **SZ9** not selling.
+- **SZ10** falling at −1.0 and for a faller.
+- **PI24** the cap never rises with the price or with units below, and never passes half the buyers.
+- **PI25** a later rung never sizes fewer units, and the shown profit never rises with r.
+
+| Task | Who · why |
+|---|---|
+| `sizing.py` and SZ1–SZ10, PI24, PI25 | Opus · new engine algorithms and invariants |
+| Config keys with bounds: `post_value`, `buyer_share`, `max_relists`, `relist_margin`, `falling_trend_pct`, `min_window_gain` | Sonnet · config keys with bounds |
+
+- **Verify:** `tools/verify.ps1`. Snapshot byte-identical.
+- **Commit:** `Sell-all M3: the sizing rules (SZ1–SZ10, PI24, PI25)`
+
+### M4. The sell plan, behind the switch
+
+Goal: stock you hold is planned under "full" when asked; the default stays "expected".
+
+Files: `engine/plan.py` (`_cap`, `_best_post`, `choose_option`, `stack_choices`, `PostOption`, `PlanAction` gaining `relists` and `value_kind`), `recommend/plan.py` (`SellFacts.falling`, the not-selling facts), `tools/sim_report.py`.
+
+Scenarios:
+
+- New: **R36** a stack split to the room left; **R37** the choice by full value with the 2% gain; **R38** a slow held item gets a 24 h post with r relists and its profit; **R39** unknown sales post 1, a not-selling item is not planned; **R40** a falling item keeps today's cap and expected value. **SD35** shown against realized and sell-through; **SD36** thin gear with relists; **SD37** the falling world.
+- Changed in meaning (true in expected mode only; their tests pin it): **R6, R14, R17, R18, R26**.
+
+| Task | Who · why |
+|---|---|
+| The wiring, R36–R40; C2, C3 | Opus · precedence between two caps, two value rules and the ledger |
+| Decision runs: starter, SD5, SD7, SD15, SD28, SD35–SD37, both modes, seeds 1–3; the 24–168 h reach table (P4); the P distribution (P10) | Opus · judges the rule against §0's targets |
+| **Stop for the user** when a target is missed, or the reach table argues for another X | the user |
+
+- **Verify:** `tools/verify.ps1 -Bench`. Snapshot byte-identical.
+- **Commit:** `Sell-all M4: the sell plan sizes by buyers, behind post_value (R36–R40, SD35–SD37)`
+
+### M5. Everything else that prices a post
+
+Goal: every Python consumer of `E_post` and of a cap reads the switch.
+
+Files: `engine/flips.py` (:166, :314), `engine/candidates.py` (:552–556), `engine/craft_plan.py` (:69–73), `engine/missed.py` (:95), `engine/position_views.py` (:223–229), `engine/eligibility.py`, `engine/portfolio.py`, `recommend/pages.py` (:99, :151, :188–192, `_craft_room`), `recommend/plan.py` (:71), `recommend/portfolio.py` (:54), `recommend/inventory_page.py` (:193–194), `analysis/market.py` call sites (:323, :543, :564, :656–661; the document's fields unchanged, S3).
+
+Scenarios: one new row per family, IDs fixed at the spec merge: a flip, a buy for later, a craft to sell, a disenchant value (mats at full value), a missed peak, a position's net, and **PF33** (the portfolio ranks by full profit; a falling candidate by expected).
+
+| Task | Who · why |
+|---|---|
+| Flips, buys for later, crafts: the full value, the two caps, no relists (P6) | Opus · gates and caps across modules |
+| Disenchant values, missed peaks, positions, the pages' value calls; C4 | Opus · cross-module invariant: one post, one number |
+| The scenario tests with the rows' numbers | Sonnet · scenario tests with given numbers |
+| Decision runs again (flips and crafts now move) | Opus |
+
+- **Verify:** `tools/verify.ps1 -Bench`. Snapshot byte-identical.
+- **Commit:** `Sell-all M5: flips, crafts, disenchant values and the portfolio read post_value`
+
+### M6. The addon's twin and the export
+
+Goal: the addon can compute the same numbers; the file says which mode it was built in.
+
+Files: `addon/AHProfit/Engine/Sizing.lua`, `tests/addon/Engine/Sizing_spec.lua`, `export/market_lua.py`, `export/plan_lua.py`, `Core/Market.lua`, `Core/Plan.lua`, `Recommend/Options.lua` (:17, :52–58, :73–78, :181, :201–236, :255, :416), `Recommend/Reselect.lua` (:93–95, :118–126), `Engine/Disenchant.lua` (:50–53), `Recommend/Portfolio.lua` (:506–507), `tools/gen_properties.py`.
+
+Scenarios, new:
+
+- **EX29** `EXPORT_VERSION` 13: the header's `postValue`; each item row's buyers-per-window string (24 start hours, at the post price) and falling flag; plan actions ending in `relists;valueKind`.
+- **A122** the live reprice sizes by the exported buyers less `Live.Ahead`.
+- **A123** `CraftCap` and Reselect under full value.
+- **A124** a falling item keeps `ExpectedPost`.
+- **FM95** a row without the new fields falls back to the expected rule; never a Lua error.
+- Changed: **LP1** gains the sizing cases; `tests/properties/` gains `sizing.json`.
+
+| Task | Who · why |
+|---|---|
+| `Sizing.lua`, formula for formula; the shared scenarios and LP1 | Opus · a ported twin |
+| The export's fields inside the checksum, version 13 on both sides; EX29; C5 | Opus · contract and checksum |
+| `Market.lua` and `Plan.lua` decoding the new fields; FM95's decode half | Sonnet · parsers of a documented format |
+| Options, Reselect, Disenchant and Portfolio reading the file's mode | Opus · precedence with the live book |
+| Regenerate the property and Lua fixtures | Sonnet · mechanical |
+
+- **Verify:** `tools/verify.ps1 -Bench`. The snapshot moves as EX29 predicts (version, the new fields, `postValue = "expected"`); reviewed. Report the market file's size against 3 MB.
+- **Commit:** `Sell-all M6: the addon's sizing twin and export 13 (EX29, A122–A124, FM95)`
+
+### M7. Turn it on: the numbers and the words
+
+Goal: the default becomes "full"; every page and the addon change together.
+
+Files: the `post_value` default (config, `PlanSettings`), `engine/views.py` (:184–242 and the marker), `web/static/*`, `UI/ViewModel.lua`, `UI/TooltipView.lua` (:397–415), `UI/Tooltip.lua` (:82), the slash command, `docs/mockups/dashboard.html`, `docs/mockups/addon.html`.
+
+Scenarios:
+
+- New: **D121** the renamed columns and help texts; **D122** the "exp." marker and its hover; **D123** a relist row's text ("24 h · up to 2 relists"); **TT54** the tooltip's profit and its chance line; **A125** `/ahp profit` retired; **UI34** the goldens.
+- Changed in meaning: every row that states an "Expected profit / net" number, found by grepping SCENARIOS for those names; **WP1**.
+
+| Task | Who · why |
+|---|---|
+| The default; the texts and marker in `views.py` and `ViewModel.lua`; D121–D123, TT54, A125 | Opus · changes the meaning of every displayed profit |
+| Dashboard JavaScript drawing the marker and the relist text | Sonnet · draws a payload |
+| Scenario rows whose numbers move: recomputed by hand, each with its `why` | Opus · a number proved different |
+| `snapshot.py --update`, `visual.py --update`, both mockups | Sonnet regenerates · Opus reviews every diff |
+| Headless render of the dashboard; in game with the user (tooltip, a relist row, a falling row, `/ahp perf`) | Opus, then the user |
+
+- **Verify:** `tools/verify.ps1`, `python tools/visual.py`, the headless render (no console errors, no `undefined` or `NaN`). The snapshot moves widely: review by family (posts, flips, crafts, disenchant, portfolio), not by line count. `/security-review` on the branch.
+- **Commit:** `Sell-all M7: profit is full value, sized to sell (D121–D123, TT54, A125, UI34)`
+
+### M8. Documents and release
+
+| Task | Who · why |
+|---|---|
+| SPEC "planned" → "built" with module names; ARCHITECTURE's Engine, Export and Addon nodes and change log; this plan's status | Sonnet · mechanical marks |
+| What the simulator and the game taught, into SPEC, SCENARIOS and LESSONS | Opus · changes meaning |
+| A desktop pre-release, **only on the user's go** | Opus, after asking |
+
+- **Verify:** `tools/verify.ps1`. Snapshot byte-identical.
+- **Commit:** `Sell-all M8: documents`
+
+## 4. Export and contract
+
+- **The intelligence document: no change** (`INTEL_SCHEMA_VERSION` stays 19). `sell_value` stays `E_post` per unit and `chance` stays the reference stack's. An installed desktop that lags `main` keeps reading the cloud's document with the meanings it knows. The rule for this batch: never change what an existing document field means; a later need adds a field under schema 20 through `ADDED_IN`.
+- **M2 changes the document's numbers, not its shape.** Until the desktop is updated its own `plan.post_chance` uses the old tail while the cloud's chances use the new one: a difference in chances, no break.
+- **`EXPORT_VERSION` 12 → 13, once, in M6**, on both sides in one commit. The app installs its addon at every start (SPEC §3.7.7), so a release carries both halves. An older addon shows FM35's message until then.
+- **The file states its mode** (`postValue`). The addon follows the file, so an addon from M6 against a file built in expected mode stays consistent with the dashboard.
+- **Do not deploy an addon from `main` onto the installed release** between M6 and the pre-release: test on the installed release's tag.
+- **`sellValue` in the market file keeps its meaning** (expected). The addon computes full value with `Fees.SaleNet`.
+- **SQLite:** unknown until C4. If a stored row gains a field, it is a new column with a default, in its own reviewed migration.
+
+## 5. Risks and open questions
+
+- **Cash against honesty.** On cash alone today's rule earned more in steady worlds, since buyer-share leaves more stock unsold. §0's targets accept that. If the user does not, the batch stops at M4.
+- **Slow gear below the reach of X = 2** (under about 0.67 sales a day) is held, not posted, while an item with *no* rate posts 1. Whether a single unit should need only one whole buyer over the span (not two) is not decided; it would depart from decision 3. M4's reach table is the evidence.
+- **Later windows and today's book** (P3). Counting today's cheaper units against a window days away starved sell-later posts when P34 tried it; ignoring them over-reads. SD5 and SD7 are the check.
+- **Undercutters are not in the sizing.** `L × u` arrivals take buyers the cap counted. The half is the only margin. Watch SD35's sell-through on a high-`u` item.
+- **`S` itself.** Busy gear over-reads and thin gear under-reads (SPEC §3.3.2); the cap inherits both.
+- **Not selling without a count** (P8): one expired listing can exclude an item.
+- **M7's snapshot diff is large.** Reviewing it by family is the control; a diff in a family the change should not touch is a finding.
+- **Two rules side by side** (full and expected) is permanent complexity. An item crossing the falling threshold changes cap and profit meaning between refreshes; the marker is what tells the user.
+- **Budgets.** Up to 72 hours summed per option, and a 24-row buyers string per exported item: bench in M4–M6.
+- **File sizes.** `TooltipView.lua`, `ViewModel.lua` and `MainWindow.lua` are near 1,000 lines; M7 adds wiring only.
