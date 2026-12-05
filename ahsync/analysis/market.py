@@ -13,7 +13,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
-from ahsync.engine import confidence, fees, lifetime_prices, patterns, prices, profile, risers, sell_through, sellprob
+from ahsync.engine import buy_timing, confidence, fees, lifetime_prices, patterns, prices, profile, risers, sell_through, sellprob
 from ahsync.engine.capacity import GEAR_CLASSES, slot_of
 from ahsync.engine.lifetime_prices import weighted_median
 from ahsync.engine.sales_profile import classify as classify_profile, held_busy
@@ -497,6 +497,21 @@ def movers_of(closes: list[tuple[int, int]], supply: list[tuple[int, int]], now_
     return risers.movers(closes[bisect_left(closes, (start_ms,)):], supply[bisect_left(supply, (start_ms,)):], now_ms)
 
 
+def cheap_fields(hourly: list[tuple[int, int]], med7: int | None, now_ms: int) -> dict[str, int | None]:
+    """The item's cheap facts as ItemIntel fields (SPEC §3.3 cheapSeen, §3.4B When mats are bought).
+
+    Args:
+        hourly: (hour start ms, close copper), ascending, less the unconfirmed suspect closes (med7's own closes).
+        med7: The 7-day median, copper, or None.
+        now_ms: Now, UTC ms.
+
+    Returns:
+        cheap_seen_ms, cheap_times7 and cheap_wait_h (buy_timing.cheap_facts), each None without hourly history.
+    """
+    facts = buy_timing.cheap_facts(hourly, med7, now_ms)
+    return {"cheap_seen_ms": facts.seen_ms, "cheap_times7": facts.times7, "cheap_wait_h": facts.wait_h}
+
+
 def analyze_item(item: ItemHistory, info: ItemInfo | None, now_ms: int, settings: MarketSettings) -> ItemIntel:
     """One item's intelligence from its stored history (SPEC §3.3).
 
@@ -574,7 +589,8 @@ def analyze_item(item: ItemHistory, info: ItemInfo | None, now_ms: int, settings
         supply14=median_daily_supply(item.hourly_supply, now_ms, 14),
         sell_chance=sell_chance_now(quote, base, now_ms, settings), unseen_per_day=unseen_per_day(item, week, volume),
         sold_med7=sold_med7, sold_units7=sold_units7, level=priced.level, level_source=priced.source,
-        level_units=priced.units, sold_curve=priced.curve, movers=movers_of(hourly, item.hourly_supply, now_ms))
+        level_units=priced.units, sold_curve=priced.curve, movers=movers_of(hourly, item.hourly_supply, now_ms),
+        **cheap_fields(hourly, med7, now_ms))
     return replace(intel, **window_lines(intel, quote, base, hourly, now_ms, settings))
 
 

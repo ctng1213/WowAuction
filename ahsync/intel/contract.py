@@ -19,7 +19,7 @@ from ahsync.engine.capacity import slot_of
 HOUR_MS = 3_600_000
 log = logging.getLogger(__name__)
 
-INTEL_SCHEMA_VERSION = 19      # 2: weekly patterns, windows, strength, curve (AR5); 3: profiles packed (W13); 4: cur_suspect (FM5);
+INTEL_SCHEMA_VERSION = 20      # 2: weekly patterns, windows, strength, curve (AR5); 3: profiles packed (W13); 4: cur_suspect (FM5);
                                # 5: median_daily_supply (V23); 6: observed_listing_turnover (V37); 7: volume_kind (D57);
                                # 8: closes_30d (TT23); 9: each window's forecast: expected price, executable quantity,
                                # confidence, and buying windows ranked by actionable value (W14, W15); 10: the cloud
@@ -37,7 +37,9 @@ INTEL_SCHEMA_VERSION = 19      # 2: weekly patterns, windows, strength, curve (A
                                # 17: per item the price level, its source, its sold units and the sold curve, and
                                # the settings' level_divides_by_pattern (SPEC §3.3 The price level, BZ71);
                                # 18: per item the sales profile, busy held 3 days (SPEC §3.3 Sales profiles, BZ73);
-                               # 19: per item the sudden movers, its riser and faller records (SPEC §3.3.7, BZ75)
+                               # 19: per item the sudden movers, its riser and faller records (SPEC §3.3.7, BZ75);
+                               # 20: per item the cheap facts: cheap_seen_ms, cheap_times7, cheap_wait_h (SPEC §3.3,
+                               # §3.4B When mats are bought, BZ77)
 # Fields each schema added, so to_json can write the previous schema for older readers (SPEC §2.4, BZ18).
 ADDED_IN = {10: {"document": ("catalog", "coverage", "settings", "ages_at_ms"),
                  "item": ("last_hour", "recent_closes", "recent_sold", "recent_listed", "recent_units")},
@@ -52,7 +54,8 @@ ADDED_IN = {10: {"document": ("catalog", "coverage", "settings", "ages_at_ms"),
             17: {"document": (), "item": ("level", "level_source", "level_units", "sold_curve"),
                  "settings": ("level_divides_by_pattern",)},
             18: {"document": (), "item": ("sales_profile",)},
-            19: {"document": (), "item": ("movers",)}}
+            19: {"document": (), "item": ("movers",)},
+            20: {"document": (), "item": ("cheap_seen_ms", "cheap_times7", "cheap_wait_h")}}
 COMPACT_SINCE = 14             # the schema from which profiles are run-length coded and items written as rows (BZ47)
 PROFILE_FIELDS = ("how", "how_weeks", "sales_how", "sales_weeks", "supply_how", "supply_weeks")
 
@@ -180,6 +183,13 @@ class ItemIntel:
     # Schema 19 (SPEC §3.3.7, BZ75): the open riser episode, the faller one, both (riser first) or none (engine.risers).
     # Empty in older documents, and for an item whose record a reader found malformed (FM93).
     movers: tuple[risers.Mover, ...] = ()
+    # Schema 20 (SPEC §3.3 cheapSeen, BZ77): from the 7 days of hourly closes med7 reads, the start of the newest hour
+    # at or under med7 (the hourly mode moves it to the hour of a cheaper snapshot), the dear spells that came back and
+    # their median length in hours (engine.buy_timing.cheap_facts). None in older documents, when med7 is not from
+    # hourly closes, and for an item whose fields a reader found malformed (FM96): its mats are then bought now.
+    cheap_seen_ms: int | None = None
+    cheap_times7: int | None = None
+    cheap_wait_h: int | None = None
 
 
 @dataclass(frozen=True)
@@ -475,6 +485,32 @@ def _mover(record: object) -> risers.Mover:
     return risers.Mover(**{**record, "days": tuple(days)})
 
 
+CHEAP_FIELDS = ("cheap_seen_ms", "cheap_times7", "cheap_wait_h")
+
+
+def read_cheap(key: str, item: dict, latest_ms: int) -> dict:
+    """An item's cheap facts as a document gives them, or all three None when any is malformed (SPEC §3.3, FM96).
+
+    A document crosses a trust boundary, and a bad fact must never make a buy wait: without them a mat is bought now.
+
+    Args:
+        key: The item key as the document writes it.
+        item: The item's fields; the three are read, not changed.
+        latest_ms: The document's newest observation time, UTC ms: no cheap hour can be later.
+
+    Returns:
+        {name: value} for the three fields: as given when each is None or a whole number in range (cheap_seen_ms at
+        most latest_ms), else all None (logged with the key).
+    """
+    seen, times, wait = (item.get(name) for name in CHEAP_FIELDS)
+    ok = (all(name in item for name in CHEAP_FIELDS) and (seen is None or (_count(seen, 0) and seen <= latest_ms))
+          and (times is None or _count(times, 0)) and (wait is None or _count(wait, 0)))
+    if ok:
+        return {name: item[name] for name in CHEAP_FIELDS}
+    log.warning("item %r: malformed cheap facts dropped", key)      # %r: the key is not yet checked
+    return dict.fromkeys(CHEAP_FIELDS)
+
+
 def _count(value: object, least: int) -> bool:
     """Whether a value is a whole number (not a bool) of at least `least`.
 
@@ -530,6 +566,8 @@ def from_json(text: str) -> MarketIntelligence:
             item["sold_curve"] = tuple(item["sold_curve"])
         if "movers" in item:
             item["movers"] = read_movers(key, item["movers"])
+        if "cheap_seen_ms" in item:
+            item.update(read_cheap(key, item, max(body["built_ms"], body.get("observations_until_ms") or 0)))
         items[int(key)] = ItemIntel(**item)
     catalog = {int(k): tuple(v) for k, v in body.get("catalog", {}).items()}
     coverage = tuple(tuple(r) for r in body.get("coverage", ()))

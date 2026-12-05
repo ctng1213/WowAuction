@@ -126,6 +126,24 @@ def test_a_republish_of_the_same_state_writes_the_same_bytes(tmp_path):
     assert again.sha256 == pointer.sha256 and to_json(replace(doc)) == to_json(doc)
 
 
+def test_BZ78_the_hourly_run_moves_cheap_seen_to_the_hour_of_a_snapshot_at_or_under_med7(tmp_path):
+    old_seen = BUILT // HOUR * HOUR - 50 * HOUR
+    linen = replace(DAILY.items[LINEN], med7=120, cheap_seen_ms=old_seen, cheap_times7=4, cheap_wait_h=6)
+    daily = replace(DAILY, items={**DAILY.items, LINEN: linen})
+    data, intel_store = LocalStore(tmp_path / "data"), LocalStore(tmp_path / "intel")
+    for stamp_ms, envelope in ((A_MS, SNAP_A), (B_MS, SNAP_B)):
+        data.put(raw_key(M, stamp_ms), envelope)
+    publish(intel_store, daily)
+    run_hourly(data, intel_store, M)
+    assert read_latest(intel_store, M)[0].items[LINEN].cheap_seen_ms == old_seen       # 125 > 120: unchanged
+    data.put(raw_key(M, C_MS), SNAP_C)                                                  # Linen at 118
+    run_hourly(data, intel_store, M)
+    doc = read_latest(intel_store, M)[0]
+    assert (doc.items[LINEN].cheap_seen_ms, doc.items[LINEN].cheap_times7, doc.items[LINEN].cheap_wait_h) == (
+        C_MS // HOUR * HOUR, 4, 6)                                                       # the counts stay daily
+    assert doc.items[SPAULDERS].cheap_seen_ms is None                                   # no facts: none made up
+
+
 def test_an_hourly_summary_keeps_each_items_movers_untouched(tmp_path):
     from ahsync.engine.risers import Mover
     rise = Mover("up", 100, 125, 130, 3, "holding", 14, 9, (None,) * 11 + (100, 130, 125))

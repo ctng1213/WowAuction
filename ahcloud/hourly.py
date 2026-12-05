@@ -135,6 +135,8 @@ def apply_snapshot(intel: MarketIntelligence, new: SnapshotObservation, flow: di
             continue
         vendor = intel.catalog.get(key, (None, None, None, 0))[3] or 0
         quote = Quote(low[0], low[1], tuple(books[key]))
+        if i.cheap_seen_ms is not None and i.med7 is not None and low[0] <= i.med7:   # back at the median (BZ78)
+            rings["cheap_seen_ms"] = new.at_ms // HOUR_MS * HOUR_MS
         items[key] = replace(reprice_item(i, quote, new.at_ms, settings, int(vendor), ring_closes(closes)), **rings)
     return replace(intel, items=items, observations_until_ms=new.at_ms, ages_at_ms=new.at_ms)
 

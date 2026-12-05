@@ -172,12 +172,12 @@ flowchart TD
   Export -->|/reload| Addon[Addon: Movers tab, tooltip line,<br/>login notice · UI/MoversView.lua · planned AM2–AM3]
 ```
 
-**Timed mat buys (SPEC §3.4B When mats are bought, §3.4F.10; `docs/plans/timed-buys.md`; planned TB1–TB4): the buy advice's path.** One pure rule, three new fields on the summary contract, six columns on the plan's actions. The plan stays stateless: every full refresh decides again.
+**Timed mat buys (SPEC §3.4B When mats are bought, §3.4F.10; `docs/plans/timed-buys.md`; TB1 built, TB2–TB4 planned): the buy advice's path.** One pure rule, three new fields on the summary contract, six columns on the plan's actions. The plan stays stateless: every full refresh decides again.
 
 ```mermaid
 flowchart TD
-  Hist[(history: candles_h1<br/>the 7 days of hourly closes med7 reads)] -->|the daily full analysis| Facts[engine/buy_timing.py cheap_facts<br/>cheap_seen_ms, cheap_times7, cheap_wait_h · planned TB1]
-  Facts --> Doc[(market summary schema 20<br/>19 and 20 published side by side · planned TB1)]
+  Hist[(history: candles_h1<br/>the 7 days of hourly closes med7 reads)] -->|the daily full analysis| Facts[engine/buy_timing.py cheap_facts<br/>cheap_seen_ms, cheap_times7, cheap_wait_h · built TB1]
+  Facts --> Doc[(market summary schema 20<br/>19 and 20 published side by side · built TB1)]
   Doc -->|CloudFront, the existing poll| IntelLocal[(intel store)]
   IntelLocal --> Plan[craft_plan.chain_actions + buy_timing.decide<br/>buy now, give up or wait; net_target;<br/>cooldown stock uses · planned TB2–TB3]
   Plan --> Actions[(actions: limit_price, buy_timing, cheap_times,<br/>cheap_wait_h, stock_uses, net_target<br/>database schema 36 · planned TB2)]
