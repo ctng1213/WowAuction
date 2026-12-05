@@ -620,6 +620,8 @@ class CraftInput:
     cooldown: str               # "ready", a time left, or ""
     note: str                   # chain, bought mats, why crafts stop
     lines: tuple[str, ...] = () # one per mat, by source (craft_lines, D44)
+    target: tuple[str | None, str | None] = (None, None)   # a planned chain's second profit and its hover
+                                # (plan_chains.target_cells, D124); never sorted or totalled (D127)
 
 
 def craft_row(c: CraftInput, total_gold: int) -> dict:
@@ -630,7 +632,8 @@ def craft_row(c: CraftInput, total_gold: int) -> dict:
         total_gold: All your characters' gold, in copper, for risk.
 
     Returns:
-        Row dict with display cells and numeric "sort" keys.
+        Row dict with display cells and numeric "sort" keys; "profit_target" and "profit_hover" are None unless a
+        planned chain's mats wait (D124).
     """
     risk_text, amber = risk(c.mat_gold, total_gold)
     return {
@@ -638,7 +641,8 @@ def craft_row(c: CraftInput, total_gold: int) -> dict:
         "crafter": c.crafter, "source": c.source,
         "crafts": c.crafts, "mats_each": c.cells.each, "mats_total": c.cells.total,
         "value_each": money(c.value_each), "profit": signed_money(c.profit),
-        "profit_class": "pos" if c.profit > 0 else "neg", **_market_cells(c.market),
+        "profit_class": "pos" if c.profit > 0 else "neg", "profit_target": c.target[0], "profit_hover": c.target[1],
+        **_market_cells(c.market),
         "risk": risk_text, "risk_amber": amber, "cooldown": c.cooldown,
         "note": "; ".join(part for part in ((c.cells.note,) if not c.lines else ()) + (c.note,) if part),
         "lines": list(c.lines),

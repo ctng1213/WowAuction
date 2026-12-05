@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ahsync.engine.plan import PlanAction
-from ahsync.engine.plan_chains import buy_line, clock, first_line
+from ahsync.engine.plan_chains import advice_line, clock, first_line, target_cells
 from ahsync.engine.views import money
 
 
@@ -88,7 +88,8 @@ def chain_lines(c: CraftChain, names: dict[int, str], offset_ms: int) -> tuple[s
 
     Returns:
         E.g. "buy 22 Copper Ore on the AH · 50s 82c", "craft 22 Copper Bar first",
-        "post Sat 09:00, for the 18:00 peak".
+        "post Sat 09:00, for the 18:00 peak"; a timed or stock buy reads as plan_chains.advice_line writes it, "now"
+        being the buy's own price (D125, D126).
     """
     def name(key: int) -> str:
         """An item's name.
@@ -100,7 +101,7 @@ def chain_lines(c: CraftChain, names: dict[int, str], offset_ms: int) -> tuple[s
             Its name, or its key.
         """
         return names.get(key, str(key))
-    lines = [buy_line(b.qty, name(b.key), b.source == "vendor", (b.price or 0) * b.qty) for b in c.buys]   # D62 too
+    lines = [advice_line(b, name(b.key), b.source == "vendor", b.price) for b in c.buys]   # D62 too; TB4 advice
     lines += [first_line(a.qty, name(a.key)) for a in c.intermediates]
     s = c.sale
     if s is None:

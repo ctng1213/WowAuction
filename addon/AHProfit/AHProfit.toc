@@ -47,6 +47,7 @@ Recommend\Adapt.lua
 UI\ViewModel.lua
 UI\DoNext.lua
 UI\PlanView.lua
+UI\BuyAdvice.lua
 UI\PortfolioView.lua
 UI\DoNextLines.lua
 UI\CraftView.lua

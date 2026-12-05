@@ -1,8 +1,12 @@
 """Tests for ahsync/engine/planned_crafts.py: the plan's craft chains on the Craft pages (D56)."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 from ahsync.engine.plan import PlanAction
+from ahsync.engine.plan_chains import target_cells
 from ahsync.engine.planned_crafts import chain_lines, craft_chains
+from ahsync.engine.views import CraftInput, craft_money, craft_row, market_activity
 
 SAT10, SAT18, SUN23 = 1760176800000, 1760205600000, 1760313360000   # Sat 11 Oct 2025 10:00 and 18:00, Sun 23:56 UTC
 COPPER_ORE, TIN_ORE, COPPER_BAR, TIN_BAR, BRONZE = 2770, 2771, 2840, 3576, 2841
@@ -71,3 +75,54 @@ def test_D59_a_chains_profit_is_counted_once_on_the_craft_page():
     assert chain.net == 971                                                      # +9s 71c, as on Today; never 19s 42c
     no_step = [act("craft", 6217, 1, "craft:1"), act("post", 6217, 1, "craft:1", price=4099, net=971)]
     assert craft_chains(no_step)[0].net == 971                                   # no profit step: the post's own net
+
+
+# ---------------------------------------------------------------- timed buys (TB4)
+
+LEATHER, KIT, CRYSTAL, THORIUM, ARCANITE = 4304, 15564, 12363, 12359, 12360
+TIMED_NAMES = {**NAMES, LEATHER: "Thick Leather", KIT: "Rugged Armor Kit", CRYSTAL: "Arcane Crystal",
+               THORIUM: "Thorium Bar", ARCANITE: "Arcanite Bar"}
+
+
+def kit_chain(**buy_changes) -> list[PlanAction]:
+    """TB7's chain: 20 Thick Leather waiting at 1g 35s for 1g 20s (TB13's evidence), the kit (2g 10s; 5g 10s at the
+    target), its post."""
+    buy = replace(act("buy", LEATHER, 20, "craft:kit", price=13_500, source="ah"), limit_price=12_000, buy_timing="w",
+                  cheap_times=6, cheap_wait_h=5)
+    craft = replace(act("craft", KIT, 1, "craft:kit", at_ms=SAT10 + 60_000, net=21_000.0), net_target=51_000.0)
+    post = act("post", KIT, 1, "craft:kit", at_ms=SAT18, price=400_000, net=21_000.0, peak_ms=SAT18 + 3_600_000)
+    return [replace(buy, **buy_changes), craft, post]
+
+
+def test_D125_the_craft_pages_planned_row_shows_the_waiting_buy_and_then_the_give_up():
+    [c] = craft_chains(kit_chain())
+    assert chain_lines(c, TIMED_NAMES, 0)[0] == ("buy 20 Thick Leather at or under 1g 20s (now 1g 35s) · reached 6 "
+                                                 "times in the last 7 days, usually within 5 h")
+    assert target_cells(c.net, c.final.net_target)[0] == "+5g 10s at the target"
+    [g] = craft_chains(kit_chain(buy_timing="g", cheap_times=None, cheap_wait_h=None))
+    assert chain_lines(g, TIMED_NAMES, 0)[0] == "buy 20 Thick Leather now · not at or under 1g 20s in 3 days"
+
+
+def test_D126_the_planned_rows_stock_lines_carry_cost_and_no_profit():
+    chain = [act("buy", CRYSTAL, 1, "craft:a", price=330_000, source="ah"),
+             act("buy", THORIUM, 1, "craft:a", price=10_000, source="ah"),
+             replace(act("buy", CRYSTAL, 3, "craft:a", price=330_000, source="ah"), stock_uses=3),
+             replace(act("buy", THORIUM, 3, "craft:a", price=10_000, source="ah"), stock_uses=3),
+             act("craft", ARCANITE, 1, "craft:a", at_ms=SAT10 + 60_000, net=110_000.0)]
+    [c] = craft_chains(chain)
+    assert list(chain_lines(c, TIMED_NAMES, 0)[:4]) == [
+        "buy 1 Arcane Crystal on the AH · 33g", "buy 1 Thorium Bar on the AH · 1g",
+        "also buy 3 Arcane Crystal for the next 3 uses · 99g", "also buy 3 Thorium Bar for the next 3 uses · 3g"]
+    assert (c.net, c.mat_gold) == (110_000.0, 1_360_000)                      # Net +11g, Cost 136g
+
+
+def test_D127_the_second_profit_never_sorts_the_craft_page():
+    three = [act("buy", TIN_ORE, 1, "craft:tin", price=100, source="ah"),
+             act("craft", TIN_BAR, 1, "craft:tin", net=30_000.0)]
+    assert [c.final.key for c in craft_chains(kit_chain() + three)] == [TIN_BAR, KIT]    # 3g before 2g 10s
+    pair = market_activity(None, None, None, None, None)
+    row = craft_row(CraftInput(0, "Rugged Armor Kit", 1, "Leatherworking", "Amaya", "Plan", 1,
+                               craft_money(1, 270_000, {}, TIMED_NAMES), 270_000, 400_000.0, 21_000.0, pair, "", "",
+                               (), target_cells(21_000.0, 51_000.0)), 0)
+    assert (row["profit"], row["profit_target"], row["sort"]["profit"]) == ("+2g 10s", "+5g 10s at the target", 21_000)
+    assert row["profit_hover"].endswith("Today's prices give +2g 10s.")

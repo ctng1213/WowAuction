@@ -1,0 +1,223 @@
+Frame AHProfitWindow 680,360 560x360
+  Texture - 682,362 556x28
+  Texture - 682,390 556x1
+  FontString - 692,370 53x12 "AHProfit"
+  FontString - 755,371 259x10 "Grommash · Horde · plan 08:53"
+  Button AHProfitWindowClose 1212,364 24x24
+  Frame AHProfitWindowAge 1110,367 96x18
+    FontString - 1136,371 44x10 "data now"
+  Button AHProfitWindowRefresh 1020,366 84x20 "Refresh Plan"
+  Button AHProfitWindowTabPortfolio 690,396 60x22 "Portfolio"
+  Button AHProfitWindowTabDisenchant 752,396 65x22 "Disenchant"
+  Button AHProfitWindowTabCraft 819,396 38x22 "Craft"
+  Button AHProfitWindowTabCooldowns 859,396 60x22 "Cooldowns"
+  Button AHProfitWindowTabFlip 921,396 32x22 "Flip"
+  Button AHProfitWindowTabInventory 955,396 60x22 "Inventory"
+  Button AHProfitWindowTabReservations 1017,396 76x22 "Reservations"
+  Texture - 682,418 556x1
+  Button AHProfitWindowMinChance 1100,396 130x20 "Min chance: 50%   " (hidden)
+  Button AHProfitWindowDetails 1040,396 56x20 "Details" (hidden)
+  Frame AHProfitWindowHeadertoday 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeaderdisenchant 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeadercraft 690,420 526x20
+    FontString - 1178,420 34x20 "Risk"
+    Button - 1178,420 34x20
+    FontString - 1123,420 52x20 "Volume"
+    Button - 1123,420 52x20
+    FontString - 1074,420 46x20 "Chance"
+    Button - 1074,420 46x20
+    FontString - 1001,420 70x20 "Profit"
+    Button - 1001,420 70x20
+    FontString - 942,420 56x20 "Mats"
+    Button - 942,420 56x20
+    FontString - 911,420 28x20 "×"
+    Button - 911,420 28x20
+    FontString - 862,420 46x20 "Source"
+    Button - 862,420 46x20
+    FontString - 693,420 166x20 "Item"
+    Button - 693,420 166x20
+  Frame AHProfitWindowHeaderflip 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeaderinventory 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeaderreservations 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeadercooldowns 690,420 526x20 (hidden)
+  Button AHProfitWindowTop 690,420 526x20 (hidden)
+  Frame AHProfitWindowList 690,442 540x240
+    Frame AHProfitWindowRow1 690,442 526x20
+      Texture - 692,442 522x1
+      FontString - 1178,442 34x20 "—"
+      FontString - 1123,442 52x20 "4/day"
+      FontString - 1074,442 46x20 "—"
+      FontString - 1001,442 70x20 "+11  "
+      FontString - 942,442 56x20 "136  "
+      FontString - 911,442 28x20 "×1"
+      FontString - 862,442 46x20 "Plan"
+      FontString - 693,442 166x20 "Arcanite Bar"
+      Button - 693,442 98x24 (hidden)
+      Button - 794,438 40x28 (hidden)
+      Button - 837,438 58x28 (hidden)
+      Button - 898,438 66x28 (hidden)
+      Button - 967,438 54x28 (hidden)
+      Button - 1024,438 56x28 (hidden)
+      Button - 1083,438 66x28 (hidden)
+      Button - 1152,438 60x28 (hidden)
+    Frame AHProfitWindowRow2 690,462 526x20
+      Button - 693,462 98x24 (hidden)
+      Button - 794,458 40x28 (hidden)
+      Button - 837,458 58x28 (hidden)
+      Button - 898,458 66x28 (hidden)
+      Button - 967,458 54x28 (hidden)
+      Button - 1024,458 56x28 (hidden)
+      Button - 1083,458 66x28 (hidden)
+      Button - 1152,458 60x28 (hidden)
+      FontString - 693,462 519x20 "buy 1 Arcane Crystal on the AH · 33  "
+    Frame AHProfitWindowRow3 690,482 526x20
+      Button - 693,482 98x24 (hidden)
+      Button - 794,478 40x28 (hidden)
+      Button - 837,478 58x28 (hidden)
+      Button - 898,478 66x28 (hidden)
+      Button - 967,478 54x28 (hidden)
+      Button - 1024,478 56x28 (hidden)
+      Button - 1083,478 66x28 (hidden)
+      Button - 1152,478 60x28 (hidden)
+      FontString - 693,482 519x20 "buy 1 Thorium Bar on the AH · 1  "
+    Frame AHProfitWindowRow4 690,502 526x20
+      Button - 693,502 98x24 (hidden)
+      Button - 794,498 40x28 (hidden)
+      Button - 837,498 58x28 (hidden)
+      Button - 898,498 66x28 (hidden)
+      Button - 967,498 54x28 (hidden)
+      Button - 1024,498 56x28 (hidden)
+      Button - 1083,498 66x28 (hidden)
+      Button - 1152,498 60x28 (hidden)
+      FontString - 693,502 519x20 "also buy 3 Arcane Crystal for the next 3 uses · 99  "
+    Frame AHProfitWindowRow5 690,522 526x20
+      Button - 693,522 98x24 (hidden)
+      Button - 794,518 40x28 (hidden)
+      Button - 837,518 58x28 (hidden)
+      Button - 898,518 66x28 (hidden)
+      Button - 967,518 54x28 (hidden)
+      Button - 1024,518 56x28 (hidden)
+      Button - 1083,518 66x28 (hidden)
+      Button - 1152,518 60x28 (hidden)
+      FontString - 693,522 519x20 "also buy 3 Thorium Bar for the next 3 uses · 3  "
+    Frame AHProfitWindowRow6 690,542 526x20
+      Button - 693,542 98x24 (hidden)
+      Button - 794,538 40x28 (hidden)
+      Button - 837,538 58x28 (hidden)
+      Button - 898,538 66x28 (hidden)
+      Button - 967,538 54x28 (hidden)
+      Button - 1024,538 56x28 (hidden)
+      Button - 1083,538 66x28 (hidden)
+      Button - 1152,538 60x28 (hidden)
+      FontString - 693,542 519x20 "post it at the AH"
+    Frame AHProfitWindowRow7 690,562 526x20
+      Texture - 692,562 522x1
+      FontString - 1178,562 34x20 "—"
+      FontString - 1123,562 52x20 "6/day"
+      FontString - 1074,562 46x20 "90%   "
+      FontString - 1001,562 70x20 "+2   10  "
+      FontString - 942,562 56x20 "28  "
+      FontString - 911,562 28x20 "×1"
+      FontString - 862,562 46x20 "Plan"
+      FontString - 693,562 166x20 "Thick Armor Kit"
+      Button - 693,562 98x24 (hidden)
+      Button - 794,558 40x28 (hidden)
+      Button - 837,558 58x28 (hidden)
+      Button - 898,558 66x28 (hidden)
+      Button - 967,558 54x28 (hidden)
+      Button - 1024,558 56x28 (hidden)
+      Button - 1083,558 66x28 (hidden)
+      Button - 1152,558 60x28 (hidden)
+    Frame AHProfitWindowRow8 690,582 526x20
+      Button - 693,582 98x24 (hidden)
+      Button - 794,578 40x28 (hidden)
+      Button - 837,578 58x28 (hidden)
+      Button - 898,578 66x28 (hidden)
+      Button - 967,578 54x28 (hidden)
+      Button - 1024,578 56x28 (hidden)
+      Button - 1083,578 66x28 (hidden)
+      Button - 1152,578 60x28 (hidden)
+      FontString - 693,582 519x20 "+5   10   at the target"
+    Frame AHProfitWindowRow9 690,602 526x20
+      Button - 693,602 98x24 (hidden)
+      Button - 794,598 40x28 (hidden)
+      Button - 837,598 58x28 (hidden)
+      Button - 898,598 66x28 (hidden)
+      Button - 967,598 54x28 (hidden)
+      Button - 1024,598 56x28 (hidden)
+      Button - 1083,598 66x28 (hidden)
+      Button - 1152,598 60x28 (hidden)
+      FontString - 693,602 519x20 "buy 20 Thick Leather at or under 1   20   (now 1   35  )"
+    Frame AHProfitWindowRow10 690,622 526x20
+      Button - 693,622 98x24 (hidden)
+      Button - 794,618 40x28 (hidden)
+      Button - 837,618 58x28 (hidden)
+      Button - 898,618 66x28 (hidden)
+      Button - 967,618 54x28 (hidden)
+      Button - 1024,618 56x28 (hidden)
+      Button - 1083,618 66x28 (hidden)
+      Button - 1152,618 60x28 (hidden)
+      FontString - 693,622 519x20 "  reached 6 times in the last 7 days, usually within 5 h"
+    Frame AHProfitWindowRow11 690,642 526x20
+      Button - 693,642 98x24 (hidden)
+      Button - 794,638 40x28 (hidden)
+      Button - 837,638 58x28 (hidden)
+      Button - 898,638 66x28 (hidden)
+      Button - 967,638 54x28 (hidden)
+      Button - 1024,638 56x28 (hidden)
+      Button - 1083,638 66x28 (hidden)
+      Button - 1152,638 60x28 (hidden)
+      FontString - 693,642 519x20 "buy 2 Rune Thread from a vendor · 1  "
+    Frame AHProfitWindowRow12 690,662 526x20
+      Button - 693,662 98x24 (hidden)
+      Button - 794,658 40x28 (hidden)
+      Button - 837,658 58x28 (hidden)
+      Button - 898,658 66x28 (hidden)
+      Button - 967,658 54x28 (hidden)
+      Button - 1024,658 56x28 (hidden)
+      Button - 1083,658 66x28 (hidden)
+      Button - 1152,658 60x28 (hidden)
+      FontString - 693,662 519x20 "post it now at 40  "
+    Frame AHProfitDoNextLine1 690,442 526x20 (hidden)
+    Frame AHProfitDoNextLine2 690,462 526x18 (hidden)
+    Frame AHProfitDoNextLine3 690,480 526x20 (hidden)
+    Frame AHProfitDoNextLine4 690,500 526x32 (hidden)
+    Frame AHProfitDoNextLine5 690,532 526x20 (hidden)
+    Frame AHProfitDoNextLine6 690,552 526x32 (hidden)
+    Frame AHProfitDoNextLine7 690,584 526x20 (hidden)
+    Frame AHProfitDoNextLine8 690,604 526x20 (hidden)
+    Frame AHProfitDoNextLine9 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine10 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine11 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine12 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine13 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine14 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine15 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine16 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine17 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine18 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine19 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine20 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine21 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine22 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine23 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine24 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine25 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine26 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine27 690,624 526x20 (hidden)
+    Frame AHProfitDoNextLine28 690,624 526x20 (hidden)
+  Button AHProfitWindowCdChar1 690,422 84x20 (hidden)
+  Button AHProfitWindowCdChar2 776,422 84x20 (hidden)
+  Button AHProfitWindowCdChar3 862,422 84x20 (hidden)
+  Button AHProfitWindowCdChar4 948,422 84x20 (hidden)
+  Button AHProfitWindowCdChar5 1034,422 84x20 (hidden)
+  Button AHProfitWindowCdChar6 1120,422 84x20 (hidden)
+  Button AHProfitWindowCdChar7 690,444 84x20 (hidden)
+  Button AHProfitWindowCdChar8 776,444 84x20 (hidden)
+  Button AHProfitWindowCdChar9 862,444 84x20 (hidden)
+  Button AHProfitWindowCdChar10 948,444 84x20 (hidden)
+  Button AHProfitWindowCdChar11 1034,444 84x20 (hidden)
+  Button AHProfitWindowCdChar12 1120,444 84x20 (hidden)
+  Texture - 682,691 556x1
+  FontString - 692,700 469x10 "2 planned · 0 of -2 known recipes pay now"
+  FontString - 1173,700 55x10 "Budget 0  "

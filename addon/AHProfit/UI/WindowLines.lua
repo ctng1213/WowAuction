@@ -45,7 +45,19 @@ function WindowLines.NameArrived(itemId, success)
   return success ~= false
 end
 
---- An item's look for the view model: saved name, cache name (or one seen this session) and market activity.
+--- An item's price now: the cheapest ask of a scan newer than the market file, else the file's (A126).
+---@param key number
+---@return number|nil  Copper each; nil when not listed or unknown
+function WindowLines.NowPrice(key)
+  local _, newest = Market.Times()
+  local levels = Live.Item(key, newest)
+  if levels then return levels[1] and levels[1].price or nil end
+  local item = Market.Item(key)
+  return item and item.cur
+end
+
+--- An item's look for the view model: saved name, cache name (or one seen this session), market activity and its
+--- price now (look.now, WindowLines.NowPrice: what a timed buy compares with its target, A127).
 --- Side effects: marks the item awaited (missingName) while it is unnamed and has tries left (A121).
 ---@param key number
 ---@return table
@@ -62,7 +74,9 @@ function WindowLines.LookOf(key)
   elseif not (saved and saved[key]) and (nameTries[base] or 0) < WindowLines.NAME_TRIES then
     WindowLines.missingName, waitingFor[base] = true, true
   end
-  return VM.Look(key, Market.Item(key), saved and saved[key], name, quality, sellPrice)
+  local look = VM.Look(key, Market.Item(key), saved and saved[key], name, quality, sellPrice)
+  look.now = WindowLines.NowPrice(key)
+  return look
 end
 local LookOf = WindowLines.LookOf
 
@@ -427,7 +441,8 @@ local function PortfolioLines(charId, nowMs, offset, minChance, details)
   local ctx = { nowMs = nowMs, offsetMs = offset, lookOf = LookOf, itemOf = Market.Item, levelsOf = LevelsOf,
                 liveGold = Adapter.Money(), charId = charId, skills = ((DB.Get() or {}).professions or {})[charId],
                 dataStale = dataMs ~= nil and nowMs - dataMs > VM.STALE_MS, mails = mails, allActions = Plan.AllActions(),
-                incoming = Plan.IncomingMail(charId), decisions = decisions, minChance = minChance, details = details }
+                incoming = Plan.IncomingMail(charId), decisions = decisions, minChance = minChance, details = details,
+                timed = VM.TimedCrafts(Plan.CharacterActions(charId), LookOf) }          -- waiting mats (A126)
   local view = PV.Build(Adapt.Current(), snapshot, Plan.LivePositions(charId), ctx)   -- local positions too (A81)
   local lines = AHProfit.DoNextLines.Lines(view, { details = details, itemWidth = itemW, whenWidth = whenW,
     noteWidth = noteW, lookOf = LookOf, nowMs = nowMs, offsetMs = offset })

@@ -155,7 +155,10 @@ local function PlannedRow(craft, chain, lookOf, totalGold, nowMs, offsetMs)
     if a.kind == "buy" then
       local cost = (a.price or 0) * a.qty
       mats = mats + cost
-      notes[#notes + 1] = ViewModel.BuyLine(a.qty, lookOf(a.key).name, a.vendor, cost)   -- Today's wording too (A71)
+      local mat = lookOf(a.key)
+      local line, evidence = ViewModel.AdviceParts(a, mat.name, mat.now)   -- Today's wording too (A71); advice (A126)
+      notes[#notes + 1] = line
+      if evidence then notes[#notes + 1] = "  " .. evidence end            -- its own line: notes never wrap (UI35)
     elseif a.kind ~= "craft" and a.key == craft.key and not post then
       post = a
     end
@@ -166,13 +169,15 @@ local function PlannedRow(craft, chain, lookOf, totalGold, nowMs, offsetMs)
   notes[#notes + 1] = SaleNote(post, nowMs, offsetMs)
   local risk, amber = ViewModel.Risk(mats, totalGold)
   local chance = post and post.chance
+  local target, hover = ViewModel.TargetCells(craft, chain, net, lookOf)   -- never sorted or totalled (A126)
   return {
     key = craft.key, item = look.name, quality = look.quality, kind = "craft", source = "Plan", crafts = "×" .. craft.qty,
     mats = mats > 0 and ViewModel.Money(mats) or "—", profit = ViewModel.SignedMoney(net),
     netColor = net > 0 and "pos" or "neg", chance = chance and (chance .. "%") or "—",
     dot = chance and ViewModel.Level(look.conf) or nil,
     volume = look.soldPerDay and (ViewModel.RoundHalfUp(look.soldPerDay) .. "/day") or "—",
-    risk = risk, riskAmber = amber, notes = notes, planned = true, netCopper = net,
+    risk = risk, riskAmber = amber, notes = notes, planned = true, netCopper = net, profitTarget = target,
+    profitHover = hover,
   }
 end
 

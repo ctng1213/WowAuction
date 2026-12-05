@@ -562,6 +562,7 @@ local function Fill(row, line)
     FillRow(row, line, set)
   elseif kind == "note" then
     row.note:SetText(VM.WithCoins(line.text))
+    row.tip = line.tip                                   -- a craft's profit at the target explains itself (A126)
   elseif kind == "foot" then
     row.note:SetText(VM.WithCoins(line.text))
   elseif kind == "section" then

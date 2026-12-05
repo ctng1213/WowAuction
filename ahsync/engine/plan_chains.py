@@ -12,9 +12,11 @@ from __future__ import annotations
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Protocol
 
+from ahsync.engine.buy_timing import GIVE_UP_HOURS
 from ahsync.engine.transit import Transit
-from ahsync.engine.views import money, round_half_up
+from ahsync.engine.views import money, round_half_up, signed_money
 
 LEFT_OUT = ("hold", "vendor")          # never a Today or Week row, and in no total (D64)
 FOLDS = ("buy", "craft")               # step kinds that fold into their chain's row
@@ -42,6 +44,12 @@ class ViewAction:
     to_char: str | None = None     # a mail's recipient (C22)
     done_at: int | None = None     # when it was done, UTC ms (history), else None
     deposit: int | None = None     # posts: the deposit, copper (the only gold a post can lose); None when unknown
+    limit_price: int | None = None # a timed mat buy (TB4): its target, copper; None when it has none
+    buy_timing: str | None = None  # "w" waits for the target, "g" gave up and buys now; None: an ordinary buy
+    cheap_times: int | None = None # the evidence: returns to the target counted in 7 days, and their median hours
+    cheap_wait_h: int | None = None
+    stock_uses: int | None = None  # a cooldown's stock buy: the further uses it is for (CD44)
+    net_target: float | None = None  # a chain's craft with a waiting buy: its profit at the target, copper
 
 
 @dataclass(frozen=True)
@@ -131,6 +139,107 @@ def buy_line(qty: int, name: str, vendor: bool, cost_copper: float) -> str:
         "buy 76 Empty Vial from a vendor · 15s 20c" or "buy 22 Copper Ore on the AH · 50s 82c".
     """
     return f"buy {qty} {name} {'from a vendor' if vendor else 'on the AH'} · {money(cost_copper)}"
+
+
+class TimedBuy(Protocol):
+    """What a buy line reads from a mat buy: a ViewAction or an engine.plan.PlanAction (TB4)."""
+
+    qty: int
+    price: int | None
+    limit_price: int | None
+    buy_timing: str | None
+    cheap_times: int | None
+    cheap_wait_h: int | None
+    stock_uses: int | None
+
+
+def evidence_text(times: int | None, wait_h: int | None) -> str:
+    """How often a waiting mat came back to its target, for its buy line (SPEC §3.4B, TB13, D125).
+
+    Args:
+        times: Dear spells that came back in the last 7 days; None or 0 when none was counted.
+        wait_h: Their median length, hours; None when none was counted.
+
+    Returns:
+        " · reached 6 times in the last 7 days, usually within 5 h" (" · reached once ..., within 5 h" for one);
+        "" when no return was counted.
+    """
+    if not times or wait_h is None:
+        return ""
+    if times == 1:
+        return f" · reached once in the last 7 days, within {wait_h} h"
+    return f" · reached {times} times in the last 7 days, usually within {wait_h} h"
+
+
+def waits(timing: str | None, limit: int | None, now_copper: int | None) -> bool:
+    """Whether a mat buy still waits for its target (SPEC §3.4B; A127: a price at or under it reads as a normal buy).
+
+    Args:
+        timing: The buy's timing: "w", "g" or None.
+        limit: Its target, copper each.
+        now_copper: The price now, copper each; None when unknown (it still waits).
+
+    Returns:
+        True when it waits and the price now is above the target or unknown.
+    """
+    return timing == "w" and limit is not None and (now_copper is None or now_copper > limit)
+
+
+def advice_line(a: TimedBuy, name: str, vendor: bool, now_copper: int | None) -> str:
+    """A mat buy as a line under its chain's row, with the plan's advice on when to buy it (SPEC §3.4B, D125, D126).
+
+    Args:
+        a: The buy.
+        name: The mat's name.
+        vendor: Bought from a vendor (never timed).
+        now_copper: The mat's price now, copper each (the buy's own price on the dashboard); None when unknown.
+
+    Returns:
+        A stock buy: "also buy 3 Arcane Crystal for the next 3 uses · 99g". A waiting buy: "buy 20 Thick Leather at
+        or under 1g 20s (now 1g 35s) · reached 6 times in the last 7 days, usually within 5 h". A buy that gave up:
+        "buy 20 Thick Leather now · not at or under 1g 20s in 3 days". Any other: buy_line's.
+    """
+    cost = (a.price or 0) * a.qty
+    if a.stock_uses:
+        uses = "the next use" if a.stock_uses == 1 else f"the next {a.stock_uses} uses"
+        return f"also buy {a.qty} {name} for {uses} · {money(cost)}"
+    if a.limit_price is not None and waits(a.buy_timing, a.limit_price, now_copper):
+        return f"{wait_when(f'{a.qty} {name}', a.limit_price, now_copper)}{evidence_text(a.cheap_times, a.cheap_wait_h)}"
+    if a.buy_timing == "g" and a.limit_price is not None:
+        return f"buy {a.qty} {name} now · not at or under {money(a.limit_price)} in {GIVE_UP_HOURS // 24} days"
+    return buy_line(a.qty, name, vendor, cost)
+
+
+def wait_when(name: str, limit: int, now_copper: int | None) -> str:
+    """A waiting buy's words: Do next's When (D124) and the start of its line (D125).
+
+    Args:
+        name: The waiting mat's name, with its units for a line ("20 Thick Leather").
+        limit: Its target, copper each.
+        now_copper: Its price now, copper each; None when unknown.
+
+    Returns:
+        "buy Thick Leather at or under 1g 20s (now 1g 35s)"; without "(now …)" when the price is unknown.
+    """
+    now = f" (now {money(now_copper)})" if now_copper is not None else ""
+    return f"buy {name} at or under {money(limit)}{now}"
+
+
+def target_cells(net: float | None, net_target: float | None) -> tuple[str | None, str | None]:
+    """A craft's second profit, under its Net, and its hover (SPEC §3.4B two profits, D124, TB14).
+
+    Args:
+        net: Its profit at today's prices, float copper; None when it shows none.
+        net_target: Its profit if the waiting mats are bought at their target, copper; None when nothing waits.
+
+    Returns:
+        ("+5g 10s at the target", "Profit if the waiting mats are bought at their target price. Today's prices give
+        +2g 10s."); (None, None) when either is None.
+    """
+    if net is None or net_target is None:
+        return None, None
+    return (f"{signed_money(net_target)} at the target",
+            f"Profit if the waiting mats are bought at their target price. Today's prices give {signed_money(net)}.")
 
 
 def first_line(qty: int, name: str) -> str:
@@ -272,11 +381,11 @@ def chain_lines(carrier: ViewAction, members: Sequence[ViewAction], folds: dict[
 
     Returns:
         The lines, e.g. ["buy 76 Empty Vial from a vendor · 15s 20c", "6 Copper Bar from Brugan · not mailed yet",
-        "then: post Fri 11:00, for the 19:00 peak"] (D62, D66).
+        "then: post Fri 11:00, for the 19:00 peak"] (D62, D66); a mat buy reads as advice_line writes it, "now"
+        being its own price (D125, D126).
     """
-    mine = [a for a in members if folds.get(a.action_id) == carrier.action_id]
-    lines = [buy_line(a.qty, names.get(a.key, str(a.key)), a.vendor, (a.price or 0) * a.qty) for a in mine
-             if a.kind == "buy"]
+    mine =[a for a in members if folds.get(a.action_id) == carrier.action_id]
+    lines = [advice_line(a, names.get(a.key, str(a.key)), a.vendor, a.price) for a in mine if a.kind == "buy"]
     lines += [first_line(a.qty, names.get(a.key, str(a.key))) for a in mine if a.kind == "craft"]
     lines += [mail_line(m, names.get(m.key, str(m.key)), offset_ms) for m in members
               if m.kind == "mail" and m.to_char == carrier.char_id and m.char_id != carrier.char_id]

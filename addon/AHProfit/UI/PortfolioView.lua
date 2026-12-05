@@ -298,7 +298,8 @@ end
 --- hour carries what its units cost now, from the live book when a scan has it, else the export's `costNow`.
 ---@param rcs table[]  Its funded batches, in order
 ---@param ctx table    Build's ctx
----@return table       A DoNext row, plus quality, conf, verb and saleText for the lines
+---@return table       A DoNext row, plus quality, conf, verb, saleText and target (the profit at the target, when a
+---                     mat waits: A126) for the lines
 local function FundedRow(rcs, ctx)
   local c = rcs[1].c
   local qty, gold, net, costNow, buys = 0, 0, 0.0, 0, 0
@@ -320,10 +321,13 @@ local function FundedRow(rcs, ctx)
   local waiting = WaitsFor(c, ctx.incoming, ctx)
   if waiting then start = "craft when the " .. waiting .. " arrives" end
   local saleText = PortfolioView.When(c.sale, ctx.nowMs, ctx.offsetMs)
+  -- a craft whose mat waits for its target keeps its place; its When says so, its profit at the target goes under it
+  local mats = (c.strategy == "craft" or c.strategy == "multistage") and (ctx.timed or {})[c.key] or nil   -- D124
   return { rowId = c.id, charId = ctx.charId, action = PortfolioView.ACTION_OF[c.strategy] or "buy", item = look.name,
            quality = look.quality, key = c.key, qty = qty, cost = gold > 0 and gold or nil, net = net, rankNet = net,
            saleMs = c.sale, chance = c.chance, conf = c.conf, readyMs = readyMs, waiting = waiting,
-           when = "sell " .. saleText, path = start and PathOf(start, c.sale, item, ctx) or nil, timed = timed,
+           when = mats and mats.when or ("sell " .. saleText), path = start and PathOf(start, c.sale, item, ctx) or nil,
+           timed = timed, target = mats and mats.target or nil,
            stock = c.strategy == "sell_stock", position = false, saleText = saleText,
            verb = ({ craft = "craft", multistage = "craft", disenchant = "disenchant", sell_stock = "post" })[c.strategy]
              or "buy" }
@@ -459,7 +463,7 @@ end
 ---@param positions table[] Plan.LivePositions(charId)
 ---@param ctx table         { nowMs, offsetMs, lookOf, itemOf, levelsOf, liveGold, charId, skills, dataStale, mails,
 ---                         allActions, incoming, decisions (ViewModel.Decisions' items), minChance (percent),
----                         details (boolean) }
+---                         details (boolean), timed (ViewModel.TimedCrafts': product -> { when, target }) }
 ---@return table            { header, capital, list (DoNext.Build's), excluded, waiting, reconcile, decisions, empty,
 ---                         tied, positions }
 function PortfolioView.Build(result, snapshot, positions, ctx)

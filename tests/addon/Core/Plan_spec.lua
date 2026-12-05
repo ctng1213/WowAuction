@@ -77,6 +77,19 @@ describe("Plan", function()
     assert_eq(Plan.NotSelling(), {})
   end)
 
+  it("A128 a plan file whose action rows lack the six fields reads as before the batch", function()
+    local Plan = LoginWithRows()
+    local old = Plan.DecodeAction("u;buy;4304;20;13500;1;0;;;pending;;;;;;")
+    local waiting = Plan.DecodeAction("u;buy;4304;20;13500;1;0;;;pending;;;;;;;12000;w;6;5;;")
+    local made = Plan.DecodeAction("c;craft;8173;1;;1;21000;;;pending;;;;;;;;;;;;51000")
+    assert_eq({ old.qty, old.price, old.paid, old.limit, old.timing, old.reached, old.waitH, old.stockUses, old.netTarget },
+              { 20, 13500, 0, nil, nil, nil, nil, nil, nil })
+    assert_eq({ waiting.limit, waiting.timing, waiting.reached, waiting.waitH, waiting.stockUses, waiting.netTarget },
+              { 12000, "w", 6, 5, nil, nil })
+    assert_eq({ made.netTarget, made.limit, Plan.DecodeAction("s;buy;12363;3;3300;1;0;;;pending;;;;;;;;;;;3;").stockUses },
+              { 51000, nil, 3 })
+  end)
+
   it("EX7 a vendor buy decodes as vendor; an AH buy and an older 12-field string do not", function()
     local Plan = LoginWithRows()
     assert_eq({ Plan.DecodeAction("w;buy;4470;7;38;1;0;;;pending;;;v").vendor, Plan.DecodeAction("l;buy;2589;20;45;1;0;;;pending;;;").vendor,
@@ -137,7 +150,7 @@ describe("Plan", function()
   end)
 
   it("FM35 a plan from a newer AHSync says to deploy the addon", function()
-    local Plan = LoginWithRows(function(plan) plan.exportVersion = 13 end)
+    local Plan = LoginWithRows(function(plan) plan.exportVersion = 14 end)
     assert_eq({ Plan.Actions(A), #AHProfitDB.scans }, { {}, 3 })
     assert_eq(Plan.Problem(), "This addon is older than AHSync's files: run tools/deploy.py, then /reload")
   end)

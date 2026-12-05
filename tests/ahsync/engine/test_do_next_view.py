@@ -329,3 +329,54 @@ def test_D113_today_has_no_rows_without_a_plan_and_the_assistant_reads_its_now_r
     assert bare["views"][""]["strip"][0]["value"] == "0c"
     view = today_assistant_view(assistant_view(page))
     assert [r["group"] for r in view["rows"]] == ["Now"] * 10 and list(view["groups"]) == ["Now"]
+
+
+# ---------------------------------------------------------------- timed buys (TB4)
+
+def waiting_plan(timed: bool = True):
+    """The mockup's plan with Runed Copper Rod as TB7's craft: 20 Thick Leather waiting at 1g 35s for 1g 20s.
+
+    Its Net is TB7's 2g 10s, its Cost 28g, and its profit at the target 5g 10s (TB14). Untimed, the same plan
+    without what timing adds.
+    """
+    plan = mx.page_plan()
+    funded, _ = opportunity_rows(plan, ("act:rod:1",))
+    runed = next(r for r in funded if r.name == "Runed Copper Rod")
+    cand = replace(runed.first, expected_net=21_000.0, gold_buys=0, gold_mats=280_000, gold_deposits=0)
+    buy = PlanAction("buy", cand.char_id, LEATHER, 20, 13_500, mx.NOW, None, None, None, None, 0.0, 0.0,
+                     limit_price=12_000 if timed else None, buy_timing="w" if timed else None,
+                     cheap_times=6 if timed else None, cheap_wait_h=5 if timed else None)
+    craft = PlanAction("craft", cand.char_id, cand.key, 1, None, mx.NOW, None, None, None, None, 21_000.0, 21_000.0,
+                       net_target=51_000.0 if timed else None)
+    first = len(plan.actions)
+    funded_cands = tuple(cand if c.cand_id == cand.cand_id else c for c in plan.funded)
+    return replace(plan, actions=[*plan.actions, buy, craft], funded=funded_cands,
+                   opp_actions=(*plan.opp_actions, (runed.opp, first, first + 2)))
+
+
+LEATHER = 4304
+
+
+def waiting_payload(timed: bool = True) -> dict:
+    """waiting_plan staged, Thick Leather named."""
+    inp = mx.page_inputs(waiting_plan(timed))
+    inp = replace(inp, action_ids=("act:rod:1", "act:leather:1", "act:runed:1"))
+    looks = {**inp.looks, LEATHER: replace(inp.looks[mx.BAR], name="Thick Leather")}
+    return stage(DoNextInputs(replace(inp, looks=looks), {}))
+
+
+def test_D124_a_waiting_craft_keeps_its_place_in_now_with_both_profits():
+    timed, plain = render(waiting_payload(), mx.NOW), render(waiting_payload(False), mx.NOW)
+    row = {r["item"]: r for r in timed["rows"].values()}["Runed Copper Rod"]
+    assert row["when"] == "buy Thick Leather at or under 1g 20s (now 1g 35s)"
+    assert (row["net"], row["net_target"], row["cost"]) == ("+2g 10s", "+5g 10s at the target", "28g")
+    assert row["net_hover"] == ("Profit if the waiting mats are bought at their target price. "
+                                "Today's prices give +2g 10s.")
+    assert timed["lists"]["0"]["all"] == plain["lists"]["0"]["all"]          # the same groups, order and totals
+    assert timed["strip"] == plain["strip"]                                  # the list's total counts 2g 10s
+    now = timed["lists"]["0"]["all"]["now"]["ids"]
+    assert row["item"] in [timed["rows"][i]["item"] for i in now]
+    other = {r["item"]: r for r in plain["rows"].values()}["Runed Copper Rod"]
+    assert other["net_target"] is None and other["net_hover"] is None and other["when"] != row["when"]
+    today = today_render(waiting_payload(), mx.NOW)
+    assert {r["item"]: r for r in today["rows"].values()}["Runed Copper Rod"]["when"] == row["when"]
