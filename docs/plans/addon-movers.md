@@ -1,6 +1,6 @@
 # Sudden movers in the addon: plan (2026-12-04)
 
-Status: **AM1 built (2026-12-05)**; AM2–AM4 planned. **Standing approval given by the user 2026-12-05** ("start AM1 now").
+Status: **AM1 and AM2 built (2026-12-05)**; AM3–AM4 planned. **Standing approval given by the user 2026-12-05** ("start AM1 now").
 
 Design: **approved by the user 2026-12-04.** The mockup is [docs/mockups/addon-movers.html](../mockups/addon-movers.html). The spec merge covers SPEC §3.5 Sudden movers and The movers, §4.3's tab table, tooltip order and Movers, §5's layout, §7 and §8.5, plus ARCHITECTURE §2. The pending scenarios are RS25, EX28, A115–A120, TT53, UI33 and FM94. The previous batch, which built the dashboard page and the rule, is [sudden-movers.md](sudden-movers.md). Its decisions stand, and this plan does not restate them. **The standing approval for this batch is the user's to give** when this plan is committed. Until then, nothing below is executed.
 
@@ -58,6 +58,14 @@ Taken during AM1 (2026-12-05, Opus):
 - **A3, a movers page staged before AM1 exports `MV = { carried = false }`.** That page carries no `export`. The next re-plan restages it, so this lasts at most one refresh after an upgrade (`mover_rows` returns None).
 - **P4 resolved: the snapshot moved as EX28 predicts** (8 lines). The market file gains `MV` (carried, through 20004, both short sentences for 0 days, no rows), `views.movers` gains its empty `export`, and both addon files' `exportVersion` goes from 11 to 12.
 - **A4, tests that stood for "a newer AHSync"** used export version 12. They now use 13, and the hand-built files in `tests/support/lua/` and four specs say 12, as at each earlier bump.
+
+Taken during AM2 (2026-12-05, Opus):
+
+- **B1, money as the dashboard writes it.** The tab, hover and tooltip line use `ViewModel.MoverMoney`, a twin of `movers_view.money2`: two leading parts, the third dropped, not rounded. So Cured Rugged Hide reads "29g 39s" in the game and on the page, where the Flip tab's `CellMoney` would say "29g 40s". The mockup's four hand-rounded prices are corrected to match.
+- **B2, the hover's explanation is the dashboard's What to do header line** for the phrase ("Hold, don't add: supply is up."), word for word from the built page, not the mockup's paraphrase. The "still low" phrase has no other text on the page. A118 and SPEC §4.3 say so.
+- **B3, You hold counts what the tooltip's Inventory line counts** (bound units included, TT30), limited to this market's characters, in character-id order, places in the order bags, bank, mail, AH.
+- **B4, split scenarios.** AM2 tests the view-model half of A115, A118, A119, A120 and TT53 under plain names. Their IDs close in AM3 with the drawn half: the gate kept across /reload, the item tooltip after the hover, the chat print with links, the slash commands, and the tooltip's placement and width. A116, A117 and FM94 are whole in the view model and close now.
+- **B5, the empty text with a hint** keeps the page's empty sentence before "N risers trade less than 500g a day; lower Min traded to see them.", as A116 states.
 
 ## 2. Working rules
 
