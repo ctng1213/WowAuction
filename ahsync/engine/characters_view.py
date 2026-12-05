@@ -28,6 +28,10 @@ class CharacterSheet:
     professions: tuple[tuple[str, int | None, int | None], ...] = ()   # (name, skill, max), by name
 
 
+FORGET_TEXT = ("Forget {name}? Its gold, bags, bank, mail, auctions, recipes and cooldowns leave every plan and page "
+               "for good. Its sales and crafts history stays. If you log in as {name} again, it comes back.")   # D120
+
+
 def _card(c: CharacterSheet, now_ms: int) -> dict:
     """One character's card.
 
@@ -36,9 +40,10 @@ def _card(c: CharacterSheet, now_ms: int) -> dict:
         now_ms: Now, for "last seen".
 
     Returns:
-        {"title", "subtitle", "lines": [[label, value]], "professions": [{"name", "skill", "pct", "gathering"}]}:
-        the crafting professions first, then the gathering ones (Fishing, Herbalism, Mining, Skinning; tagged
-        "gathering" on the page, D86), each group by name.
+        {"title", "subtitle", "lines": [[label, value]], "professions": [{"name", "skill", "pct", "gathering"}],
+        "char_id", "forget"}: the crafting professions first, then the gathering ones (Fishing, Herbalism, Mining,
+        Skinning; tagged "gathering" on the page, D86), each group by name; "forget" is the Forget… button's
+        confirmation (D120).
     """
     name, _, realm = c.char_id.partition("-")
     ruleset = c.market.split(".")[1] if c.market and c.market.count(".") >= 3 else None
@@ -54,7 +59,8 @@ def _card(c: CharacterSheet, now_ms: int) -> dict:
     return {"title": name, "subtitle": sub, "lines": [
         ["Realm", where or "—"], ["Market", c.market or "none · realm not in config.toml"], budget,
         ["Known recipes", str(c.recipes)],
-        ["Last seen", "—" if c.updated_ms is None else f"{age_text(now_ms - c.updated_ms)} ago"]], "professions": profs}
+        ["Last seen", "—" if c.updated_ms is None else f"{age_text(now_ms - c.updated_ms)} ago"]], "professions": profs,
+        "char_id": c.char_id, "forget": FORGET_TEXT.format(name=name)}
 
 
 def characters_view(sheets: Sequence[CharacterSheet], now_ms: int) -> dict:

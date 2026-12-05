@@ -1295,7 +1295,7 @@ function charCard(name, cls, where, gold, profs, recipes, seen) {
   return `<div class="card"><div class="card-h"><b>${name}</b><span class="muted">${cls}</span></div>
     <dl class="kv"><dt>Realm</dt><dd>${where}</dd><dt>Gold (budget)</dt><dd>${money(gold)}</dd><dt>Known recipes</dt><dd>${recipes}</dd><dt>Last seen</dt><dd>${seen}</dd></dl>
     ${profs.map(([p, s, m, g]) => `<div class="prof"><div style="display:flex;justify-content:space-between"><span>${p}${g ? ' <span class="muted" style="font-size:12px">· gathering</span>' : ''}</span><span class="muted">${s} / ${m}</span></div><div class="bar"><i style="width:${s / m * 100}%"></i></div></div>`).join('')}
-    <div style="height:10px"></div></div>`;
+    <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" type="button" title="Remove a renamed or deleted character from every plan and page. Asks first: &quot;Forget ${name}? Its gold, bags, bank, mail, auctions, recipes and cooldowns leave every plan and page for good. Its sales and crafts history stays. If you log in as ${name} again, it comes back.&quot; (D120)">Forget…</button></div></div>`;
 }
 function spark() {
   const pts = Array.from({ length: 60 }, (_, i) => 49 + 6 * Math.sin(i / 4.3) + (i % 14 > 10 ? 5 : 0) + Math.sin(i * 1.7));
