@@ -232,6 +232,42 @@ def test_an_intermediate_from_your_own_stock_buys_nothing_and_spent_gold_ends_la
     assert [a.key for a in actions if a.kind == "craft"] == [RUNED]                  # the better one per copper
 
 
+ESSENCE = 10938
+RUNED_FULL = craft.Recipe(7421, RUNED, 1, 1, ((ROD, 1), (DUST, 1), (ESSENCE, 1)), ("Amaya-G",))
+
+
+def bar_stock_world(owned: dict, hold: dict) -> CraftWorld:
+    """C25/C26: Runed Copper Rods; no rods listed, Copper Bar 10s, dust 7s and essence 10s on the AH."""
+    books = {BAR: [(1000, 40.0)], ROD: [], DUST: [(700, 10.0)], ESSENCE: [(1000, 10.0)]}
+    return CraftWorld((ROD_RECIPE, RUNED_FULL), {ROD: [ROD_RECIPE], RUNED: [RUNED_FULL]},
+                      craft.Market(books, {}, owned, hold), {RUNED: product(RUNED, 9000), ROD: product(ROD, 4000)})
+
+
+def test_C25_stock_for_one_intermediate_is_used_once_then_its_mats_are_bought():
+    w = bar_stock_world({BAR: 2.0}, {BAR: 500.0})
+    option = craft.craft_option(RUNED_FULL, w.market, w.by_product, lambda n: n * 5605.0, max_crafts=3)
+    assert option.profits == [5605.0 - 1000 - 1700, 5605.0 - 2000 - 1700, 5605.0 - 2000 - 1700]   # 67s 15c in all
+    cut = craft_plan.craft_option_for(RUNED_FULL, w, NOW, S, max_crafts=3)
+    actions = craft_plan.chain_actions(RUNED_FULL, cut, w, {}, NOW, S)
+    assert {(a.char_id, a.key): a.qty for a in actions if a.kind == "buy"} == \
+        {("Brugan-G", BAR): 4, ("Amaya-G", DUST): 3, ("Amaya-G", ESSENCE): 3}
+    assert [(a.char_id, a.key, a.qty) for a in actions if a.kind in ("craft", "mail")] == \
+        [("Brugan-G", ROD, 3), ("Brugan-G", ROD, 3), ("Amaya-G", RUNED, 3)]
+    extra = craft_plan.intermediate_buys(cut)
+    assert craft_plan.consume(w.market, cut, extra).owned[BAR] == 0.0           # no bar left for the next recipe
+    held = {("Brugan-G", BAR): 2.0, ("Amaya-G", DUST): 1.0}
+    assert craft_plan.chain_held(held, cut, {}) == {("Brugan-G", BAR): 0.0, ("Amaya-G", DUST): 1.0}
+
+
+def test_C26_the_intermediate_step_crafts_only_what_your_stock_does_not_cover():
+    w = bar_stock_world({BAR: 2.0, ROD: 1.0}, {BAR: 500.0, ROD: 0.0})
+    cut = craft_plan.craft_option_for(RUNED_FULL, w, NOW, S, max_crafts=3)
+    actions = craft_plan.chain_actions(RUNED_FULL, cut, w, {}, NOW, S)
+    assert [(a.kind, a.char_id, a.key, a.qty) for a in actions if a.kind in ("craft", "mail")] == \
+        [("craft", "Brugan-G", ROD, 2), ("mail", "Brugan-G", ROD, 2), ("craft", "Amaya-G", RUNED, 3)]
+    assert {a.key: a.qty for a in actions if a.kind == "buy" and a.char_id == "Brugan-G"} == {BAR: 2}
+
+
 def test_C8_a_mat_buy_that_got_half_its_units_re_plans_the_craft_for_what_you_have():
     first = chains(world(books={BAR: [(1000, 4.0)]}))
     assert [(a.kind, a.qty) for a in first if a.kind in ("buy", "craft")] == [("buy", 4), ("craft", 2)]
