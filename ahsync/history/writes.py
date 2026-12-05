@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import sqlite3
 
+from ahsync.history.reads import market_keys_sql
+
+
 class HistoryWrites:
     """Local `current` and book volume writes; needs `self.conn`. Run inside the caller's transaction."""
 
@@ -30,7 +33,10 @@ class HistoryWrites:
             to_ms: Last hour start replaced, inclusive.
             rates: key -> hour start ms -> units sold per hour; hours outside the range are ignored.
         """
-        self.conn.execute("DELETE FROM sales_h1 WHERE market = ? AND t BETWEEN ? AND ?", (market, from_ms, to_ms))
+        self.conn.execute(                         # every item's hours in the range, by its key: no (market, t) index (S26)
+            market_keys_sql("sales_h1") +
+            "DELETE FROM sales_h1 WHERE market = :market AND key IN (SELECT key FROM walk WHERE key IS NOT NULL) "
+            "AND t BETWEEN :from AND :to", {"market": market, "from": from_ms, "to": to_ms})
         self.conn.executemany(
             "INSERT INTO sales_h1(market, key, t, sold_per_hour) VALUES (?, ?, ?, ?)",
             [(market, key, t, rate) for key, by_hour in sorted(rates.items())

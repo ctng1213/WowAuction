@@ -1,7 +1,7 @@
 """The database's schema version and the steps that bring an older database up to it (SPEC §3.2 "Format version")."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 34
+SCHEMA_VERSION = 35
 # version -> SQL that upgrades version-1 to version. A new database gets schema.sql, which is always the
 # latest version; a change to schema.sql adds a step here and bumps SCHEMA_VERSION (test_sqlite checks
 # that a migrated database has exactly schema.sql's tables and indexes).
@@ -328,5 +328,11 @@ MIGRATIONS: dict[int, str] = {
             PRIMARY KEY(market, key, hour, src)
         ) WITHOUT ROWID;
         ALTER TABLE gap_flows ADD COLUMN clean TEXT
+    """,
+    # 35: the hourly tables lose their (market, t) indexes, a third of the cloud history's file (S25, 2026-12-04).
+    # The pages they held go to the free list, which later writes reuse; the file does not shrink.
+    35: """
+        DROP INDEX IF EXISTS candles_h1_market_t;
+        DROP INDEX IF EXISTS sales_h1_market_t
     """,
 }

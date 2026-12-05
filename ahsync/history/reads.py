@@ -16,6 +16,30 @@ from ahsync.collect.provider import source_precedence
 from ahsync.engine.lifetime_prices import LEVEL_HOURS, SoldHour
 
 DEFAULT_RANK = {"local": 0, "ahf": 1}   # the per-item reads' rank, HistoryWindow's default (SRC3)
+KEY_WALK_TABLES = ("candles_h1", "sales_h1")   # hourly tables without a (market, t) index (schema 35, S25)
+
+
+def market_keys_sql(table: str) -> str:
+    """A `WITH RECURSIVE walk(key)` clause naming a market's item keys in an hourly table (S26).
+
+    The hourly tables have no (market, t) index (schema 35), so a per-market time query would scan every
+    hour of every item. This walks the primary key (market, key, ...) instead: one seek per item. Its last
+    row is NULL; filter it with `walk.key IS NOT NULL` where it matters.
+
+    Args:
+        table: One of KEY_WALK_TABLES; the market is bound as `:market`.
+
+    Returns:
+        The SQL clause, to be followed by the statement that uses `walk`.
+
+    Raises:
+        ValueError: The table is not one of KEY_WALK_TABLES.
+    """
+    if table not in KEY_WALK_TABLES:
+        raise ValueError(f"no key walk for {table}")
+    return (f"WITH RECURSIVE walk(key) AS (SELECT MIN(key) FROM {table} WHERE market = :market "
+            f"UNION ALL SELECT (SELECT MIN(key) FROM {table} WHERE market = :market AND key > walk.key) "
+            "FROM walk WHERE walk.key IS NOT NULL) ")
 SUFFIX_TABLE = Path(__file__).resolve().parents[1] / "data" / "bonus_suffixes.json"   # tools/gen_bonus_suffixes.py
 
 
@@ -186,8 +210,9 @@ class HistoryReads:
         keys = self.priced_keys(market, window.from_ms)
         w = (market, window.from_ms, window.to_ms)
         # Walk each table's primary key (market, key, t, ...), which is already in this order:
-        # "+t" keeps the planner off the (market, t) index, whose rows would need a sort of the
-        # whole market (measured: 10 s of 12 s for 2.16M hourly rows). The local-first preference
+        # "+t" keeps the planner off a (market, t) index, whose rows would need a sort of the
+        # whole market (measured: 10 s of 12 s for 2.16M hourly rows); since schema 35 only candles_d1
+        # still has one, and "+t" stays on the hourly reads for older files. The local-first preference
         # is applied per hour in Python for the same reason.
         h1 = _Groups(self.conn.execute(
             "SELECT key, t, close, qty, src FROM candles_h1 WHERE market = ? AND +t BETWEEN ? AND ? "
@@ -252,11 +277,13 @@ class HistoryReads:
         Returns:
             Sorted item keys.
         """
-        rows = self.conn.execute(
-            "SELECT key FROM candles_h1 WHERE market = ? AND t >= ? UNION "
-            "SELECT key FROM candles_d1 WHERE market = ? AND t >= ? UNION "
-            "SELECT key FROM current WHERE market = ? AND at >= ? ORDER BY 1",
-            (market, since_ms, market, since_ms, market, since_ms))
+        rows = self.conn.execute(                  # candles_h1 by its item keys: no (market, t) index (S26)
+            market_keys_sql("candles_h1") +
+            "SELECT key FROM walk WHERE key IS NOT NULL AND "
+            "(SELECT MAX(t) FROM candles_h1 c WHERE c.market = :market AND c.key = walk.key) >= :since UNION "
+            "SELECT key FROM candles_d1 WHERE market = :market AND t >= :since UNION "
+            "SELECT key FROM current WHERE market = :market AND at >= :since ORDER BY 1",
+            {"market": market, "since": since_ms})
         return [r[0] for r in rows]
 
     def hourly_closes(self, market: str, key: int, from_ms: int, to_ms: int) -> list[tuple[int, int]]:

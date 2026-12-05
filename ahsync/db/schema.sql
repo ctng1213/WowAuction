@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS candles_h1(
     open INTEGER, high INTEGER, low INTEGER, close INTEGER, qty INTEGER, src TEXT NOT NULL,
     PRIMARY KEY(market, key, t, src)
 ) WITHOUT ROWID;
-CREATE INDEX IF NOT EXISTS candles_h1_market_t ON candles_h1(market, t);
+-- No (market, t) index on the hourly tables (schema 35, S25): it was a third of the cloud history. A per-market time
+-- query steps through the keys instead (history/reads.market_keys_sql, S26).
 
 CREATE TABLE IF NOT EXISTS candles_d1(
     market TEXT NOT NULL, key INTEGER NOT NULL, t INTEGER NOT NULL,
@@ -42,7 +43,6 @@ CREATE TABLE IF NOT EXISTS sales_h1(
     market TEXT NOT NULL, key INTEGER NOT NULL, t INTEGER NOT NULL, sold_per_hour REAL NOT NULL,
     PRIMARY KEY(market, key, t)
 ) WITHOUT ROWID;
-CREATE INDEX IF NOT EXISTS sales_h1_market_t ON sales_h1(market, t);
 
 -- How each volume source observed a day, market-wide (SPEC §3.3.1): its kind ('ids' | 'groups' | 'own') and the
 -- seconds it observed per UTC hour of the day (24 comma-separated values; NULL = the whole day).
