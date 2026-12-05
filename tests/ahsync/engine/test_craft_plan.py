@@ -511,3 +511,37 @@ def test_PI26_timing_marks_buys_and_changes_no_craft_profit_gold_or_claim():
         assert sorted(map(repr, merged.values())) == sorted(map(repr, a)), (SEED_PI26, i)
         assert all(x.net_target is None or x.net_target >= x.net for x in b), (SEED_PI26, i)
     assert min(seen.values()) > 0, seen                                    # waits, give-ups and splits all occurred
+
+
+# ---------------------------------------------------------------- Cooldown stock (SPEC §3.4F.10, TB3)
+
+CRYSTAL, THORIUM, FLUX, ARCANITE = 12363, 12359, 3466, 12360
+GOLD = 10_000
+TRANSMUTE = craft.Recipe(17187, ARCANITE, 1, 1, ((THORIUM, 1), (CRYSTAL, 1)), ("Amaya-G",), 172800, "transmute")
+
+
+def stock_world(crystals, recipe=TRANSMUTE, vendor=None) -> tuple[craft.CraftOption, CraftWorld]:
+    """Amaya's one transmute today and the world it leaves: bars at 1g; crystal med7 35g, bar med7 1g 10s."""
+    books = {CRYSTAL: [(p, float(n)) for p, n in crystals], THORIUM: [(GOLD, 10.0)]}
+    timing = {CRYSTAL: buy_timing.MatTiming(35 * GOLD, buy_timing.CheapFacts(0, 3, 6), crystals[0][0]),
+              THORIUM: buy_timing.MatTiming(11 * GOLD // 10, buy_timing.CheapFacts(0, 5, 2), GOLD)}
+    world = CraftWorld((recipe,), {}, craft.Market(books, vendor or {}, {}, {}), {}, timing=timing)
+    option = craft.craft_option(recipe, world.market, {}, lambda n: n * 60 * GOLD)
+    return replace(option, crafter="Amaya-G"), world
+
+
+def test_a_vendor_mat_is_never_stocked_but_counts_in_whether_a_use_pays():
+    flux = replace(TRANSMUTE, reagents=((CRYSTAL, 1), (FLUX, 1)))
+    option, world = stock_world(((33 * GOLD, 10),), flux, {FLUX: 500})
+    stock = craft_plan.stock_plan(flux, option, world, 60 * GOLD)
+    assert [use.buys for use in stock.uses] == [((CRYSTAL, 1, 33 * GOLD, 33 * GOLD),)] * 3     # no flux bought ahead
+    assert craft_plan.stock_plan(flux, option, world, 33 * GOLD + 500).uses == ()             # 33g + 5s: no pay
+
+
+def test_stock_ends_where_the_book_runs_out_or_a_further_use_stops_paying():
+    option, world = stock_world(((33 * GOLD, 2),))
+    assert len(craft_plan.stock_plan(TRANSMUTE, option, world, 60 * GOLD).uses) == 1          # 2 crystals: today's + 1
+    option, world = stock_world(((33 * GOLD, 2), (34 * GOLD, 10)))
+    paying = craft_plan.stock_plan(TRANSMUTE, option, world, 34 * GOLD + 5_000)               # 34g 50s a use
+    assert [use.gold for use in paying.uses] == [34 * GOLD]                                   # the 35g use does not pay
+    assert craft_plan.stock_plan(TRANSMUTE, replace(option, crafts=0), world, 60 * GOLD) == craft_plan.Stock()

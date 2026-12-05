@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ahsync.engine import fees, sellprob
 from ahsync.engine.capacity import slot_of
@@ -262,7 +262,8 @@ def flip_char(gi: GenInputs) -> str:
 
 # ---------------------------------------------------------------- Sell stock
 
-def sell_stock(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: dict) -> None:
+def sell_stock(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: dict,
+               kept: Mapping[tuple[str, int], int] | None = None) -> None:
     """Sell stock: each reference stack you hold that a post pays for (SPEC §3.4C.1, §3.4D.3).
 
     Every unit you hold is offered, also those a craft could use: the two compete for the same units
@@ -274,17 +275,21 @@ def sell_stock(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: d
         run: The run.
         u: The universe; opportunities and resources are added.
         ledger: The generation ledger (crafts' posts first); the stacks' posts are added.
+        kept: (character, item) -> held units kept for a cooldown's next uses: never offered (SPEC §3.4F.10,
+            decision 15); the rest of the lot is.
     """
     by_key: dict[int, list[Lot]] = {}
     for lot in world.lots:
-        if lot.key in world.post_facts and lot.qty > 0:
-            by_key.setdefault(lot.key, []).append(lot)
+        offered = lot.qty - (kept or {}).get((lot.char_id, lot.key), 0)
+        if lot.key in world.post_facts and offered > 0:
+            by_key.setdefault(lot.key, []).append(replace(lot, qty=offered))
     for key in sorted(by_key):
         f = world.post_facts[key]
         opts = post_options(f, run.now_ms, run.s)
         choices = list(stack_choices(by_key[key], f, opts, run.s, ledger, timed_value(opts, run)))
         for lot in sorted(by_key[key], key=lambda lot: lot.char_id):
-            u.add_resource(f"own:{lot.char_id}:{key}", lot.qty, gi.names.get(key, str(key)))
+            u.add_resource(f"own:{lot.char_id}:{key}", lot.qty + (kept or {}).get((lot.char_id, key), 0),
+                           gi.names.get(key, str(key)))       # the whole lot: kept units stay claimable
             posted = [c for c in choices if c.char_id == lot.char_id and c.option is not None]
             if posted:
                 u.opportunities.append(_sell_opportunity(f, opts, lot.char_id, posted, gi, run, u))

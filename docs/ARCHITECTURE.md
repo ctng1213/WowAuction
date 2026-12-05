@@ -179,7 +179,7 @@ flowchart TD
   Hist[(history: candles_h1<br/>the 7 days of hourly closes med7 reads)] -->|the daily full analysis| Facts[engine/buy_timing.py cheap_facts<br/>cheap_seen_ms, cheap_times7, cheap_wait_h · built TB1]
   Facts --> Doc[(market summary schema 20<br/>19 and 20 published side by side · built TB1)]
   Doc -->|CloudFront, the existing poll| IntelLocal[(intel store)]
-  IntelLocal --> Plan[craft_plan.chain_actions + buy_timing.advise<br/>buy now, give up or wait; split buys; net_target;<br/>built TB2 · cooldown stock uses planned TB3]
+  IntelLocal --> Plan[craft_plan.chain_actions + buy_timing.advise<br/>buy now, give up or wait; split buys; net_target;<br/>built TB2 · cooldown stock uses<br/>(stock_plan, kept held mats) built TB3]
   Plan --> Actions[(actions: limit_price, buy_timing, cheap_times,<br/>cheap_wait_h, stock_uses, net_target<br/>database schema 36 · built TB2)]
   Actions --> Pages[Do next, Week, the Craft page:<br/>buy advice lines, the second profit · planned TB4]
   Actions --> Export[export/plan_lua.py<br/>six trailing action fields · planned TB4]

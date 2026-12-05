@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ahsync.engine import craft, craft_candidates as crafting
+from ahsync.engine import buy_timing, craft, craft_candidates as crafting
 from ahsync.engine.candidates import DeInfo, Opportunity, Universe
 from ahsync.engine.craft_plan import CraftWorld
 from ahsync.engine.plan import Lot
@@ -228,3 +228,126 @@ def test_CD37_a_crafter_whose_cooldown_is_not_ready_now_is_left_out_another_read
     both = plans.plan(transmute_world(("Amaya-G", "Tessa-G")), NOW, names=ESSENCES,
                       cooldown_ready={("Amaya-G", "transmute"): NOW + DAY})
     assert transmutes(both) == [("Tessa-G", WATER, 1)]
+
+
+# ---------------------------------------------------------------- Mats for a cooldown (SPEC §3.4F.10, TB3)
+
+G, HOUR = 10_000, 3_600_000
+CRYSTAL, THORIUM, ARCANITE, LEGIONITE = 12363, 12359, 12360, 990001
+ARCANITE_RECIPE = craft.Recipe(17187, ARCANITE, 1, 1, ((THORIUM, 1), (CRYSTAL, 1)), ("Amaya-G",), 172800, "transmute")
+STONES = {CRYSTAL: "Arcane Crystal", THORIUM: "Thorium Bar", ARCANITE: "Arcanite Bar", ROD: "Copper Rod", BAR: "Copper Bar"}
+
+
+def mat_facts(key: int, level: int, rows: tuple) -> object:
+    """A mat on the AH: no selling window (no flip), no deposit, its listings as the book."""
+    return facts(key, level, windows=(), vendor_sell=0, book=tuple((p, 1, 1, n) for p, n in rows))
+
+
+def arcanite_world(crystals=((33 * G, 10),), held=0, worth=60 * G, seen=NOW - 10 * HOUR, recipes=(ARCANITE_RECIPE,),
+                   more=None) -> WeekInputs:
+    """CD43's world: Amaya transmutes Arcanite (1 crystal + 1 bar), crystal med7 34g, bar med7 1g 10s, bars at 1g.
+
+    A held unit is worth a little under its listing (level less the cut), so today's craft uses Amaya's own first.
+
+    Args:
+        crystals: (price, units) listings of Arcane Crystal.
+        held: Crystals and bars Amaya holds, each.
+        worth: Arcanite's price level, copper (one use's output is worth a little under it).
+        seen: When a crystal was last at or under its median.
+        recipes: The recipes Amaya knows.
+        more: Extra (books, facts) to add, e.g. another recipe's mat and product.
+    """
+    bars = ((1 * G, 10),)
+    books = {CRYSTAL: [(p, float(n)) for p, n in crystals], THORIUM: [(p, float(n)) for p, n in bars]}
+    sells = {r.product: facts(r.product, worth, supply_now=200, vendor_sell=0) for r in recipes}
+    known = {CRYSTAL: mat_facts(CRYSTAL, 34 * G, crystals), THORIUM: mat_facts(THORIUM, 1 * G, bars), **sells}
+    extra_books, extra_facts = more or ({}, {})
+    timing = {CRYSTAL: buy_timing.MatTiming(34 * G, buy_timing.CheapFacts(seen, 3, 6), min(p for p, _ in crystals)),
+              THORIUM: buy_timing.MatTiming(11 * G // 10, buy_timing.CheapFacts(NOW, 5, 2), 1 * G)}
+    owned = {CRYSTAL: float(held), THORIUM: float(held)} if held else {}
+    market = craft.Market({**books, **extra_books}, {}, owned, {})
+    world = CraftWorld(recipes, {}, market, {**sells, **{k: f for k, f in extra_facts.items() if k == ROD}},
+                       timing=timing)
+    lots = (Lot("Amaya-G", CRYSTAL, held), Lot("Amaya-G", THORIUM, held)) if held else ()
+    return WeekInputs(lots, {**known, **extra_facts}, world)
+
+
+def buys_of(result) -> list[tuple[int, int, int | None, int | None]]:
+    """The plan's buys as (mat, units, target, stock uses), by mat then stock."""
+    return sorted(((a.key, a.qty, a.limit_price, a.stock_uses) for a in result.actions if a.kind == "buy"),
+                  key=lambda b: (b[0], b[3] or 0))
+
+
+def arcanite_row(result) -> tuple[int, float]:
+    """The funded Arcanite opportunity's (mat gold, net): its batches summed, as the row shows them (no deposit)."""
+    mine = [c for c in result.funded if c.key == ARCANITE]
+    return sum(c.gold_mats for c in mine), sum(c.expected_net for c in mine)
+
+
+def test_CD43_a_cooldowns_next_use_never_waits_and_a_dear_mat_is_not_stocked():
+    result = plans.plan(arcanite_world(crystals=((36 * G, 10),)), NOW, names=STONES)
+    assert buys_of(result) == [(THORIUM, 1, None, None), (CRYSTAL, 1, None, None)]      # now, at 36g, no target
+    assert [a.key for a in result.actions if a.kind == "craft"] == [ARCANITE]
+    [craft_action] = [a for a in result.actions if a.kind == "craft"]
+    assert craft_action.net_target is None                                            # one profit
+
+
+def test_CD44_cheap_mats_are_stocked_for_the_next_3_uses_with_no_profit():
+    result = plans.plan(arcanite_world(), NOW, names=STONES)
+    assert buys_of(result) == [(THORIUM, 1, None, None), (THORIUM, 3, None, 3), (CRYSTAL, 1, None, None),
+                               (CRYSTAL, 3, None, 3)]
+    gold, net = arcanite_row(result)
+    [first] = [c for c in result.funded if c.key == ARCANITE and c.batch == 1]
+    assert gold == 136 * G and net == first.expected_net                              # Cost 136g; Net the craft's alone
+    assert [c.out_qty for c in result.funded if c.key == ARCANITE] == [1, 0, 0, 0]
+    stock = [a for a in result.actions if a.stock_uses]
+    assert {a.chain for a in stock} == {a.chain for a in result.actions if a.kind == "craft"}   # lines under the craft
+
+
+def test_CD45_held_mats_count_and_mats_held_for_4_uses_buy_nothing_and_post_none():
+    one = plans.plan(arcanite_world(held=1), NOW, names=STONES)
+    assert buys_of(one) == [(THORIUM, 3, None, 3), (CRYSTAL, 3, None, 3)]           # today's craft uses her own
+    four = plans.plan(arcanite_world(held=4), NOW, names=STONES)
+    assert buys_of(four) == [] and [a.key for a in four.actions if a.kind == "craft"] == [ARCANITE]
+    assert not [a for a in four.actions if a.kind == "post" and a.key in (CRYSTAL, THORIUM)]
+    assert sorted((a.kind, a.key, a.qty) for a in four.actions if a.key in (CRYSTAL, THORIUM)) == [
+        ("hold", THORIUM, 3), ("hold", CRYSTAL, 3)]                                   # kept for the next 3 uses
+
+
+def test_CD46_stock_comes_only_from_listings_at_or_under_the_median_and_only_while_a_use_pays():
+    two = plans.plan(arcanite_world(crystals=((33 * G, 2), (36 * G, 10))), NOW, names=STONES)
+    assert buys_of(two) == [(THORIUM, 1, None, None), (THORIUM, 1, None, 1), (CRYSTAL, 1, None, None),
+                            (CRYSTAL, 1, None, 1)]                                    # 1 more use, not 3
+    poor = plans.plan(arcanite_world(worth=30 * G), NOW, names=STONES)
+    assert buys_of(poor) == [] and not [a for a in poor.actions if a.kind == "craft"]
+
+
+def test_CD47_stock_is_funded_last_from_the_gold_left():
+    rod = craft.Recipe(2663, ROD, 1, 1, ((BAR, 2),), ("Amaya-G",))
+    more = ({BAR: [(25_000, 2.0)]}, {BAR: mat_facts(BAR, 30_000, ((25_000, 2),)),
+                                     ROD: facts(ROD, 40 * G, supply_now=200, vendor_sell=0)})
+    world = arcanite_world(recipes=(ARCANITE_RECIPE, rod), more=more)
+    poor = plans.plan(world, NOW, gold={"Amaya-G": 40 * G}, names=STONES)
+    assert sorted(a.key for a in poor.actions if a.kind == "craft") == [ROD, ARCANITE]
+    assert not [a for a in poor.actions if a.stock_uses]
+    assert "Insufficient gold on Amaya (needs 34g, has 99s 98c)" in [a.reason for a in poor.alternatives]
+    richer = plans.plan(world, NOW, gold={"Amaya-G": 80 * G}, names=STONES)
+    assert sorted((a.key, a.qty) for a in richer.actions if a.stock_uses) == [(THORIUM, 1), (CRYSTAL, 1)]
+    assert "Insufficient gold on Amaya (needs 34g, has 6g 99s 98c)" in [a.reason for a in richer.alternatives]
+
+
+def test_CD48_a_cooldown_that_allows_4_or_more_uses_a_plan_has_no_stock_rule():
+    fire = replace(ARCANITE_RECIPE, cooldown_s=600, cooldown_group=None)               # 10 minutes: 12 uses a plan
+    result = plans.plan(arcanite_world(recipes=(fire,)), NOW, names=STONES)
+    assert not [a for a in result.actions if a.stock_uses]
+    assert [a.qty for a in result.actions if a.kind == "craft"] == [10]               # every cheap crystal, as CD34
+
+
+def test_CD49_one_shared_cooldown_stocks_once_and_a_give_up_is_not_cheap():
+    legionite = craft.Recipe(1317279, LEGIONITE, 1, 1, ((THORIUM, 1), (CRYSTAL, 1)), ("Amaya-G",), 172800, "transmute")
+    both = plans.plan(arcanite_world(recipes=(ARCANITE_RECIPE, legionite)), NOW, names=STONES)
+    [made] = [a for a in both.actions if a.kind == "craft"]
+    assert {a.chain for a in both.actions if a.stock_uses} == {made.chain}            # only the funded transmute
+    assert sum(a.qty for a in both.actions if a.stock_uses and a.key == CRYSTAL) == 3
+    late = plans.plan(arcanite_world(crystals=((36 * G, 10),), seen=NOW - 80 * HOUR), NOW, names=STONES)
+    assert buys_of(late) == [(THORIUM, 1, None, None), (CRYSTAL, 1, None, None)]
