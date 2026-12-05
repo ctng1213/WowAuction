@@ -19,16 +19,49 @@ local WindowLines = {}
 AHProfit.WindowLines = WindowLines
 
 WindowLines.missingName = false     -- a name asked for isn't in the client's item cache yet (MainWindow redraws)
+WindowLines.NAME_TRIES = 3          -- redraws an unnamed item may cause before the window stops waiting for it (A121)
 
---- An item's look for the view model: saved name, cache name and market activity.
+local seenNames = {}   -- item key -> { name, quality } the client gave this session, kept when its cache drops them
+local nameTries = {}   -- base item id -> redraws its arrival caused this session
+local waitingFor = {}  -- base item id -> true: unnamed in the last compute, a redraw is due when it arrives
+local arrived = {}     -- base item id -> true: arrived since the last compute (one redraw however often it fires)
+
+--- Start a compute's name bookkeeping: nothing is missing or awaited until LookOf finds it (A121).
+--- Side effects: clears missingName and the awaited and arrived sets.
+function WindowLines.BeginNames()
+  WindowLines.missingName, waitingFor, arrived = false, {}, {}
+end
+
+--- GET_ITEM_INFO_RECEIVED for an item: whether the window should redraw for it (SPEC §5.1 Bounded name fetches, A121).
+--- Only an item the last compute was waiting for counts, once until the next compute; the server saying it has no
+--- such item (success false) gives up on it at once. Side effects: counts the item's tries.
+---@param itemId number|nil      The item id the event names
+---@param success boolean|nil    false when the server has no such item
+---@return boolean               true when a redraw is due
+function WindowLines.NameArrived(itemId, success)
+  if not (itemId and waitingFor[itemId]) or arrived[itemId] then return false end
+  arrived[itemId] = true
+  nameTries[itemId] = success == false and WindowLines.NAME_TRIES or (nameTries[itemId] or 0) + 1
+  return success ~= false
+end
+
+--- An item's look for the view model: saved name, cache name (or one seen this session) and market activity.
+--- Side effects: marks the item awaited (missingName) while it is unnamed and has tries left (A121).
 ---@param key number
 ---@return table
 function WindowLines.LookOf(key)
   local saved = (DB.Get() or {}).itemNames
+  local base = VM.BaseItemId(key)
   -- Asking for an uncached item makes the client fetch it; GET_ITEM_INFO_RECEIVED then redraws.
   -- UNVERIFIED: Forever fires GET_ITEM_INFO_RECEIVED when a requested item arrives, as Classic does.
-  local name, quality, sellPrice = Adapter.ItemInfo(VM.BaseItemId(key))
-  if not name and not (saved and saved[key]) then WindowLines.missingName = true end
+  local name, quality, sellPrice = Adapter.ItemInfo(base)
+  if name then
+    seenNames[key] = { name, quality }
+  elseif seenNames[key] then
+    name, quality = seenNames[key][1], seenNames[key][2]
+  elseif not (saved and saved[key]) and (nameTries[base] or 0) < WindowLines.NAME_TRIES then
+    WindowLines.missingName, waitingFor[base] = true, true
+  end
   return VM.Look(key, Market.Item(key), saved and saved[key], name, quality, sellPrice)
 end
 local LookOf = WindowLines.LookOf
