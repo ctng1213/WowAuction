@@ -95,3 +95,7 @@ SM23 SM24
 
 # Sudden movers in the addon (docs/plans/addon-movers.md): AM1 export, AM2 view model, AM3 tab, tooltip line, login notice
 A115 A118-A120 TT53 UI33
+
+# Timed mat buys (docs/plans/timed-buys.md): TB1 rule + schema 20, TB2 the plan carries it, TB3 cooldown stock, TB4 export + UI
+TB1-TB14 PI26 PI27 BZ77 FM96 S31
+CD43-CD49 EX30 D124-D127 A126-A128 UI35
