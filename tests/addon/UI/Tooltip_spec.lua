@@ -145,6 +145,14 @@ describe("Tooltip", function()
     assert_eq(ValueOf(2589, "Best Sell Time"), nil)
   end)
 
+  it("W20 a buying window the trend prices above the level is no best time", function()
+    Boot(49, 50, nil, ";26:4:27:950:6:900", 6)                     -- +5%/day; Tue 03:00 UTC is 4.75 days away
+    -- 49c x 0.95 = 46.55c passes W19, but the plan prices it 49c x 0.95 x 1.15 (the trend's cap) = 53.5c -> 54c
+    assert_eq(AHProfit.DoNextLines.WindowPrice(AHProfit.Market.Item(2589), { how = 0.95, best = 27 }, NOW), 54)
+    assert_eq(ValueOf(2589, "Best Time"), "price is steady")
+    assert_eq(ValueOf(2589, "Best Buy Time"), nil)
+  end)
+
   it("TT38 the tooltip shows each side's top 3 windows seen in 2 weeks or more, priced as the plan prices them", function()
     Boot(nil, nil, nil, "138:4:139:1120:6/90:3:91:1100:1/40:2:41:1080:3/60:2:61:1060:2/10:2:11:1050:4;26:4:27:950:5:900", 6)
     local texts = Texts(2589)

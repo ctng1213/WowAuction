@@ -79,3 +79,10 @@ def test_TT52_the_tooltip_leaves_out_windows_an_ask_level_prices_at_itself():
     assert capped.sell == () and capped.buy == ()
     unpriced = inventory_page.line_facts(replace(LINEN_INTEL, med7=None, med14=None, med30=None), None, None, None)
     assert [w.start_slot for w in unpriced.sell] == [5 * 24 + 18]             # no level: how 1.12 > 1 decides
+
+
+def test_W20_a_best_time_shown_must_still_beat_the_level_at_the_price_it_shows():
+    dear = IntelWindow(1 * 24 + 2, 4, 1 * 24 + 3, 0.95, 6, expected_price=54)    # 46.55c by the hour, 54c with the trend
+    cheap = IntelWindow(2 * 24 + 2, 4, 2 * 24 + 3, 0.90, 6, expected_price=45)
+    lines = inventory_page.line_facts(replace(LINEN_INTEL, buy_windows=(dear, cheap)), None, None, None)
+    assert [w.start_slot for w in lines.buy] == [2 * 24 + 2]                   # only the one still under the 49c level (low bound 40c)

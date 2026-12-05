@@ -550,5 +550,80 @@
   },
   "expect": true,
   "why": "how 0.85 < 1"
+ },
+ {
+  "id": "W20",
+  "name": "a buying window the trend prices above the level is no best time",
+  "call": "beats_level",
+  "args": {
+   "side": "buy",
+   "how": 0.95,
+   "level": 65900,
+   "low": 62500,
+   "high": 69198,
+   "price": 69198
+  },
+  "expect": false,
+  "why": "65900c x 0.95 = 62605c passes W19, but shown with 6.5 days of +2%/day it is clamped to 69198c: not below the 65900c level (Essence of Water)"
+ },
+ {
+  "id": "W20",
+  "name": "a buying window still below the level at its shown price is a best time",
+  "call": "beats_level",
+  "args": {
+   "side": "buy",
+   "how": 0.93,
+   "level": 65900,
+   "low": 62500,
+   "high": 69198,
+   "price": 63631
+  },
+  "expect": true,
+  "why": "61287c is raised to the 62500c low bound, so it passes W19; shown at 63631c, still below 65900c"
+ },
+ {
+  "id": "W20",
+  "name": "a selling window above the level at its shown price is a best time",
+  "call": "beats_level",
+  "args": {
+   "side": "sell",
+   "how": 1.161,
+   "level": 65900,
+   "low": 62500,
+   "high": 69198,
+   "price": 69198
+  },
+  "expect": true,
+  "why": "76510c is lowered to 69198c, above 65900c; shown at 69198c, still above it"
+ },
+ {
+  "id": "W20",
+  "name": "a selling window the trend alone lifts is no best time",
+  "call": "beats_level",
+  "args": {
+   "side": "sell",
+   "how": 1.0,
+   "level": 65900,
+   "low": 62500,
+   "high": 69198,
+   "price": 69198
+  },
+  "expect": false,
+  "why": "how 1.0 prices at the level (W18): a rising market is not a better hour, whatever the price shown"
+ },
+ {
+  "id": "W20",
+  "name": "a selling window a falling trend prices under the level is no best time",
+  "call": "beats_level",
+  "args": {
+   "side": "sell",
+   "how": 1.15,
+   "level": 100,
+   "low": 80,
+   "high": 150,
+   "price": 98
+  },
+  "expect": false,
+  "why": "115c passes W18, but shown at 98c it is not above the 100c level"
  }
 ]
