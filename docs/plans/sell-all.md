@@ -1,6 +1,6 @@
 # Sell-all sizing: plan (2026-12-05)
 
-Status: **M1 built (81f1838)**; M2–M8 planned. **Standing approval (the user, 2026-12-05)** for this batch's milestone commits on the branch; outward steps (push, PR, cloud deploy, pre-release) still wait for the user.
+Status: **M1 built (81f1838), M2 built (487f138), spec merge + M3 built (sizing.py and the six config keys)**; next M4 (the sell plan behind post_value), then M5–M8. **Standing approval (the user, 2026-12-05)** for this batch's milestone commits on the branch; outward steps (push, PR, cloud deploy, pre-release) still wait for the user.
 
 ## 0. The objective
 
@@ -69,6 +69,16 @@ Taken while planning (Opus does not revisit unless the user does):
 - **S5, an unknown-sales item is still never bought** (the portfolio's "Sales volume unknown" stands). Decision 5's one unit is for stock you hold.
 - **S6, the chance shown is for the sized quantity** over the first post's window. The document's `chance` stays the reference stack's.
 - **S7, History is not rewritten.** Old rows keep the expected value they copied.
+
+Decided during execution (Opus, recorded for the wrap-up):
+
+- **E1 (M3), a faller counts as falling unless it is recovering**: `sizing.falling` reads a mover with direction `DOWN` and state "falling" or "holding"; "recovering" means the price is coming back.
+- **E2 (M3), whole-unit floors drop float dust**: `buyer_cap` floors `share × B − below + 10⁻⁹` (`sizing.DUST`), since 16 buyers summed hour by hour came out as 15.999… and capped 7 (SZ3). The Lua twin uses the same constant.
+- **E3 (spec merge), volume kinds**: SZ8 and SZ9's "not watched" example is `volume_kind` "groups" (the kinds are ids, groups and own; there is no "books" kind).
+- **E4 (M3), `tests/scenarios/sizing.json` moves to M6**, with the Lua twin, since a shared scenario file without its Lua spec would fail the runner.
+- **E5 (M2), SM27 folded into SM21's re-run** (see P1 as built).
+- **E6 (spec merge), the spec merge and M3 are one commit**: the merge's pending IDs for M3 would have been removed by the next commit anyway.
+- **E7 (spec merge), the disenchant table keeps "Expected Value" and "Expected Profit"**: they average random disenchant outcomes, not a chance of selling, so P11's renames do not apply to them.
 
 To confirm in the milestone named:
 
