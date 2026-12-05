@@ -1,7 +1,7 @@
 """The database's schema version and the steps that bring an older database up to it (SPEC §3.2 "Format version")."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 35
+SCHEMA_VERSION = 36
 # version -> SQL that upgrades version-1 to version. A new database gets schema.sql, which is always the
 # latest version; a change to schema.sql adds a step here and bumps SCHEMA_VERSION (test_sqlite checks
 # that a migrated database has exactly schema.sql's tables and indexes).
@@ -334,5 +334,21 @@ MIGRATIONS: dict[int, str] = {
     35: """
         DROP INDEX IF EXISTS candles_h1_market_t;
         DROP INDEX IF EXISTS sales_h1_market_t
+    """,
+    # 36: timed mat buys (SPEC §3.4B, S31): a waiting buy's target, w/g, its evidence, a stock buy's uses and a craft's
+    # net at the target. NULL on older rows (no timing); each plan writes them. Both tables, one order (SELECT *).
+    36: """
+        ALTER TABLE actions ADD COLUMN limit_price INTEGER;
+        ALTER TABLE actions ADD COLUMN buy_timing TEXT;
+        ALTER TABLE actions ADD COLUMN cheap_times INTEGER;
+        ALTER TABLE actions ADD COLUMN cheap_wait_h INTEGER;
+        ALTER TABLE actions ADD COLUMN stock_uses INTEGER;
+        ALTER TABLE actions ADD COLUMN net_target INTEGER;
+        ALTER TABLE plan_new ADD COLUMN limit_price INTEGER;
+        ALTER TABLE plan_new ADD COLUMN buy_timing TEXT;
+        ALTER TABLE plan_new ADD COLUMN cheap_times INTEGER;
+        ALTER TABLE plan_new ADD COLUMN cheap_wait_h INTEGER;
+        ALTER TABLE plan_new ADD COLUMN stock_uses INTEGER;
+        ALTER TABLE plan_new ADD COLUMN net_target INTEGER
     """,
 }

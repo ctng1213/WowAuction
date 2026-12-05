@@ -172,6 +172,20 @@ flowchart TD
   Export -->|/reload| Addon[Addon: Movers tab, tooltip line,<br/>login notice · UI/MoversView.lua · planned AM2–AM3]
 ```
 
+**Timed mat buys (SPEC §3.4B When mats are bought, §3.4F.10; `docs/plans/timed-buys.md`; TB1 built, TB2–TB4 planned): the buy advice's path.** One pure rule, three new fields on the summary contract, six columns on the plan's actions. The plan stays stateless: every full refresh decides again.
+
+```mermaid
+flowchart TD
+  Hist[(history: candles_h1<br/>the 7 days of hourly closes med7 reads)] -->|the daily full analysis| Facts[engine/buy_timing.py cheap_facts<br/>cheap_seen_ms, cheap_times7, cheap_wait_h · built TB1]
+  Facts --> Doc[(market summary schema 20<br/>19 and 20 published side by side · built TB1)]
+  Doc -->|CloudFront, the existing poll| IntelLocal[(intel store)]
+  IntelLocal --> Plan[craft_plan.chain_actions + buy_timing.advise<br/>buy now, give up or wait; split buys; net_target;<br/>built TB2 · cooldown stock uses planned TB3]
+  Plan --> Actions[(actions: limit_price, buy_timing, cheap_times,<br/>cheap_wait_h, stock_uses, net_target<br/>database schema 36 · built TB2)]
+  Actions --> Pages[Do next, Week, the Craft page:<br/>buy advice lines, the second profit · planned TB4]
+  Actions --> Export[export/plan_lua.py<br/>six trailing action fields · planned TB4]
+  Export -->|/reload| Addon[Addon: Craft tab, Portfolio row,<br/>Shopping list · planned TB4]
+```
+
 ## 3. Player data flow: the game to positions, history and rates
 
 ```mermaid
@@ -444,3 +458,4 @@ Nothing is rebuilt at promotion: friends get exactly the files the user tested. 
 - 2026-12-04: Sudden movers MV4 built: `recommend/movers_page` reads the summary's records, the Gathering catalog and the `recipes` table (`state.reads.recipe_professions`) at each re-plan; `engine/movers_view.stage` makes both lists and the per-gate counts into the `movers` view; the server applies the clock at each request (`movers_view.render`: the freshness pill, the stale state), as for Cooldowns; the dashboard's Sudden movers page sits between Flip and Gathering. Read only: no write endpoint (SEC24).
 - 2026-12-04: Sudden movers in the addon, spec merge (SPEC §3.5 The movers, §4.3 Movers; `docs/plans/addon-movers.md`, AM1–AM4 planned): §2's movers path gains two planned nodes: the export copies the staged page's 50g rows into `MarketIntelligence.lua` (`MV`, `EXPORT_VERSION` 12), and the addon draws them in a Movers tab, a tooltip line and a login notice. A contract change on the market file; no new table, source, page or endpoint.
 - 2026-12-05: Sudden movers in the addon AM1 built: `movers_view.stage` makes the addon's row strings (`addon_row`) beside the page; `export/addon_files.mover_rows` copies them into `MarketIntelligence.lua`'s `MV` (`EXPORT_VERSION` 12, inside the checksum); `Core/Market.lua` decodes both lists once when first asked (`Market.Movers`, `Market.MoverOf`), skipping a row it can't read (FM94). Nothing draws them yet (AM2–AM3).
+- 2026-12-05: Timed mat buys spec merge (SPEC §3.4B When mats are bought, §3.4F.10; `docs/plans/timed-buys.md`, TB1–TB4 planned): §2 gains the buy advice's path as planned nodes: `engine/buy_timing.py` (`cheap_facts` in the analysis, `decide` in the plan), summary schema 20's `cheap_seen_ms`, `cheap_times7` and `cheap_wait_h`, six `actions` columns (database schema 36) and six trailing fields on the plan file's action rows.

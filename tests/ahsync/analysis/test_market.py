@@ -583,6 +583,16 @@ def test_the_analysis_publishes_the_items_movers_from_its_closes_and_the_same_ho
     assert from_json(to_json(intel)).items[6217].movers == (rod,)
 
 
+def test_the_analysis_publishes_the_cheap_facts_from_the_closes_med7_reads(monkeypatch):
+    from ahsync.engine import prices
+    monkeypatch.setattr(prices, "drop_suspect", lambda closes, p10, p90, **_k: [(t, 7) for t, _ in closes])
+    intel, _ = market.analyze_market(MemoryHistory(), M, NOW, MarketSettings())
+    rod = intel.items[6217]
+    newest = max(t for t, _ in MemoryHistory().hourly_closes(M, 6217, 0, NOW) if t <= NOW)
+    assert rod.med7 == 7 and (rod.cheap_seen_ms, rod.cheap_times7, rod.cheap_wait_h) == (newest, 0, None)
+    assert from_json(to_json(intel)).items[6217].cheap_seen_ms == newest
+
+
 def test_movers_of_cuts_both_series_at_the_walks_reach():
     from ahsync.engine import risers
     old = (NOW // DAY - 1 - 36) * DAY                      # one day before reach_start: dropped from both

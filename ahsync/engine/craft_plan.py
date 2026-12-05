@@ -16,7 +16,7 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
-from ahsync.engine import craft, fees, sellprob
+from ahsync.engine import buy_timing, craft, fees, sellprob
 from ahsync.engine.plan import OptionValue, PlanAction, PlanSettings, PostOption, SellFacts, alternative, \
     choose_option, post_chance, post_options, window_id
 
@@ -32,6 +32,7 @@ class CraftWorld:
     market: craft.Market                                      # books, vendors, your stock at hold value
     products: Mapping[int, SellFacts]                         # product key -> what the plan knows
     held: Mapping[tuple[str, int], float] = field(default_factory=dict)   # (character, key) -> owned units (C22)
+    timing: Mapping[int, buy_timing.MatTiming] = field(default_factory=dict)   # mat -> its target and facts (TB7)
 
 
 def units_made(crafts: int, recipe: craft.Recipe) -> int:
@@ -259,13 +260,15 @@ def chain_actions(recipe: craft.Recipe, option: craft.CraftOption, world: CraftW
     units = units_made(option.crafts, recipe)
     i, expected, p = best_sale(f, opts, ledger, units, s, value)
     profit = sum(option.profits)
-    out, at = [], now_ms
+    out, at, saving = [], now_ms, None
     for buyer, key, mat_units in intermediate_buys(option):
-        out.append(_buy(world.market, buyer, key, mat_units, at, chain))
+        buys, saved = _buys(world, buyer, key, mat_units, at, chain, now_ms)
+        out, saving = out + buys, _add(saving, saved)
         at += STEP_MS
     for step in craft.steps(option, recipe):
         if step[0] == "buy":
-            out.append(_buy(world.market, option.crafter, step[1], step[2], at, chain))
+            buys, saved = _buys(world, option.crafter, step[1], step[2], at, chain, now_ms)
+            out, saving = out + buys, _add(saving, saved)
         elif step[0] == "mail":
             out.append(_step("mail", step[2], step[1], made_units(option, step[1]), at, chain, to_char=step[3]))
         elif step[3] != recipe.product:
@@ -275,7 +278,8 @@ def chain_actions(recipe: craft.Recipe, option: craft.CraftOption, world: CraftW
                 out += [_step("mail", sender, key, sent, at, chain, to_char=option.crafter) for sender, sent in sends]
             at += STEP_MS if mail else 0
             out.append(PlanAction("craft", option.crafter, recipe.product, option.crafts, None, at, None, None, None,
-                                  None, expected, profit, chain=chain, paid=expected - profit))
+                                  None, expected, profit, chain=chain, paid=expected - profit,
+                                  net_target=None if saving is None else profit + saving))
         at += STEP_MS
     o = opts[i]
     start, end, best = o.window if o.window else (None, None, None)
@@ -314,6 +318,60 @@ def _buy(market: craft.Market, buyer: str, key: int, units: float, at_ms: int, c
     price, _ = buy_terms(market, key, units)
     return PlanAction("buy", buyer, key, math.ceil(units - 1e-9), price, at_ms, None, None, None, None, 0.0, 0.0,
                       chain=chain, source=buy_source(market, key))
+
+
+def _buys(world: CraftWorld, buyer: str, key: int, units: float, at_ms: int, chain: str, now_ms: int
+          ) -> tuple[list[PlanAction], float | None]:
+    """A chain's mat buy as the cheap rule times it: one buy, or the cheap units now and the rest (SPEC §3.4B; TB7-TB12).
+
+    A vendor mat, a mat without timing facts, or one whose units are all at or under its med7 is one buy, as _buy makes
+    it. Otherwise the units at or under med7 are one buy, priced as _buy prices them, and the rest is a second buy at the
+    price of walking today's book for every unit, carrying the target, "w" (it waits) or "g" (gave up) and the evidence.
+    The chain's gold and units are as one buy of all of them: timing marks buys and changes no number (PI26).
+
+    Args:
+        world: The craft world: the market before the buy and each mat's timing.
+        buyer: Who buys.
+        key: The mat.
+        units: Units to buy (rounded up to whole units).
+        at_ms: When, UTC ms.
+        chain: The chain id.
+        now_ms: Now, UTC ms (the 72 h give-up).
+
+    Returns:
+        (the buys, the saving if the waiting units are bought at the target: today's cost of the rest less rest x
+        target, float copper; None when nothing waits).
+    """
+    timing = world.timing.get(key)
+    if timing is None or key in world.market.vendor:
+        return [_buy(world.market, buyer, key, units, at_ms, chain)], None
+    need = math.ceil(units - 1e-9)
+    levels = sorted(world.market.books.get(key, ()))
+    advice = buy_timing.advise(levels, need, timing.med7, timing.facts, timing.cheapest, now_ms)
+    if advice.rest_units == 0:
+        return [_buy(world.market, buyer, key, units, at_ms, chain)], None
+    top, cost_all = buy_terms(world.market, key, need)
+    rest = replace(_buy(world.market, buyer, key, need, at_ms, chain), qty=advice.rest_units, price=top,
+                   limit_price=advice.target, buy_timing="w" if advice.rest == buy_timing.WAIT else "g",
+                   cheap_times=timing.facts.times7, cheap_wait_h=timing.facts.wait_h)
+    cheap = [_buy(world.market, buyer, key, advice.cheap_units, at_ms, chain)] if advice.cheap_units else []
+    if advice.rest != buy_timing.WAIT:
+        return cheap + [rest], None
+    cost_cheap = buy_terms(world.market, key, advice.cheap_units)[1] if advice.cheap_units else 0
+    return cheap + [rest], cost_all - cost_cheap - advice.rest_units * advice.target
+
+
+def _add(total: float | None, part: float | None) -> float | None:
+    """Sum two optional savings, None only when both are (TB14).
+
+    Args:
+        total: The chain's saving so far, float copper, or None.
+        part: One buy's saving, or None.
+
+    Returns:
+        Their sum, treating None as nothing; None when both are None.
+    """
+    return total if part is None else (total or 0.0) + part
 
 
 def _step(kind: str, char_id: str, key: int, qty: int, at_ms: int, chain: str, to_char: str | None = None) -> PlanAction:
