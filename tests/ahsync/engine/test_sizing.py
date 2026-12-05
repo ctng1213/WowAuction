@@ -72,17 +72,17 @@ def test_SZ7_full_value_with_relists():
 
 
 def test_SZ8_no_sales_rate():
-    assert not sz.not_selling(None, 0.0, "groups", None)                # unknown: the caller posts 1 unit for 24 h
+    assert not sz.not_selling(0.0, None, "groups", None)                # unknown: the caller posts 1 unit for 24 h
 
 
 def test_SZ9_not_selling():
-    assert sz.not_selling(0.0, 0.0, "ids", 0.95)
-    assert sz.not_selling(None, 0.0, "ids", 0.95)
-    assert not sz.not_selling(0.0, 0.0, "ids", 0.85)
-    assert not sz.not_selling(0.0, 0.0, "groups", 0.95)
-    assert not sz.not_selling(0.0, 0.0, "ids", None)
-    assert not sz.not_selling(0.0, 1.0, "ids", 0.95)                    # a sale counted this week
-    assert not sz.not_selling(0.2, 0.0, "ids", 0.95)
+    assert sz.not_selling(0.0, None, "ids", 0.95)
+    assert sz.not_selling(0.0, 0.0, "ids", 0.9)
+    assert not sz.not_selling(0.0, None, "ids", 0.85)
+    assert not sz.not_selling(0.0, None, "groups", 0.95)
+    assert not sz.not_selling(0.0, None, "ids", None)
+    assert not sz.not_selling(1.0, None, "ids", 0.95)                   # a sale counted this week
+    assert not sz.not_selling(0.0, 0.2, "ids", 0.95)                    # sales estimated before first sight
 
 
 def test_SZ10_falling():

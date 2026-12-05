@@ -20,8 +20,8 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
 
-from sim import (acceptance, decision, decision_buyer, decision_crafts, decision_gathering, inference,  # noqa: E402
-                 price_rules, profiles, sold_prices)
+from sim import (acceptance, decision, decision_buyer, decision_crafts, decision_gathering, decision_sizing,  # noqa: E402
+                 inference, price_rules, profiles, sold_prices, trader)
 from sim.inference import Measure  # noqa: E402
 from sim.scorers import GOLD, Score  # noqa: E402
 
@@ -39,7 +39,8 @@ def sd_rows() -> dict:
     Returns:
         Row ID -> its function (folder, seed) -> lines.
     """
-    return {**decision.SD_ROWS, **decision_crafts.CRAFT_ROWS, **decision_gathering.GATHERING_ROWS, **decision_buyer.BUYER_ROWS}
+    return {**decision.SD_ROWS, **decision_crafts.CRAFT_ROWS, **decision_gathering.GATHERING_ROWS, **decision_buyer.BUYER_ROWS,
+            **decision_sizing.SIZING_ROWS}
 
 
 def number(value: float | None) -> str:
@@ -162,7 +163,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rows", default="", help="comma-separated rows: SM rows for inference (default all); "
                         "starter and SD rows for decision (default all)")
     parser.add_argument("--out", type=Path, help="write the markdown here instead of printing it")
+    parser.add_argument("--post-value", choices=["expected", "full"],
+                        help="the plan's money rule for the decision runs (config post_value); default: the config's")
     args = parser.parse_args(argv)
+    if args.post_value:
+        trader.CONFIG_OVERRIDES["post_value"] = args.post_value
     known = list(ROWS) if args.report == "inference" else ["starter", *sd_rows()]
     rows = [r for r in args.rows.split(",") if r] or known
     unknown = [r for r in rows if r not in known]

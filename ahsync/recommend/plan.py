@@ -22,6 +22,7 @@ from ahsync.engine.prices import MIN_HOURLY_CLOSES
 from ahsync.engine.sell_record import Record, ResolvedPost, sell_record
 from ahsync.engine.views import round_half_up
 from ahsync.engine.week import WeekInputs
+from ahsync.engine.sizing import not_selling
 from ahsync.history.reads import ItemInfo
 from ahsync.intel.contract import ItemIntel, others_supply, price_level, published_level, published_profile
 from ahsync.recommend.cooldown_catalog import catalog_by_spell
@@ -113,7 +114,8 @@ def sell_facts(i: ItemIntel, info: ItemInfo | None, de: tuple[float, str] | None
         own: Your auctions of it listed now, (units, end ms or None), as own_listed returns them (R31).
 
     Returns:
-        The SellFacts; cost basis 0 until tracking records it (M6b). Others' supply is the listed supply less your
+        The SellFacts, with its movers and whether it is not selling (sizing.not_selling, P8); cost basis 0 until
+        tracking records it (M6b). Others' supply is the listed supply less your
         own units (a book names no seller, so it counts yours), never below 0; the 30-day median, when nothing is
         listed now, is taken as it is.
     """
@@ -127,7 +129,8 @@ def sell_facts(i: ItemIntel, info: ItemInfo | None, de: tuple[float, str] | None
         supply, _pattern(i.supply_how, i.supply_weeks, ()),
         bool(info and info.item_class in GEAR_CLASSES), i.conf, record, priced.low, priced.high,
         tuple(PlanWindow(w.start_slot, w.hours, w.best_slot, w.weeks) for w in i.buy_windows), i.closes_30d,
-        i.undercut_share, bool(i.commodity), own, priced.curve, published_profile(i))
+        i.undercut_share, bool(i.commodity), own, priced.curve, published_profile(i), i.movers,
+        not_selling(i.sold_units7, i.unseen_per_day, i.volume_kind, i.expired_share))
 
 
 def window_candidate(i: ItemIntel, min_flip_margin: float, max_trend_total: float = 0.15) -> bool:

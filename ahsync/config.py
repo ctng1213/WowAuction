@@ -644,7 +644,8 @@ def plan_settings(config: Config) -> PlanSettings:
                         config.min_gear_units, config.sell_window_hours, 7, config.default_undercut_share,
                         config.default_sell_prob, config.reprice_step, config.own_record_weight,
                         config.default_sell_prob_cheapest, config.window_margin, config.pattern_full_weeks,
-                        config.max_trend_total)
+                        config.max_trend_total, config.post_value, config.buyer_share, config.max_relists,
+                        config.relist_margin, config.falling_trend_pct, config.min_window_gain)
 
 
 def session_settings(config: Config) -> SessionSettings:

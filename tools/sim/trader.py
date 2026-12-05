@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import heapq
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from ahsync.app.refresh import replan_all
@@ -105,6 +105,15 @@ class Login:
     gathering: tuple[int, ...] = ()   # the Gathering page's items by net gold an hour, best first (rated ones only)
 
 
+@dataclass(frozen=True)
+class PostShown:
+    """A plan post we carried out and what the plan showed for it (sell-all SD35-SD37)."""
+
+    key: int
+    shown: float                       # the action's expected_net for the units posted, float copper
+    auctions: tuple[int, ...]          # the auctions it made: their results are in Trader.outcomes
+
+
 @dataclass(order=True)
 class Mail:
     """A letter on its way to a character's mailbox."""
@@ -119,6 +128,10 @@ class Mail:
     deposit: int = field(compare=False, default=0)                 # sold only: the deposit returned in it
 
 
+CONFIG_OVERRIDES: dict[str, object] = {}   # Config fields every simulated market takes: sim_report's
+                                           # --post-value compares the two money rules (sell-all plan C2)
+
+
 def market_config(world: World) -> Config:
     """AHSync's config for the world's market as a cloud market, our realm on its ruleset.
 
@@ -126,11 +139,12 @@ def market_config(world: World) -> Config:
         world: The scenario.
 
     Returns:
-        The Config.
+        The Config, with CONFIG_OVERRIDES applied.
     """
     ruleset = world.market.split(".")[1]
-    return Config(markets=(world.market,), cloud=CloudConfig("https://sim.invalid"),
-                  sources={world.market: MarketSources("blizzard", ("blizzard",), {})}, realms={REALM: ruleset})
+    return replace(Config(markets=(world.market,), cloud=CloudConfig("https://sim.invalid"),
+                          sources={world.market: MarketSources("blizzard", ("blizzard",), {})},
+                          realms={REALM: ruleset}), **CONFIG_OVERRIDES)
 
 
 class Trader:
@@ -170,6 +184,8 @@ class Trader:
         self._wakes: list[tuple[int, int, str, str]] = []       # (at, seq, kind, ref)
         self._seq = 0
         self.samples: list[tuple[int, int, int]] = []        # (at, copper tied up, realized copper) per wake
+        self.outcomes: dict[int, list[int]] = {}               # our auction id -> [units, units sold, realized copper]
+        self.shown: list[PostShown] = []                       # each plan post carried out, with what it showed
         self.truth = None                                      # the run's truth log, once a decision row ran it
         self.session = Session(self, folder) if folder is not None else None
         if self.session is not None:
@@ -269,9 +285,11 @@ class Trader:
             if owner is None or e.kind == "post":
                 continue
             char, key = owner
+            before = self.ledger.gains - self.ledger.cuts - self.ledger.deposits_lost
             if e.kind == "buy":
                 deposit_before = self.ledger.deposits[e.auction]
                 money = self.ledger.sale(char, e.auction, e.units, e.price)
+                self.outcomes[e.auction][1] += e.units
                 returned = deposit_before - self.ledger.deposits.get(e.auction, 0)
                 heapq.heappush(self.mails, Mail(e.at_ms + SALE_MAIL_DELAY_MS, char, "sold", key, e.units, e.price,
                                                 money, returned))
@@ -279,6 +297,7 @@ class Trader:
                 self.ledger.returned(char, key, e.auction)
                 heapq.heappush(self.mails, Mail(e.at_ms, char, "expired" if e.kind == "expire" else "cancelled",
                                                 key, e.units))
+            self.outcomes[e.auction][2] += self.ledger.gains - self.ledger.cuts - self.ledger.deposits_lost - before
             if e.left == 0:
                 del self.auctions[e.auction]
         self._truth_seen = len(events)
@@ -340,6 +359,7 @@ class Trader:
             auction = market.post(key, stack, price, hours, OUR_PREFIX + char, cancel_at_ms)
             self.ledger.post(char, key, stack, auction.id, deposit)
             self.auctions[auction.id] = (char, key)
+            self.outcomes[auction.id] = [stack, 0, 0]
             self._event(char, market.now_ms, "post", key=key, stack=stack, price=price, durationH=hours,
                         deposit=deposit, confirmed=True)
             posted.append(auction)
@@ -533,7 +553,7 @@ class Session:
         chars = sorted(self.trader.specs)
         cursor = self.db.conn.execute(
             f"SELECT action_id, kind, char_id, key, qty, price, slot_ms, window_start_ms, window_end_ms, duration_h, "
-            f"source, to_char FROM actions WHERE status IN ('pending', 'late') AND char_id IN "
+            f"source, to_char, expected_net FROM actions WHERE status IN ('pending', 'late') AND char_id IN "
             f"({','.join('?' * len(chars))}) ORDER BY slot_ms, action_id", chars)
         names = [d[0] for d in cursor.description]
         return [dict(zip(names, row)) for row in cursor.fetchall()]
@@ -590,7 +610,9 @@ class Session:
         units = min(action["qty"], t.held(action["char_id"], action["key"]))
         price = t.held_prices.get(action["key"], action["price"])
         if units > 0 and price:
-            t.post(market, action["char_id"], action["key"], units, price, action["duration_h"] or 24)
+            posted = t.post(market, action["char_id"], action["key"], units, price, action["duration_h"] or 24)
+            shown = (action["expected_net"] or 0.0) * sum(a.units for a in posted) / action["qty"]
+            t.shown.append(PostShown(action["key"], shown, tuple(a.id for a in posted)))
 
     def savedvars(self, market: Market, now_ms: int) -> dict:
         """The AHProfitDB table the addon would have written at this login.

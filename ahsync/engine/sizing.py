@@ -147,20 +147,25 @@ def relist_gate(units: int, price: int, deposit_24h: int, fallback: float, max_r
     return sale - max_relists * deposit_24h - units * fallback >= margin * sale
 
 
-def not_selling(sold_per_day: float | None, sold_units7: float, volume_kind: str | None,
+def not_selling(sold_units7: float, unseen_per_day: float | None, volume_kind: str | None,
                 expired_share: float | None) -> bool:
-    """Whether an item's listings were watched and nothing sold while nearly all expired (P8, SZ9).
+    """Whether an item's listings were watched and no sale was ever detected while nearly all expired (P8, SZ9).
+
+    The raw counts, not the sales rate: the volume prior (V41) gives an item that never sold a small positive rate
+    (plan C3).
 
     Args:
-        sold_per_day: S, or None when unknown.
-        sold_units7: Sold units counted over the last 7 days.
+        sold_units7: Sold units counted over the last 7 days (the sold prices' units).
+        unseen_per_day: Of the sales rate, the units a day estimated sold before their listings were first seen
+            (BZ45); None when nothing was estimated.
         volume_kind: How its volume was measured ("ids" when each listing was watched).
         expired_share: The share of its ended listings that expired, or None.
 
     Returns:
-        True when no unit sold, the volume came from watched listings and at least 90% of them expired.
+        True when no unit sold or was estimated sold, the volume came from watched listings and at least 90% of
+        them expired.
     """
-    return (not sold_per_day and sold_units7 <= 0 and volume_kind == "ids"
+    return (sold_units7 <= 0 and not unseen_per_day and volume_kind == "ids"
             and expired_share is not None and expired_share >= 0.9)
 
 

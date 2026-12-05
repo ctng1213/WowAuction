@@ -13,15 +13,17 @@ import math
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 
-from ahsync.engine import fees, prices, sellprob
+from ahsync.engine import fees, prices, sellprob, sizing
 from ahsync.engine.capacity import liquidity_cap, slot_of, window_supply
 from ahsync.engine.prices import MIN_HOURLY_CLOSES
+from ahsync.engine.risers import Mover
 from ahsync.engine.sell_record import Record, repriced, stacks_to_post
 
 HOUR_MS = 3_600_000
 DAY_MS = 86_400_000
 WEEK_SLOTS = 168
 TREND_CLAMP_PCT = 5.0          # SPEC §3.4C.1: trend7 is clamped to ±5% per day
+NO_LIMIT = 2**31 - 1           # a liquidity cap without supply evidence, sized by buyers: only the buyer cap binds
 OptionValue = Callable[[int, float], float]   # (option index, expected value) -> what choose_option maximizes
 
 
@@ -43,6 +45,12 @@ class PlanSettings:
     window_margin: float = 0.15        # config window_margin: what an untrusted window must beat posting now by (R26)
     pattern_full_weeks: int = 6        # config pattern_full_weeks: weeks of data at which a window is fully trusted
     max_trend_total: float = 0.15      # config max_trend_total: the most the trend may move a forecast (TT7)
+    post_value: str = "expected"       # config post_value: "full" sizes posts by buyers (SPEC §3.3.2 Full value)
+    buyer_share: float = 0.5           # config buyer_share: the share of a window's buyers your units may take
+    max_relists: int = 2               # config max_relists: 24 h relists held stock may plan
+    relist_margin: float = 0.10        # config relist_margin: what a relist must still pay, a share of the sale
+    falling_trend_pct: float = -1.0    # config falling_trend_pct: % a day at or under which an item is falling
+    min_window_gain: float = 0.02      # config min_window_gain: what a window must beat posting now by under "full"
 
 
 @dataclass(frozen=True)
@@ -103,6 +111,9 @@ class SellFacts:
     sold_curve: tuple[int, ...] | None = None      # the level's sold curve (SPEC §3.3 Bounds): a post priced above
                                                    # the hour's level reads the price acceptance (§3.3.2, P28)
     sales_profile: str | None = None               # "busy" gets the demand spread (§3.3.2, P31, P32)
+    movers: tuple[Mover, ...] = ()                 # its sudden movers (SPEC §3.3.7): a faller keeps "expected" (P7)
+    not_selling: bool = False                      # watched, never sold, nearly all expired: not planned under
+                                                   # "full" (sizing.not_selling, P8)
 
 
 @dataclass(frozen=True)
@@ -128,6 +139,9 @@ class PlanAction:
     to_char: str | None = None    # mail: the character it goes to (C22); char_id is the sender
     paid: float = 0.0             # what net takes off for the units, float copper; 0 for an action whose chain's net
                                   # sits on another action (SPEC §3.5 paid, EX22)
+    relists: int = 0              # posts: 24 h relists planned before the sale (SPEC §3.3.2 Full value, R38)
+    value_kind: str = "expected"  # posts: "full" (every unit sells) or "expected" (E_post: "expected" mode, a falling
+                                  # item, and every action not yet sized by buyers)
 
 
 @dataclass(frozen=True)
@@ -279,7 +293,9 @@ def capacity_groups(opts: list[PostOption], own_listed: Sequence[tuple[int, int 
 def _cap(f: SellFacts, hours: Sequence[int], now_ms: int, s: PlanSettings) -> int:
     """The liquidity cap of one window: a share of others' listed units in it (SPEC §3.4 Liquidity, R14, R17, R18).
 
-    Gear may double the market and always gets min_gear_units; materials keep max_supply_share and one stack.
+    Gear may double the market and always gets min_gear_units; materials keep max_supply_share and one stack. Sized
+    by buyers (SPEC §3.3.2 Full value, P2) the floor goes, so the buyer cap decides a thin market, and unknown supply
+    sets no limit (NO_LIMIT): without evidence of the pool only the buyers bound the post.
 
     Args:
         f: The item.
@@ -291,9 +307,51 @@ def _cap(f: SellFacts, hours: Sequence[int], now_ms: int, s: PlanSettings) -> in
         Units.
     """
     listed = window_supply(f.supply_now, f.supply_how, now_ms // HOUR_MS, hours)
-    if f.gear:
-        return liquidity_cap(listed, s.max_supply_share_gear, max(f.ref_stack, s.min_gear_units))
-    return liquidity_cap(listed, s.max_supply_share, f.ref_stack)
+    share = s.max_supply_share_gear if f.gear else s.max_supply_share
+    if sized_by_buyers(f, s):
+        return NO_LIMIT if listed is None else liquidity_cap(listed, share, 0)
+    return liquidity_cap(listed, share, max(f.ref_stack, s.min_gear_units) if f.gear else f.ref_stack)
+
+
+def sized_by_buyers(f: SellFacts, s: PlanSettings) -> bool:
+    """Whether an item's posts are sized by buyers and valued in full (SPEC §3.3.2 Full value, decision 8, P7).
+
+    Args:
+        f: The item.
+        s: Settings (post_value, falling_trend_pct).
+
+    Returns:
+        True under post_value "full" unless the item is falling (sizing.falling); a falling item keeps the
+        liquidity cap and E_post.
+    """
+    return s.post_value == "full" and not sizing.falling(f.trend7, f.movers, s.falling_trend_pct)
+
+
+def competitors(f: SellFacts) -> list[tuple[int, float, int]] | None:
+    """Other sellers' auctions as the queue reads them (SPEC §3.3.2).
+
+    Args:
+        f: The item.
+
+    Returns:
+        (unit price, units, band) per auction group of the book; None without a book.
+    """
+    return None if f.book is None else [(p, float(stack * count), band) for p, stack, band, count in f.book]
+
+
+def units_below(f: SellFacts, price: int, after_h: float) -> float:
+    """Others' units at or under a price that are still listed after a time (SPEC §3.3.2 Full value, P3, SZ2).
+
+    Args:
+        f: The item.
+        price: The post's unit price, copper.
+        after_h: Hours from now to the post: a listing whose band midpoint (or unknown band) outlasts it counts.
+
+    Returns:
+        Units, float (sellprob.ahead_of's count: equal prices count; without a book, the cheapest block).
+    """
+    ahead = sellprob.ahead_of(competitors(f), price, f.cur, f.cur_qty)
+    return sum(c.units for c in ahead if sellprob.BAND_MIDPOINT_H.get(c.band, math.inf) > after_h)
 
 
 def post_chance(f: SellFacts, price: int, qty: int, hours: Sequence[int], own_ahead: float,
@@ -320,8 +378,7 @@ def post_chance(f: SellFacts, price: int, qty: int, hours: Sequence[int], own_ah
         p = sellprob.default_chance(price, sellprob.cheapest_other(f.book, f.cur), s.default_sell_prob,
                                     s.default_sell_prob_cheapest)
         return _with_record(f, p, s)
-    competitors = None if f.book is None else [(p, float(stack * count), band) for p, stack, band, count in f.book]
-    ahead = sellprob.ahead_of(competitors, price, f.cur, f.cur_qty)
+    ahead = sellprob.ahead_of(competitors(f), price, f.cur, f.cur_qty)
     if own_ahead:
         ahead = ahead + (sellprob.Competitor(price, own_ahead, 0),)
     u = s.default_undercut_share if f.undercut_share is None else f.undercut_share
@@ -399,20 +456,23 @@ def required_uplift(weeks: int, s: PlanSettings) -> float:
 
 
 def choose_option(opts: Sequence[PostOption], scored: Sequence[tuple[int, float, float]],
-                  s: PlanSettings, value: OptionValue | None = None) -> tuple[int, float, float] | None:
+                  s: PlanSettings, value: OptionValue | None = None,
+                  min_gain: float = 0.0) -> tuple[int, float, float] | None:
     """The best option with room, where a window must beat posting now by its required uplift (SPEC §3.4C.1, R26).
 
-    A window is eligible only when E_window ≥ E_now + required_uplift(weeks) × |E_now|, which is
-    E_now × (1 + uplift) for the usual E_now ≥ 0; E_now is posting now's expected value for the same units.
+    A window is eligible only when E_window ≥ E_now + max(required_uplift(weeks), min_gain) × |E_now|, which is
+    E_now × (1 + uplift) for the usual E_now ≥ 0; E_now is posting now's value for the same units.
     Without a posting-now option with room, windows compete among themselves. The trust gate always reads the
-    raw expected values; `value` only changes which eligible option wins (the portfolio's timing premium,
+    raw values; `value` only changes which eligible option wins (the portfolio's timing premium,
     SPEC §3.4D.2: trust and time both apply, PF20).
 
     Args:
         opts: The post options.
-        scored: (option index, expected value, P) of each option with room, in option order.
+        scored: (option index, value, P) of each option with room, in option order: expected values, or full
+            values under "full" (SPEC §3.3.2 Full value).
         s: Settings.
-        value: (option index, expected value) -> what to maximize; None maximizes the expected value.
+        value: (option index, value) -> what to maximize; None maximizes the value.
+        min_gain: The least uplift any window needs: min_window_gain under "full" (P9, R37), else 0.
 
     Returns:
         The eligible option with the highest value (ties: the earlier option); None when none has room.
@@ -420,7 +480,8 @@ def choose_option(opts: Sequence[PostOption], scored: Sequence[tuple[int, float,
     now = next((e for i, e, _ in scored if opts[i].window is None), None)
     best, best_value = None, 0.0
     for i, e, p in scored:
-        if now is not None and opts[i].window is not None and e < now + required_uplift(opts[i].weeks, s) * abs(now):
+        uplift = max(required_uplift(opts[i].weeks, s), min_gain)
+        if now is not None and opts[i].window is not None and e < now + uplift * abs(now):
             continue
         v = e if value is None else value(i, e)
         if best is None or v > best_value:
@@ -479,17 +540,132 @@ class StackChoice:
     p: float                       # the post's chance to sell; 0 without a post
     alt_kind: str = ""             # without a post: "hold", "de" or "vendor"
     alt_value: float = 0.0         # without a post: what the stack fetches that way, float copper (0 for a hold)
+    value_kind: str = "expected"   # a post's money: "full" (sized by buyers) or "expected" (E_post)
+    relists: int = 0               # a post: 24 h relists planned (R38)
+    duration_h: int | None = None  # a post: its auction length when not the option's (a 24 h relist rung, R38, R39)
+
+
+def full_room(f: SellFacts, o: PostOption, used: float, now_ms: int, s: PlanSettings) -> int:
+    """Units an option may still take when sized by buyers: both caps, less your units planned (SPEC §3.3.2, P2, P3).
+
+    Args:
+        f: The item, with a known sales rate.
+        o: The option; its cap is the liquidity cap without its floor.
+        used: Units already planned in its capacity group (they count as below its price, P3).
+        now_ms: Now.
+        s: Settings.
+
+    Returns:
+        min(buyer cap, cap − used), at least 0.
+    """
+    acc = sellprob.Acceptance(f.level, f.sold_curve, f.how, f.sales_profile)
+    window_buyers = sizing.buyers(f.sold_per_day or 0.0, o.hours, f.sales_how, o.price, acc)
+    below = units_below(f, o.price, (o.at_ms - now_ms) / HOUR_MS) + used
+    return sizing.both_caps(sizing.buyer_cap(window_buyers, below, s.buyer_share), int(o.cap - used))
+
+
+def _best_full(f: SellFacts, opts: Sequence[PostOption], used: list[float], qty: int, now_ms: int, s: PlanSettings,
+               value: OptionValue | None = None) -> StackChoice | None:
+    """The best option for up to one stack sized by buyers, the stack split to its room (SPEC §3.3.2, P9, S4, R36).
+
+    Options are compared as if each took the whole stack (the full value per unit decides, with min_window_gain);
+    the one chosen takes as many units as its room allows.
+
+    Args:
+        f: The item, with a known sales rate.
+        opts: The post options.
+        used: Units already planned per option.
+        qty: The stack.
+        now_ms: Now.
+        s: Settings.
+        value: choose_option's value; None for the full value.
+
+    Returns:
+        A post StackChoice (char_id left empty for the caller), or None when no option has room.
+    """
+    room = {i: min(qty, full_room(f, o, used[i], now_ms, s)) for i, o in enumerate(opts)}
+    scored = [(i, sizing.full_post(qty, o.price, 0, 0), 0.0) for i, o in enumerate(opts) if room[i] >= 1]
+    best = choose_option(opts, scored, s, value, s.min_window_gain)
+    if best is None:
+        return None
+    i, o = best[0], opts[best[0]]
+    units = room[i]
+    p = post_chance(f, o.price, units, o.hours, used[i], s)
+    return StackChoice("", units, i, sizing.full_post(units, o.price, 0, 0), p, value_kind="full")
+
+
+def relist_post(f: SellFacts, opts: Sequence[PostOption], used: list[float], qty: int, now_ms: int,
+                s: PlanSettings) -> StackChoice | None:
+    """A posting-now 24 h post with up to max_relists relists for held stock no window sizes (SPEC §3.3.2, P4, P5, R38).
+
+    Args:
+        f: The item, with a known sales rate.
+        opts: The post options; the ladder starts from posting now's.
+        used: Units already planned per option.
+        qty: The stack.
+        now_ms: Now.
+        s: Settings.
+
+    Returns:
+        The post (char_id left empty), or None: no posting-now option, units of it already planned there (the
+        window sized some, so no relist), no rung sizing a unit within its liquidity room, a relist rung failing the relist gate, or a value per unit not above disenchanting or vendoring.
+    """
+    i = next((k for k, o in enumerate(opts) if o.window is None), None)
+    if i is None or used[i]:                        # only when posting now sized nothing of it (P4)
+        return None
+    o, fallback = opts[i], alternative(f)[1]
+    acc = sellprob.Acceptance(f.level, f.sold_curve, f.how, f.sales_profile)
+    found = sizing.relist_rung(f.sold_per_day or 0.0, o.hours[0], sizing.ladder(len(o.hours), s.max_relists)[1:],
+                               f.sales_how, o.price, acc, units_below(f, o.price, 0.0) + used[i], s.buyer_share)
+    units = 0 if found is None else min(found[1], qty, int(o.cap - used[i]))
+    if found is None or units < 1:
+        return None
+    rung = found[0]
+    deposit = fees.deposit_copper(f.vendor_sell, units, sizing.RELIST_HOURS)
+    if rung.relists and not sizing.relist_gate(units, o.price, deposit, fallback, s.max_relists, s.relist_margin):
+        return None
+    full = sizing.full_post(units, o.price, rung.relists, deposit)
+    if full / units <= fallback:
+        return None
+    p = post_chance(f, o.price, units, range(o.hours[0], o.hours[0] + sizing.RELIST_HOURS), used[i], s)
+    return StackChoice("", units, i, full, p, value_kind="full", relists=rung.relists,
+                       duration_h=sizing.RELIST_HOURS)
+
+
+def unknown_post(f: SellFacts, opts: Sequence[PostOption], used: list[float], s: PlanSettings) -> StackChoice | None:
+    """One unit for 24 h at the posting-now price, for held stock whose sales rate is unknown (SPEC §3.3.2, P8, R39).
+
+    Args:
+        f: The item, sales rate unknown.
+        opts: The post options.
+        used: Units already planned per option.
+        s: Settings.
+
+    Returns:
+        The post (char_id left empty), or None without a posting-now option with room, or when vendoring or
+        disenchanting pays at least as much.
+    """
+    i = next((k for k, o in enumerate(opts) if o.window is None and used[k] + 1 <= o.cap), None)
+    if i is None or opts[i].price * (1 - fees.AH_CUT) <= alternative(f)[1]:
+        return None
+    o = opts[i]
+    p = post_chance(f, o.price, 1, range(o.hours[0], o.hours[0] + sizing.RELIST_HOURS), used[i], s)
+    return StackChoice("", 1, i, sizing.full_post(1, o.price, 0, 0), p, value_kind="full",
+                       duration_h=sizing.RELIST_HOURS)
 
 
 def stack_choices(lots: Sequence[Lot], f: SellFacts, opts: Sequence[PostOption], s: PlanSettings,
                   ledger: dict[tuple[int, int | None], float] | None = None,
-                  value: OptionValue | None = None) -> Iterator[StackChoice]:
+                  value: OptionValue | None = None, now_ms: int | None = None) -> Iterator[StackChoice]:
     """The sell plan's per-stack loop for one item (SPEC §3.4C.1, R6, R7, R14): one choice per reference stack.
 
     Lots are taken in character order and split into reference stacks. Each stack goes to the post option
     with the best value that still has room in its window, when that pays more per unit than disenchanting or
     vendoring. Otherwise it is a hold while the AH still pays more than either (it waits for later weeks),
     else a disenchant or vendor sale. The portfolio's Sell stock candidates are these stacks (SPEC §3.4D.3).
+    Sized by buyers (sized_by_buyers, SPEC §3.3.2 Full value) a stack is split to the room left (S4, R36), a stack no
+    window sizes may take a relist post (R38), an unknown sales rate posts 1 unit once (R39), and a not-selling item
+    gets no choice at all (R39).
 
     Args:
         lots: Your lots of this item.
@@ -499,31 +675,112 @@ def stack_choices(lots: Sequence[Lot], f: SellFacts, opts: Sequence[PostOption],
         ledger: (item key, window id) -> units already planned there by anyone (SPEC §3.4 market
             capacity, PL4); updated with this item's posts. None for a private one.
         value: choose_option's value (the timing premium); None picks by expected value.
+        now_ms: Now, for the units still listed at a later post's time (P3); None takes the earliest option's time.
 
     Yields:
-        StackChoice per stack, in character order.
+        StackChoice per stack (or part of one), in character order.
     """
+    if s.post_value == "full" and f.not_selling:
+        return
     ledger = {} if ledger is None else ledger
     used = [ledger.get((f.key, window_id(o)), 0.0) for o in opts]
-    alt_value = alternative(f)[1]
+    now = now_ms if now_ms is not None else min((o.at_ms for o in opts), default=0)
     # SPEC §3.3.3 quantity: a losing streak halves the stacks posted per step (O3, O4).
     stacks = sum(-(-lot.qty // f.ref_stack) for lot in lots)
     postable = stacks_to_post(stacks, f.record.streak) if f.record else stacks
     for lot in sorted(lots, key=lambda lot: lot.char_id):
-        left = lot.qty
-        while left > 0:
-            qty = min(f.ref_stack, left)
-            best = _best_post(f, list(opts), used, qty, s, value) if postable > 0 else None
-            if best is not None and best[1] / qty > alt_value:
-                postable -= 1
-                group = window_id(opts[best[0]])
-                used = [u + qty if window_id(o) == group else u for u, o in zip(used, opts)]    # R32
-                yield StackChoice(lot.char_id, qty, best[0], best[1], best[2])
-            else:
-                yield stack_fallback(f, lot.char_id, qty)
-            left -= qty
+        for start in range(0, lot.qty, f.ref_stack):
+            parts = _stack_parts(f, opts, used, min(f.ref_stack, lot.qty - start), now, s, value) if postable > 0 \
+                else []
+            postable -= 1 if parts else 0                   # a stack counts once, however many parts (S4)
+            posted = sum(c.qty for c in parts)
+            for c in parts:
+                used = with_post(used, opts, c)
+                yield replace(c, char_id=lot.char_id)
+            if posted < min(f.ref_stack, lot.qty - start):
+                yield stack_fallback(f, lot.char_id, min(f.ref_stack, lot.qty - start) - posted)
     for i, o in enumerate(opts):
         ledger[(f.key, window_id(o))] = used[i]
+
+
+
+def with_post(used: list[float], opts: Sequence[PostOption], post: StackChoice) -> list[float]:
+    """Units planned per option after one more post (SPEC §3.4 Liquidity, R32, R38).
+
+    A post counts in its capacity group; a post with its own auction length (a 24 h relist or unknown-rate post)
+    also counts in every group whose hours start before it ends, since it is still listed then.
+
+    Args:
+        used: Units already planned per option.
+        opts: The post options.
+        post: The post, its option an index into opts.
+
+    Returns:
+        The new per-option units.
+    """
+    group = window_id(opts[post.option])
+    first = opts[post.option].hours[0]
+    end = first + (post.duration_h or 0)
+    spanned = {window_id(o) for o in opts if post.duration_h and o.hours and o.hours[0] < end}
+    return [u + post.qty if window_id(o) == group or window_id(o) in spanned else u for u, o in zip(used, opts)]
+
+def _stack_parts(f: SellFacts, opts: Sequence[PostOption], used: list[float], qty: int, now_ms: int,
+                 s: PlanSettings, value: OptionValue | None) -> list[StackChoice]:
+    """The posts one stack takes: the whole stack under E_post, or parts split to the room left (S4, R36).
+
+    Args:
+        f: The item.
+        opts: post_options of the item.
+        used: Units already planned per option (not changed; each part is counted on a copy).
+        qty: The stack.
+        now_ms: Now.
+        s: Settings.
+        value: choose_option's value.
+
+    Returns:
+        Posts (char_id empty) whose units add up to at most qty; empty when none pays (the rest is the caller's
+        fallback).
+    """
+    parts: list[StackChoice] = []
+    left, mine = qty, list(used)
+    while left > 0:
+        post = _stack_post(f, opts, mine, left, now_ms, s, value)
+        if post is None:
+            break
+        mine = with_post(mine, opts, post)
+        parts.append(post)
+        left -= post.qty
+    return parts
+
+
+def _stack_post(f: SellFacts, opts: Sequence[PostOption], used: list[float], qty: int, now_ms: int, s: PlanSettings,
+                value: OptionValue | None) -> StackChoice | None:
+    """The post one stack takes, by the item's rule, or None when none pays more than disenchanting or vendoring.
+
+    Args:
+        f: The item.
+        opts: post_options of the item.
+        used: Units already planned per option.
+        qty: The stack.
+        now_ms: Now.
+        s: Settings.
+        value: choose_option's value.
+
+    Returns:
+        A post StackChoice with an empty char_id: E_post's whole stack, or sized by buyers (_best_full, then
+        relist_post; unknown_post once when the sales rate is unknown); None for the fallback.
+    """
+    if not sized_by_buyers(f, s):
+        best = _best_post(f, list(opts), used, qty, s, value)
+        if best is None or best[1] / qty <= alternative(f)[1]:
+            return None
+        return StackChoice("", qty, best[0], best[1], best[2])
+    if f.sold_per_day is None:
+        return unknown_post(f, opts, used, s) if not any(used) else None   # once: nothing of it planned yet
+    post = _best_full(f, opts, used, qty, now_ms, s, value)
+    if post is not None and post.expected / post.qty > alternative(f)[1]:
+        return post
+    return relist_post(f, opts, used, qty, now_ms, s)
 
 
 def stack_fallback(f: SellFacts, char_id: str, qty: int) -> StackChoice:
@@ -556,16 +813,20 @@ def merge_stacks(choices: Sequence[StackChoice], f: SellFacts, opts: Sequence[Po
     Returns:
         Actions in time order (ties: character, kind).
     """
-    merged: dict[tuple, list] = {}            # (kind, char, option) -> [qty, expected, expected sold units]
+    merged: dict[tuple, list] = {}            # (kind, char, option, post shape) -> [qty, value, expected sold units]
     for c in choices:
         kind, i = ("post", c.option) if c.option is not None else (c.alt_kind, -1)
-        slot = merged.setdefault((kind, c.char_id, i), [0, 0.0, 0.0])
+        slot = merged.setdefault((kind, c.char_id, i, (c.value_kind, c.relists, c.duration_h)), [0, 0.0, 0.0])
         slot[0] += c.qty
         slot[1] += c.expected if c.option is not None else c.alt_value
         slot[2] += c.p * c.qty
-    return sorted((_action(kind, char, opts[i] if i >= 0 else None, totals, f, now_ms)
-                   for (kind, char, i), totals in merged.items()),
-                  key=lambda a: (a.at_ms, a.char_id, a.kind))
+    actions = []
+    for (kind, char, i, (value_kind, relists, duration_h)), totals in merged.items():
+        a = _action(kind, char, opts[i] if i >= 0 else None, totals, f, now_ms)
+        if kind == "post":
+            a = replace(a, value_kind=value_kind, relists=relists, duration_h=duration_h or a.duration_h)
+        actions.append(a)
+    return sorted(actions, key=lambda a: (a.at_ms, a.char_id, a.kind))
 
 
 def plan_item(lots: Sequence[Lot], f: SellFacts, now_ms: int, s: PlanSettings,
@@ -584,7 +845,7 @@ def plan_item(lots: Sequence[Lot], f: SellFacts, now_ms: int, s: PlanSettings,
         Actions, one per (kind, character, option), in time order (ties: character, kind): stack_choices merged.
     """
     opts = post_options(f, now_ms, s)
-    return merge_stacks(list(stack_choices(lots, f, opts, s, ledger)), f, opts, now_ms)
+    return merge_stacks(list(stack_choices(lots, f, opts, s, ledger, now_ms=now_ms)), f, opts, now_ms)
 
 
 def _action(kind: str, char_id: str, opt: PostOption | None, totals: list, f: SellFacts, now_ms: int) -> PlanAction:

@@ -282,7 +282,7 @@ def sell_stock(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: d
     for key in sorted(by_key):
         f = world.post_facts[key]
         opts = post_options(f, run.now_ms, run.s)
-        choices = list(stack_choices(by_key[key], f, opts, run.s, ledger, timed_value(opts, run)))
+        choices = list(stack_choices(by_key[key], f, opts, run.s, ledger, timed_value(opts, run), run.now_ms))
         for lot in sorted(by_key[key], key=lambda lot: lot.char_id):
             u.add_resource(f"own:{lot.char_id}:{key}", lot.qty, gi.names.get(key, str(key)))
             posted = [c for c in choices if c.char_id == lot.char_id and c.option is not None]
