@@ -956,7 +956,7 @@ All money is net of fees. Estimates come with a confidence level.
 - **owned** (bags, bank or mail on any character), valued at its hold value;
 - **AH**, walking the newest book from the cheapest listing up;
 - **vendor**, for vendor-sold reagents;
-- **crafted by you**: when one of your characters knows a recipe that makes this reagent. Its cost is that recipe's own sourced mat cost, worked out with these same four sources.
+- **crafted by you**: when one of your characters knows a recipe that makes this reagent. Its cost is that recipe's own sourced mat cost, worked out with these same four sources. Crafted units are made one at a time from the same stock and AH book as every other mat of the option (`craft.Pool`, C25): each is priced from what is left now, so your stock covers the intermediates it can and the rest is bought, and the chain buys, claims and consumes exactly those units. The intermediate's craft step shows the units crafted, not the total need when you own some already (C26). The recipe the first unit is made with makes all of that intermediate's units in the option, so the chain names one crafter for them; when its mats run out, the rest comes from your stock, the AH or a vendor. An intermediate whose own chain would need the reagent being sourced is not crafted from it (C13). A random-yield intermediate is costed per average unit. The Craft tab's mat lines list the final recipe's mats only, not an intermediate's own.
 
 Owned mats are used first when they cost the same. If the AH price is below an owned mat's hold value (for example, it is worth more at its Saturday peak than the AH asks today), the plan buys from the AH and leaves your stock to the sell plan.
 

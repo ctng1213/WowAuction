@@ -137,15 +137,37 @@ def test_a_lower_ranked_recipe_finds_its_mats_taken_by_a_better_one():
 def test_an_intermediate_claims_its_own_mats_owned_or_bought_but_never_vendor_ones():
     ore, flux = 2770, 2880
     smelt = craft.Recipe(2657, BAR, 1, 1, ((ore, 1), (flux, 1)), ("Brugan-G",))
-    world = prepare(empty_world(world=CraftWorld((smelt,), {BAR: [smelt]}, craft.Market({}, {flux: 10}, {}, {}), {})),
-                    NOW, S)
-    option = craft.CraftOption(2663, "Amaya-G", crafted={BAR: craft.Crafted(5.0, 0.0, "Brugan-G", 2657,
-                                                                            frozenset({"owned"}))},
-                               steps=[craft.CraftStep(0.0, (), (), ((BAR, 2.0),))])
-    owned, ah = crafting.mats_used(option, 1, world)
-    assert owned == {("Brugan-G", ore): 2.0, ("Brugan-G", flux): 2.0} and ah == {}
-    bought = replace(option, crafted={BAR: replace(option.crafted[BAR], raw=frozenset({"ah", "vendor"}))})
-    assert crafting.mats_used(bought, 1, world) == ({}, {ore: 2.0})                # the flux comes from a vendor
+    by_product = {BAR: [smelt], ROD: [ROD_RECIPE]}
+    stock = craft.Market({BAR: []}, {}, {ore: 2.0, flux: 2.0}, {ore: 0.0, flux: 0.0})
+    option = craft.craft_option(ROD_RECIPE, stock, by_product, lambda n: n * 5000.0, max_crafts=1)
+    assert crafting.mats_used(option, 1) == ({("Brugan-G", ore): 2.0, ("Brugan-G", flux): 2.0}, {})
+    bought = craft.Market({BAR: [], ore: [(100, 5.0)]}, {flux: 10}, {}, {})
+    option = craft.craft_option(ROD_RECIPE, bought, by_product, lambda n: n * 5000.0, max_crafts=1)
+    assert crafting.mats_used(option, 1) == ({}, {ore: 2.0})                         # the flux comes from a vendor
+
+
+def test_C25_each_craft_claims_the_intermediate_mats_it_really_uses():
+    essence = 10938
+    runed = craft.Recipe(7421, RUNED, 1, 1, ((ROD, 1), (DUST, 1), (essence, 1)), ("Amaya-G",))
+    market = craft.Market({BAR: [(1000, 40.0)], ROD: [], DUST: [(700, 10.0)], essence: [(1000, 10.0)]}, {},
+                          {BAR: 2.0}, {BAR: 500.0})
+    option = craft.craft_option(runed, market, {ROD: [ROD_RECIPE], RUNED: [runed]}, lambda n: n * 5605.0, max_crafts=3)
+    brugan = ROD_RECIPE.crafters[0]
+    assert crafting.mats_used(option, 1) == ({(brugan, BAR): 2.0}, {DUST: 1.0, essence: 1.0})
+    assert crafting.mats_used(option, 3) == ({(brugan, BAR): 2.0}, {BAR: 4.0, DUST: 3.0, essence: 3.0})
+
+
+def test_C25_stock_an_intermediate_used_is_gone_for_a_later_recipe():
+    essence = 10938
+    runed = craft.Recipe(7421, RUNED, 1, 1, ((ROD, 1), (DUST, 1), (essence, 1)), ("Amaya-G",))
+    gloves = craft.Recipe(2700, GLOVES, 1, 1, ((BAR, 2),), ("Brugan-G",))
+    market = craft.Market({BAR: [], ROD: [], DUST: [(700, 10.0)], essence: [(1000, 10.0)]}, {}, {BAR: 2.0}, {BAR: 500.0})
+    products = {RUNED: facts(RUNED, 9000, supply_now=200), GLOVES: facts(GLOVES, 4000, supply_now=200)}
+    world = CraftWorld((ROD_RECIPE, runed, gloves), {ROD: [ROD_RECIPE], RUNED: [runed], GLOVES: [gloves]}, market,
+                       products)
+    u = universe(empty_world(world=world, facts=dict(products)))
+    made = {o.opp.split(":")[1] for o in u.opportunities if o.opp.split(":")[0] in ("craft", "multistage")}
+    assert made == {str(RUNED)}                     # the 2 bars went into the rod; the gloves find none
 
 
 def test_reusing_a_ranking_option_whose_mats_nobody_took_changes_nothing(monkeypatch):

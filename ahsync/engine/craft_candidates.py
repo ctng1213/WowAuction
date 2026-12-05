@@ -17,8 +17,8 @@ from ahsync.engine import craft, fees
 from ahsync.engine.candidates import (Batch, DeInfo, GenInputs, Opportunity, Run, Universe, cap_rid, claims_of,
                                       eligibility_of, make_candidate, sale_ms, stale, timed_value, ungrounded,
                                       window_end)
-from ahsync.engine.craft_plan import (best_sale, chain_actions, consume, craft_option_for, intermediate_buys,
-                                      units_made, use_held)
+from ahsync.engine.craft_plan import (best_sale, chain_actions, chain_held, consume, craft_option_for, intermediate_buys,
+                                      units_made)
 from ahsync.engine.plan import OptionValue, PlanAction, PostOption, SellFacts, post_options, window_id
 from ahsync.engine.portfolio import CapacityClaim, OwnedClaim, Requirements, route_text, timing_tag
 from ahsync.engine.eligibility import Eligibility
@@ -86,10 +86,11 @@ def crafts(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: dict)
             window = (f.key, window_id(opts[best_sale(f, opts, {}, made, run.s, value)[0]]))
             ledger[window] = ledger.get(window, 0.0) + made
             mail = craft.gather(first.owned_used, held, (first.crafter,))[1]
-            held = use_held(held, first.crafter, first.owned_used, mail)
-            extra = intermediate_buys(first, recipe, here.world)
+            held = chain_held(held, first, mail)
+            extra = intermediate_buys(first)
             market = consume(market, first, extra)
-            touched |= set(first.owned_used) | set(first.bought) | {mat for _, mat, _ in extra}
+            touched |= set(first.owned_used) | set(first.bought) | {mat for _, mat, _ in extra} | \
+                {mat for _, mat in first.inner_owned}                    # an intermediate's stock (C25)
     return market
 
 
@@ -257,38 +258,29 @@ def _craft_opportunity(recipe: craft.Recipe, f: SellFacts, opts: Sequence[PostOp
     return Opportunity(f"{strategy}:{f.key}:{option.crafter}:{reagents}:{recipe.spell}", name, tuple(batches), realize)
 
 
-def mats_used(option: craft.CraftOption, crafts: int, world: PlanWorld) -> tuple[dict, dict]:
-    """The owned and AH mats the first n crafts of an option use, intermediates' own mats included (C22, PF7).
+def mats_used(option: craft.CraftOption, crafts: int) -> tuple[dict, dict]:
+    """The owned and AH mats the first n crafts of an option use, intermediates' own mats included (C22, C25, PF7).
 
     Args:
         option: The craft option.
         crafts: n.
-        world: The plan's world (recipes, vendors).
 
     Returns:
         ((first holder, mat) -> owned units, mat -> AH units): the final recipe's owned mats count from the crafter,
-        an intermediate's from its own crafter; an intermediate made from your stock claims its mats as owned, one made
-        from bought mats claims its AH mats (as craft_plan.intermediate_buys buys them).
+        an intermediate's from its own crafter; each craft claims the units its intermediates were really made
+        from (craft.Pool), and vendor units claim nothing.
     """
     owned: dict[tuple[str, int], float] = {}
     ah: dict[int, float] = {}
-    made: dict[int, float] = {}
     for step in option.steps[:crafts]:
         for key, units in step.owned:
             owned[(option.crafter, key)] = owned.get((option.crafter, key), 0.0) + units
         for key, units in step.ah:
             ah[key] = ah.get(key, 0.0) + units
-        for key, units in step.crafted:
-            made[key] = made.get(key, 0.0) + units
-    for key, units in sorted(made.items()):
-        c = option.crafted[key]
-        inner = next(r for r in world.world.by_product[key] if r.spell == c.spell)
-        inner_crafts = math.ceil(units / inner.avg_yield - 1e-9)
-        for mat, count in inner.reagents:
-            if "owned" in c.raw:
-                owned[(c.crafter, mat)] = owned.get((c.crafter, mat), 0.0) + count * inner_crafts
-            elif mat not in world.world.market.vendor:
-                ah[mat] = ah.get(mat, 0.0) + count * inner_crafts
+        for holder_mat, units in step.inner_owned:
+            owned[holder_mat] = owned.get(holder_mat, 0.0) + units
+        for key, units in step.inner_ah:
+            ah[key] = ah.get(key, 0.0) + units
     return owned, ah
 
 
@@ -370,7 +362,7 @@ def _craft_batches(recipe: craft.Recipe, f: SellFacts, opts: Sequence[PostOption
         i, _e, p = best_sale(f, list(opts), {}, units, run.s, value)
         o = opts[i]
         u.add_resource(cap_rid(f.key, o), o.cap, name)
-        owned_raw, ah_raw = mats_used(option, k, world)
+        owned_raw, ah_raw = mats_used(option, k)
         owned = _owned_by_char(owned_raw, world.world.held)
         ah = {mat: math.ceil(n - 1e-9) for mat, n in ah_raw.items()}
         pairs = [(f"own:{c}:{mat}", n - prev_owned.get((c, mat), 0)) for (c, mat), n in owned.items()]
