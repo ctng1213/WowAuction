@@ -154,7 +154,7 @@ flowchart LR
 
 Rules encoded in this flow (SPEC references): the full refresh is the only heavy pass and runs once a day (§3.1.1); re-plans after a SavedVariables read touch only the plan and pages from the published intelligence, under one second (§3.1.2); publication is staging tables plus an atomic swap (§5.2); the addon files carry a schema and export version and the addon refuses mismatches (§3.5).
 
-**Sudden movers (SPEC §3.3.7 and §3.5; `docs/plans/sudden-movers.md`; built MV1–MV4): the movers' path.** One pure rule in the analysis, one new field on the summary contract, one new page. Nothing reaches the addon, and the hourly path only carries the records forward.
+**Sudden movers (SPEC §3.3.7 and §3.5; `docs/plans/sudden-movers.md`; built MV1–MV4): the movers' path.** One pure rule in the analysis, one new field on the summary contract, one new page. The hourly path only carries the records forward. The page's rows at its lowest gate travel on to the addon in the market file's `MV` (planned AM1–AM3, `docs/plans/addon-movers.md`); the addon computes nothing new from them.
 
 ```mermaid
 flowchart TD
@@ -168,6 +168,8 @@ flowchart TD
   Page --> View[engine/movers_view.py stage<br/>gate, sort, tags, What to do, counts · built MV4]
   View --> Views[(views: movers)]
   Views -->|GET /api/views/movers,<br/>movers_view.render at each request| Dash[Dashboard: Sudden movers<br/>Risers / Fallers · built MV4]
+  Views -->|addon_files.mover_rows:<br/>the 50g rows, addon_row strings| Export[export/market_lua.py<br/>MarketIntelligence.lua MV · planned AM1]
+  Export -->|/reload| Addon[Addon: Movers tab, tooltip line,<br/>login notice · UI/MoversView.lua · planned AM2–AM3]
 ```
 
 ## 3. Player data flow: the game to positions, history and rates
@@ -439,3 +441,4 @@ Nothing is rebuilt at promotion: friends get exactly the files the user tested. 
 - 2026-12-04: Sudden movers MV5: documents reconciled, every batch scenario built; no component changes. The cloud's daily analysis published the first schema-19 summary carrying movers (280 risers, 48 fallers through Dec 3).
 - 2026-12-04: Sudden movers MV5: documents reconciled, every batch scenario built; no component changes. The cloud's daily analysis published the first schema-19 summary carrying movers (280 risers, 48 fallers through Dec 3).
 - 2026-12-04: Sudden movers MV4 built: `recommend/movers_page` reads the summary's records, the Gathering catalog and the `recipes` table (`state.reads.recipe_professions`) at each re-plan; `engine/movers_view.stage` makes both lists and the per-gate counts into the `movers` view; the server applies the clock at each request (`movers_view.render`: the freshness pill, the stale state), as for Cooldowns; the dashboard's Sudden movers page sits between Flip and Gathering. Read only: no write endpoint (SEC24).
+- 2026-12-04: Sudden movers in the addon, spec merge (SPEC §3.5 The movers, §4.3 Movers; `docs/plans/addon-movers.md`, AM1–AM4 planned): §2's movers path gains two planned nodes: the export copies the staged page's 50g rows into `MarketIntelligence.lua` (`MV`, `EXPORT_VERSION` 12), and the addon draws them in a Movers tab, a tooltip line and a login notice. A contract change on the market file; no new table, source, page or endpoint.
