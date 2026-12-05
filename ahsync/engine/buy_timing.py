@@ -16,6 +16,7 @@ HOUR_MS = 3_600_000
 DAY_MS = 24 * HOUR_MS
 GIVE_UP_HOURS = 72                # the user, 2026-12-05: buy anyway when the target has not been seen for 3 days
 WINDOW_DAYS = 7                   # the same 7 days as med7
+STOCK_USES = 4                    # a cooldown's uses with mats in hand: today's and 3 ahead (the user, 2026-12-05)
 INF = float("inf")                # sorts after any close, so a bisect lands after every close of an hour
 
 NOW, GIVE_UP, WAIT = "now", "give_up", "wait"

@@ -77,10 +77,11 @@ def generate(world: PlanWorld, gi: GenInputs, run: Run) -> Universe:
             u.add_resource(f"ah:{key}", sum(stack for _, stack, _ in auctions(f.book, f.cur, f.cur_qty)),
                            gi.names.get(key, str(key)))
     ledger: dict = {}                                 # your posts in generation order: later ones queue behind
-    after = crafts(world, gi, run, u, ledger)
+    kept: dict[tuple[str, int], int] = {}              # held mats a cooldown keeps for its next uses (TB3)
+    after = crafts(world, gi, run, u, ledger, kept)
     bought = bought_from(world.world.market, after)
     left = replace(world, facts={k: without_bought(f, bought.get(k, 0.0)) for k, f in world.facts.items()})
-    sell_stock(world, gi, run, u, ledger)
+    sell_stock(world, gi, run, u, ledger, kept)
     buys(left, world, gi, run, u, ledger)             # flips buy from the auctions the crafts left
     disenchants(world, gi, run, u)
     seen: set[str] = set()
