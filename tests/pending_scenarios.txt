@@ -94,5 +94,4 @@ CD28
 SM23 SM24
 
 # Sudden movers in the addon (docs/plans/addon-movers.md): AM1 export, AM2 view model, AM3 tab, tooltip line, login notice
-FM94
-A115-A120 TT53 UI33
+A115 A118-A120 TT53 UI33
