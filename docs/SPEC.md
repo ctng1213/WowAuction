@@ -1129,7 +1129,7 @@ Candidates are generated broadly, **independently of your risk tolerance and of 
 | Disenchant | §3.4A, for every disenchantable item, enchanter or not |
 | Sell stock | the sell plan's post options for what you own (§3.4C.1) |
 
-Buying mats for a later craft is part of the Craft and Multistage candidates (mat buys on earlier, cheaper slots, C7).
+Buying mats for a later craft is part of the Craft and Multistage candidates. When an AH mat is bought is decided by its price against its 7-day median (§3.4B When mats are bought, timed buys TB1–TB4), not by a cheaper hour of the day: the earlier-slot idea (C7) measured no saving.
 
 - **Marginal batches.** Each opportunity is split into batches of one reference stack, or one craft, each worth less than the one before. Batch 2 of a flip buys the next auctions up the book and sells into what is left of the window, exactly as the flip, sell-plan and craft loops already add one stack or craft at a time (§3.4C.1 allocation, §3.4C.2, §3.4B "How many crafts"). The first batch that would lose money ends the opportunity.
 - **Alternative routes are separate candidates for the same output**: buy the reagent or craft it, post now or at each window. The capacity, material and gold constraints let only one of them use a resource (PF4).

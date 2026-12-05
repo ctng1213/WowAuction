@@ -1,6 +1,6 @@
 # Timed mat buys: plan (2026-12-05)
 
-Status: **approved 2026-12-05.** The user approved the spec merge and the mockups (with the split buy, decision 13), and gave standing approval for this batch's milestone commits on the branch. Push, merge request, the cloud deploy and any pre-release each still wait for the user. TB1–TB3 are built now; TB4 is decided once sell-all's state is clearer (decision 14).
+Status: **built 2026-12-05** (TB1–TB2 #189, TB3 #190, TB4 #192, TB5 documents). Cloud on schema 20 since 2026-12-05; the desktop release waits for the user. Was: **approved 2026-12-05.** The user approved the spec merge and the mockups (with the split buy, decision 13), and gave standing approval for this batch's milestone commits on the branch. Push, merge request, the cloud deploy and any pre-release each still wait for the user. TB1–TB3 are built now; TB4 is decided once sell-all's state is clearer (decision 14).
 
 Evidence (2026-12-05; 686 hourly raw snapshots Nov 6 – Dec 5; the user's 31 bought mats, 538 g in about 27 days): the rule below saves 2.8–2.9% of mat spend. Median wait 0 h, 75th percentile 5 h, 52% buy at once, 2.4% of decisions end more than 5% worse than buying at once. Hour-of-day timing saves nothing (−0.3%). A 25th-percentile threshold loses on rising mats.
 
@@ -216,7 +216,7 @@ Scenarios: EX30, D124–D127, A126–A128, UI35.
 - Stocking while a cooldown runs, and stocking for more than one crafter (P4).
 - A config key for 72 h, 4 uses or the 24-close minimum.
 - The assistant's `market_stats` carrying the new fields.
-- **Re-check** on 60 days of raw snapshots (**2027-01-05**): the saving, the wait distribution and the share that end worse than buying at once.
+- **Re-check** on 60 days of raw snapshots (**2027-01-05**, scheduled; run the TB1 evidence script on Nov 6 – Jan 5): the saving, the wait distribution and the share that end worse than buying at once.
 
 ## 5. Risks and open questions
 
