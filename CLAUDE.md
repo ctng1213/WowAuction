@@ -18,7 +18,7 @@ python tools/deploy.py --restart  # ...then restart AHSync and wait until it has
 python tools/savedvars_report.py  # after /reload in game: what the addon captured, and what is missing
 python tools/gen_bonus_suffixes.py  # refresh addon/AHProfit/Data/BonusSuffixes.lua from AHF /items (no key)
 python tools/visual.py         # UI layout snapshots vs golden (--update to accept, --html to view)
-python tools/bench.py --summary <document.json.gz>   # a cloud market's memory through two hourly summaries (budget 700 MB)
+python tools/bench.py --summary <document.json.gz>   # a cloud market's memory through two hourly summaries (budget 800 MB)
 python tools/sim_report.py inference --seeds 1,2,3   # the market simulator's SM rows: engine against truth, per seed
 python tools/sim_report.py decision --seeds 1,2      # paper trading: the starter benchmarks and the SD rows (--rows starter,SD28; several minutes)
 python tools/snapshot.py       # whole-plan snapshot vs tests/fixtures/worlds/w1.expected.json (--update to accept, prints a diff summary)
