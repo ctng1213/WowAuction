@@ -13,7 +13,7 @@ python tools/gen_lua_fixtures.py                  # tests/scenarios/*.json + tes
 python tools/gen_properties.py                    # regenerate LP1 property cases after changing a ported formula
 lua5.1 tests/support/lua/runner.lua tests/addon   # Lua tests only
 python -m ahsync               # run the app
-python tools/deploy.py         # copy addon/* into the WoW AddOns folder (never overwrites generated addon data files; --dry-run)
+python tools/deploy.py         # copy addon/* into the WoW AddOns folder (never overwrites generated addon data files; --dry-run). Refuses when the installed AHSync writes another export format (FM97; --force). Only when the user asks: the installed app is what the game reads
 python tools/deploy.py --restart  # ...then restart AHSync and wait until it has rewritten both addon files; then /reload
 python tools/savedvars_report.py  # after /reload in game: what the addon captured, and what is missing
 python tools/gen_bonus_suffixes.py  # refresh addon/AHProfit/Data/BonusSuffixes.lua from AHF /items (no key)
