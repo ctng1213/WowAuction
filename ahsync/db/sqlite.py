@@ -649,6 +649,28 @@ class Database(IngestWrites, HistoryReads, HistoryWrites, LifetimeStore, StateRe
         with self.transaction():
             return self.conn.execute(f"DELETE FROM {table} WHERE {PRUNABLE[table]} < ?", (cutoff,)).rowcount
 
+    def roll_up_candles_before(self, cutoff_ms: int) -> None:
+        """Store one daily candle per item, source and UTC day for the hourly candles before a cutoff (S27).
+
+        The day's candle: the first hour's open, the highest high, the lowest low, and the last hour's close and
+        units. A daily candle already stored for that day and source is kept (an AHF day, or an earlier run's).
+
+        Args:
+            cutoff_ms: The start of a UTC day, ms; hourly candles before it are rolled up.
+        """
+        with self.transaction():
+            self.conn.execute(
+                "INSERT INTO candles_d1(market, key, t, open, high, low, close, qty, src) "
+                "SELECT market, key, day * 86400000, open, high, low, close, qty, src FROM ("
+                "  SELECT market, key, src, t / 86400000 AS day, "
+                "    FIRST_VALUE(open) OVER whole AS open, MAX(high) OVER whole AS high, MIN(low) OVER whole AS low, "
+                "    LAST_VALUE(close) OVER whole AS close, LAST_VALUE(qty) OVER whole AS qty, "
+                "    ROW_NUMBER() OVER (PARTITION BY market, key, src, t / 86400000 ORDER BY t) AS nth "
+                "  FROM candles_h1 WHERE t < ? "
+                "  WINDOW whole AS (PARTITION BY market, key, src, t / 86400000 ORDER BY t "
+                "                   ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)) "
+                "WHERE nth = 1 ON CONFLICT(market, key, t, src) DO NOTHING", (cutoff_ms,))
+
     def delete_scans_before(self, cutoff_ms: int) -> int:
         """Delete order books (scans and their entries) taken before a cutoff.
 
