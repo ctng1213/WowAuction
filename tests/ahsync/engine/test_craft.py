@@ -136,6 +136,39 @@ def test_C12_chains_stop_at_the_maximum_depth():
     assert craft_option(recipes[1][0], reachable, recipes, lambda n: n * 1000.0, max_crafts=1).crafts == 1
 
 
+def test_a_three_level_chain_crafts_deepest_first_and_mails_each_level_to_whoever_uses_it():
+    ore = 2770
+    smelt = Recipe(2657, BAR, 1, 1, ((ore, 1),), (AMAYA,))                  # Amaya smelts; Brugan makes the rod
+    by_product = {**BY_PRODUCT, BAR: [smelt]}
+    m = market(books={ore: [(100, 10)], DUST: [(700, 5)], ESSENCE: [(1000, 5)]})
+    option = craft_option(RUNED_RECIPE, m, by_product, runed_net, max_crafts=1)
+    assert (option.crafted[BAR].units, option.crafted[BAR].depth, option.crafted[BAR].feeds) == (2.0, 3, ROD)
+    assert [s for s in steps(option, RUNED_RECIPE) if s[0] != "buy"] == [
+        ("craft", 2657, AMAYA, BAR), ("mail", BAR, AMAYA, BRUGAN),               # bars go to the rod's crafter
+        ("craft", 2663, BRUGAN, ROD), ("mail", ROD, BRUGAN, AMAYA), ("craft", 7421, AMAYA, RUNED)]
+    assert option.inner_bought == {(AMAYA, ore): 2.0} and option.mat_gold == 200 + 700 + 1000
+
+
+def test_C13_an_intermediate_whose_chain_needs_the_reagent_itself_is_not_crafted_from_it():
+    greater, lesser = 11174, 11134                     # greater essence from 3 lesser; 3 lesser from 1 greater
+    by_product = {greater: [Recipe(1, greater, 1, 1, ((lesser, 3),), (AMAYA,))],
+                  lesser: [Recipe(2, lesser, 3, 3, ((greater, 1),), (AMAYA,))]}
+    pool = Pool(market(owned={greater: 1}, hold={greater: 90}), by_product, 1, frozenset(), 3)
+    assert pool.take(greater, 2).short == 1                      # your one essence can't also make the second
+    assert pool.take(greater, 1).used["owned"] == 1
+
+
+def test_every_unit_of_an_intermediate_is_made_with_the_recipe_its_first_unit_used():
+    ore, cheap_ore = 2770, 2771
+    first = Recipe(2657, BAR, 1, 1, ((ore, 1),), (AMAYA,))
+    second = Recipe(2658, BAR, 1, 1, ((cheap_ore, 1),), (BRUGAN,))
+    by_product = {**BY_PRODUCT, BAR: [first, second]}
+    m = market(books={BAR: [(2000, 10)], cheap_ore: [(300, 10)]}, owned={ore: 1}, hold={ore: 100})
+    option = craft_option(ROD_RECIPE, m, by_product, rod_net, max_crafts=1)
+    assert (option.crafted[BAR].spell, option.crafted[BAR].crafter, option.crafted[BAR].units) == (2657, AMAYA, 1.0)
+    assert option.bought == {BAR: 1.0} and option.inner_bought == {}      # the second bar: the AH, not Brugan's recipe
+
+
 def test_C13_a_recipe_loop_is_not_followed():
     a = Recipe(1, 1, 1, 1, ((2, 1),), (AMAYA,))
     b = Recipe(2, 2, 1, 1, ((1, 1),), (AMAYA,))
