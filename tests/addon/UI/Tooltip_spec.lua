@@ -21,7 +21,7 @@ local function Boot(level, trend10, high, windows, dataWeeks)
                                "", "", "", "", "", "", "", "", "", "", "", "", "", level or 49, 40, high or 60,
                                dataWeeks or "" }, ",")
                 .. ";" .. (windows or "138:4:139:1120:7;")
-  _G.AHProfitMarket = { schemaVersion = 1, exportVersion = 11, generatedAt = NOW - 2 * HOUR, checksum = "1:" .. #linen,
+  _G.AHProfitMarket = { schemaVersion = 1, exportVersion = 12, generatedAt = NOW - 2 * HOUR, checksum = "1:" .. #linen,
     charMarkets = { ["Amaya-Grommash"] = UIWorld.MARKET },
     markets = { [UIWorld.MARKET] = { observationsUntil = NOW - 2 * HOUR, curveHour = 0, I = { [2589] = linen }, C = {} } } }
   Stubs.Login()

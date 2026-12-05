@@ -137,7 +137,7 @@ describe("Market", function()
   end)
 
   it("FM35 a file from a newer AHSync says to deploy the addon", function()
-    local Market = Boot(EX2, function(file) file.exportVersion = 12 end)
+    local Market = Boot(EX2, function(file) file.exportVersion = 13 end)
     assert_eq({ Market.Problem(), Market.Item(2589) }, { "This addon is older than AHSync's files: run tools/deploy.py, then /reload", nil })
   end)
 
@@ -195,6 +195,38 @@ describe("Market", function()
     assert_eq(Market.CooldownVersion(), 1)
     local damaged = Boot(EX2, function(file) file.markets["forever.pvp.horde.us"].CD[17187] = "1;2;3" end)
     assert_eq(damaged.Problem(), "Market data is damaged. Let AHSync write it again, then /reload.")
+  end)
+
+  it("EX28 the movers rows are read as exported, inside the checksum", function()
+    local Market = Boot(EX2)
+    local m = Market.Movers()
+    assert_eq({ m.carried, m.through, m.built, m.short.up, m.short.down, #m.up.rows, m.up.bad, #m.down.rows },
+              { true, 20789, 1796288400000, "", "", 2, 0, 1 })
+    assert_eq(m.up.rows[1], { key = 13463, baseline = 1466, cur = 3140, level = 3405, change = 132, extreme = 3405,
+                              held = 8, firstDay = 20782, state = "rising", sold = 20832, traded = 3054, units = 3395,
+                              unitsBefore = 2551, supplyUp = true, commodity = true, tags = { "Herbalism" },
+                              phrase = "hold", gate = 4 })
+    local mid = m.up.rows[2]
+    assert_eq({ mid.cur, mid.tags, mid.supplyUp, mid.gate }, { nil, { "Monster", "Alchemy" }, false, 2 })
+    assert_eq({ m.down.rows[1].change, m.down.rows[1].phrase }, { -28, "use" })
+    assert_eq(Market.MoverOf(15407).down.extreme, 202797)
+    assert_eq(Market.MoverOf(15407).up, nil)
+    assert_eq(Market.MoverOf(2589), nil)
+    local damaged = Boot(EX2, function(file) file.markets["forever.pvp.horde.us"].MV.up[1] = "1;2" end)
+    assert_eq(damaged.Problem(), "Market data is damaged. Let AHSync write it again, then /reload.")
+    assert_eq(damaged.Movers(), nil)
+    local none = Boot(BIG).Movers()                                 -- written with no movers page staged
+    assert_eq({ none.carried, #none.up.rows, #none.down.rows, none.short.up }, { false, 0, 0, "" })
+  end)
+
+  it("a movers row it can't read is skipped and counted (FM94's decode half)", function()
+    local Market = Boot("tests/addon/generated/market/fm94.lua")
+    local m = Market.Movers()
+    assert_eq({ #m.up.rows, m.up.bad, m.up.rows[1].key, m.up.rows[2].key }, { 2, 4, 13463, 7 })
+    assert_eq(Market.MoverOf(8), nil)
+    assert_eq(Market.DecodeMover("13463;1466;3140;3405;132;3405;8;20782;soaring;20832;3054;3395;2551;1;c;;hold;4"), nil)
+    assert_eq(Market.DecodeMover("13463;1466;3140;3405;132;3405;8;20782;rising;20832;3054;3395;2551;1;x;;hold;4"), nil)
+    assert_eq(Market.DecodeMover("13463;1466;3140;3405;132;3405;8;20782;rising;20832;3054;3395;2551;2;c;;hold;4"), nil)
   end)
 
   it("a damaged file fails its checksum", function()

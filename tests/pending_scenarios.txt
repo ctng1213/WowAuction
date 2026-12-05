@@ -92,3 +92,7 @@ CD28
 
 # Sold-price fix SP2: the price level (SPEC §3.3; docs/plans/sold-price.md §3 "SP2 as approved")
 SM23 SM24
+
+# Sudden movers in the addon (docs/plans/addon-movers.md): AM1 export, AM2 view model, AM3 tab, tooltip line, login notice
+FM94
+A115-A120 TT53 UI33

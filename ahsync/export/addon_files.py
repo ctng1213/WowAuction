@@ -136,6 +136,27 @@ def cooldown_rows(db: Database, market: str) -> tuple[int | None, dict[str, str]
     return stored[0].get("version"), dict(stored[0].get("export", {}))
 
 
+def mover_rows(db: Database, market: str) -> dict | None:
+    """The staged Sudden movers page's rows for the addon (SPEC §3.5 The movers, EX28).
+
+    Args:
+        db: Database.
+        market: Market id.
+
+    Returns:
+        {"carried", "through" (UTC day), "built" (UTC ms), "upShort", "downShort" ("" with enough history),
+        "up", "down" (movers_view.addon_row strings in the page's order)}; None before the page is staged, or
+        when it was staged before it carried the addon's rows.
+    """
+    stored = db.view("movers", market)
+    if stored is None or "export" not in stored[0]:
+        return None
+    page = stored[0]
+    return {"carried": page["carried"], "through": page["through_day"], "built": page["built_ms"],
+            "upShort": page["up"]["short"] or "", "downShort": page["down"]["short"] or "",
+            "up": list(page["export"]["up"]), "down": list(page["export"]["down"])}
+
+
 DE_KINDS = {2: ("weapon", "w"), 4: ("armor", "a")}     # WoW item class -> DE table kind, export code
 
 
@@ -204,6 +225,7 @@ def export_market(db: Database, cfg: Config, now_ms: int, sleep: Callable[[float
     rows = {i.market: candidate_rows(db, i.market) for i in intels}                                # EX17
     covered = {i.market: coverage30(db, i, now_ms) for i in intels}                                # TT40
     cooldowns = {i.market: cooldown_rows(db, i.market) for i in intels}                            # EX23
+    movers = {i.market: mover_rows(db, i.market) for i in intels}                                  # EX28
 
     def build_text(kept: dict[str, list[str]]) -> str:
         """The whole file with these candidates.
@@ -215,7 +237,7 @@ def export_market(db: Database, cfg: Config, now_ms: int, sleep: Callable[[float
             MarketIntelligence.lua's text.
         """
         return market_lua(intels, shortlists, char_markets, now_ms, de, vendor, flips, cfg.sell_window_hours, kept,
-                          graphs, covered, cooldowns)
+                          graphs, covered, cooldowns, movers)
     text, kept = fit_market(build_text, rows, MAX_MARKET_BYTES)
     _trim_status(db, rows, kept, MAX_MARKET_BYTES, now_ms)
     ok = _write(db, folder / MARKET_FILE, text, MAX_MARKET_BYTES, now_ms, sleep, replace)

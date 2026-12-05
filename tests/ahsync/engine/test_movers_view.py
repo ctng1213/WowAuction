@@ -222,3 +222,34 @@ def test_D116_a_summary_built_near_1970_still_names_its_days():
 
 def test_money_in_two_parts():
     assert [mv.money2(c) for c in (None, 0, 5, 10005, 12_345_678)] == ["—", "0c", "5c", "1g 0s", "1,234g 56s"]
+
+
+def test_RS25_the_addon_rows_carry_each_row_in_the_page_order_with_its_gate():
+    gear = facts(2, "Gear piece", 30.0, (mover(baseline=630000, level=800000, days=(700000,) * 14),), commodity=False,
+                 cur=800000, tags=())
+    mid = facts(7, "Mid", 200.0, (mover(baseline=6000, level=9000, held=3, units=10, before=10),), cur=None,
+                tags=("Monster", "Alchemy"))
+    out = staged([gear, facts(), hide(), mid])
+    assert out["export"][UP] == [
+        # 20,832 × 1466 = 30,539,712 c -> 3,054g, over 500g: gate 4; firstDay 20789 - 8 + 1 = 20782 (Nov 25)
+        "13463;1466;3140;3405;132;3405;8;20782;rising;20832;3054;3395;2551;1;c;Herbalism;hold;4",
+        "2;630000;800000;800000;27;3405;8;20782;rising;30;1890;3395;2551;1;g;;hold;4",     # 18,900,000 c
+        # 200 × 6000 = 1,200,000 c = 120g: over 100g, under 250g; nothing listed; held 3, no supply up: buy
+        "7;6000;;9000;50;3405;3;20787;rising;200;120;10;10;0;c;Monster/Alchemy;buy;2"]
+    # 1,158 × 293,998 = 340,449,684 c -> 34,045g
+    assert out["export"][DOWN] == [
+        "15407;293998;215095;211848;-28;202797;8;20782;falling;1158;34045;182;91;1;c;Leatherworking;use;4"]
+    assert DEC2 == 20789 and "export" not in out[UP]
+
+
+def test_RS25_too_little_history_or_an_old_summary_exports_no_rows():
+    short = staged([facts(), hide()], history=6)
+    assert short["export"] == {UP: [], DOWN: []}
+    assert short[UP]["short"] == ("Needs 9 days of hourly prices; this market has 6. "
+                                  "Risers appear on their own once it does.")
+    old = staged([facts(), hide()], schema=18)
+    assert old["carried"] is False and old["export"] == {UP: [], DOWN: []}
+
+
+def test_RS25_every_phrase_has_an_addon_id():
+    assert sorted(mv.PHRASE_IDS.values()) == ["bounce", "buy", "dip", "hold", "low", "sell", "stash", "use"]

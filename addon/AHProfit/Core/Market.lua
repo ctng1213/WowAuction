@@ -13,7 +13,7 @@ AHProfit.Market = Market
 Market.SCHEMA_VERSION = 1          -- must equal ahsync/export/market_lua.py MARKET_SCHEMA_VERSION (FM17)
 -- The build of both generated files' format; must equal ahsync/export/market_lua.py EXPORT_VERSION. A file of
 -- another build says which side is stale (FM34, FM35). Core/Plan.lua, which loads after this file, reads it too.
-AHProfit.EXPORT_VERSION = 11           -- 11: K lines end in oppNet;costNow, the portfolio string in minProfit, positions in their kind, I lines in dataWeeks (Do next M1, M3; EX26); 10: the CD rows' third field is Profit / day (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
+AHProfit.EXPORT_VERSION = 12           -- 12: the movers' MV table (SPEC §3.5 The movers, EX28); 11: K lines end in oppNet;costNow, the portfolio string in minProfit, positions in their kind, I lines in dataWeeks (Do next M1, M3; EX26); 10: the CD rows' third field is Profit / day (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
                                        -- paid (EX22); 6: the tooltip's market lines (M33b); 5: market items end in salesDays (EX21); 4: K, G and the portfolio
                                        -- snapshot (EX17, EX18); 3: closes30 (TT23, PP4); 2: a mail's recipient (C22)
 Market.CACHE_LIMIT = 500           -- decoded items kept before the cache starts again
@@ -36,6 +36,7 @@ local state = nil                  -- { status, market = { I, C, observationsUnt
 local cache, cached = {}, 0
 local candidates, graph = {}, nil  -- decoded K strings by position; the decoded G
 local disenchantable = nil         -- { of = the state it was parsed from, items } (A96)
+local movers = nil                 -- { of = the state, up, down = { rows, bad }, index } once asked (EX28)
 local curves, curvesCached = {}, 0 -- decoded curves, kept like items (A101)
 
 --- Count and total length of every item and curve string, the file's checksum.
@@ -56,6 +57,10 @@ local function Checksum(markets)
     end
     for key, text in pairs(m.CD or {}) do
       if key ~= "v" and text ~= "" then count, length = count + 1, length + #text end   -- EX23
+    end
+    local mv = m.MV or {}
+    for _, side in ipairs({ mv.up or {}, mv.down or {} }) do
+      for _, text in ipairs(side) do count, length = count + 1, length + #text end      -- EX28
     end
   end
   return count .. ":" .. length
@@ -299,7 +304,7 @@ end
 --- Forget the checked file and the caches (tests, and a future reload of the data).
 function Market.Reset()
   state, cache, cached = nil, {}, 0
-  candidates, graph, disenchantable = {}, nil, nil
+  candidates, graph, disenchantable, movers = {}, nil, nil, nil
   curves, curvesCached = {}, 0
 end
 
@@ -433,4 +438,79 @@ function Market.Disenchantable()
   end
   disenchantable = { of = s, items = out }
   return out
+end
+
+Market.MOVER_STATES = { rising = true, holding = true, fading = true, falling = true, recovering = true }
+Market.MOVER_PHRASES = { sell = true, hold = true, buy = true, stash = true, bounce = true, use = true, dip = true,
+                         low = true }     -- movers_view.PHRASE_IDS' ids; the words are UI/MoversView's
+
+--- Decode one movers row (SPEC §3.5 The movers, EX28); a row it can't trust is refused (FM94).
+---@param text string  "key;baseline;cur;level;change;extreme;held;firstDay;state;sold;traded;units;unitsBefore;
+---                    supplyUp;kind;tags;do;gate"
+---@return table|nil   { key, baseline, cur (nil: nothing listed), level, extreme (copper), change (signed %), held
+---                    (days), firstDay (UTC day), state, sold (a day), traded (gold a day), units, unitsBefore (nil:
+---                    unknown), supplyUp (bool), commodity (bool), tags (string[]), phrase (an id), gate (1-4) };
+---                    nil when a field is missing or out of its set
+function Market.DecodeMover(text)
+  local f = Split(text, ";")
+  if #f ~= 18 then return nil end
+  local n = {}
+  for _, i in ipairs({ 1, 2, 4, 5, 6, 7, 8, 10, 11, 18 }) do
+    n[i] = tonumber(f[i])
+    if not n[i] then return nil end
+  end
+  local gate, kind = n[18], f[15]
+  if not (Market.MOVER_STATES[f[9]] and Market.MOVER_PHRASES[f[17]] and (kind == "c" or kind == "g")
+          and gate >= 1 and gate <= 4 and (f[14] == "0" or f[14] == "1")) then return nil end
+  return { key = n[1], baseline = n[2], cur = tonumber(f[3]), level = n[4], change = n[5], extreme = n[6],
+           held = n[7], firstDay = n[8], state = f[9], sold = n[10], traded = n[11], units = tonumber(f[12]),
+           unitsBefore = tonumber(f[13]), supplyUp = f[14] == "1", commodity = kind == "c",
+           tags = f[16] ~= "" and Split(f[16], "/") or {}, phrase = f[17], gate = gate }
+end
+
+--- Both movers lists, decoded once per checked file when first asked (EX28, FM94): about 300 short strings.
+---@return table|nil  { up = { rows, bad }, down = { rows, bad }, index = key -> { up = row, down = row } }; nil
+---                   without usable data
+local function MoverLists()
+  local s = State()
+  if s.status ~= "ok" then return nil end
+  if movers and movers.of == s then return movers end
+  local mv, index, out = s.market.MV or {}, {}, { of = s }
+  for _, side in ipairs({ "up", "down" }) do
+    local rows, bad = {}, 0
+    for _, text in ipairs(mv[side] or {}) do
+      local row = type(text) == "string" and Market.DecodeMover(text) or nil
+      if row then
+        rows[#rows + 1] = row
+        index[row.key] = index[row.key] or {}
+        index[row.key][side] = row
+      else
+        bad = bad + 1
+      end
+    end
+    out[side] = { rows = rows, bad = bad }
+  end
+  out.index = index
+  movers = out
+  return out
+end
+
+--- The movers header as exported (SPEC §3.5 The movers, EX28).
+---@return table|nil  { carried (bool), through (UTC day), built (UTC ms), short = { up, down } ("" with enough
+---                   history), up, down = { rows (decoded, in the file's order), bad (rows refused, FM94) } }; nil
+---                   without usable data; carried false and empty lists for a file without movers
+function Market.Movers()
+  local lists = MoverLists()
+  if not lists then return nil end
+  local mv = State().market.MV or {}
+  return { carried = mv.carried == true, through = tonumber(mv.through), built = tonumber(mv.built),
+           short = { up = mv.upShort or "", down = mv.downShort or "" }, up = lists.up, down = lists.down }
+end
+
+--- An item's movers rows, for the tooltip line and the login notice (SPEC §4.3 Movers).
+---@param key number
+---@return table|nil  { up = row|nil, down = row|nil } as Market.DecodeMover; nil when it is neither, or without data
+function Market.MoverOf(key)
+  local lists = MoverLists()
+  return lists and lists.index[key] or nil
 end

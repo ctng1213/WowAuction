@@ -188,11 +188,11 @@ def test_EX14_both_addon_files_carry_export_version_4_after_schema_version_outsi
     now = FakeClock().now_ms()
     cfg, folder = plan_with_one_action(db, tmp_path, now)
     assert addon_files.export_market(db, cfg, now, lambda s: None) and addon_files.export_plan(db, cfg, now, lambda s: None)
-    assert addon_files.EXPORT_VERSION == 11                 # 11: oppNet and minProfit (PF31); 10: CD Profit / day (EX23); 9: the level, its bounds, H (EX25); 8: CD (EX23); 7: paid (EX22); 6: the market lines (M33b); 5: salesDays (EX21); 4: K, G (EX17)
+    assert addon_files.EXPORT_VERSION == 12                 # 12: MV (EX28); 11: oppNet and minProfit (PF31); 10: CD Profit / day (EX23); 9: the level, its bounds, H (EX25); 8: CD (EX23); 7: paid (EX22); 6: the market lines (M33b); 5: salesDays (EX21); 4: K, G (EX17)
     for name in ("MarketIntelligence.lua", "PortfolioPlan.lua"):
         header = (folder / name).read_text(encoding="utf-8").splitlines()
         at = header.index("  schemaVersion = 1,")
-        assert header[at + 1] == "  exportVersion = 11,"
+        assert header[at + 1] == "  exportVersion = 12,"
     plan = (folder / "PortfolioPlan.lua").read_text(encoding="utf-8")
     action = f"a1;post;{LINEN};20;55;{now};1046;;;pending;80;;;;;"
     # The action string and Brugan's gold ("100," with no snapshot time): the export version counts in neither.
@@ -211,8 +211,8 @@ def test_EX15_each_written_addon_file_is_logged_with_its_size_time_and_contents(
     market_bytes = (folder / "MarketIntelligence.lua").stat().st_size
     plan_bytes = (folder / "PortfolioPlan.lua").stat().st_size
     assert [r.getMessage() for r in caplog.records if r.levelname == "INFO"] == [
-        f"wrote MarketIntelligence.lua: {market_bytes} bytes, generatedAt {now}, exportVersion 11, 1 items",
-        f"wrote PortfolioPlan.lua: {plan_bytes} bytes, generatedAt {now}, exportVersion 11, 1 open actions"]
+        f"wrote MarketIntelligence.lua: {market_bytes} bytes, generatedAt {now}, exportVersion 12, 1 items",
+        f"wrote PortfolioPlan.lua: {plan_bytes} bytes, generatedAt {now}, exportVersion 12, 1 open actions"]
 
     caplog.clear()
 
@@ -360,3 +360,29 @@ def test_coverage30_counts_a_cloud_summarys_hours_or_the_local_observed_hours_in
 
 def test_EX24_every_cooldown_catalog_item_is_on_the_shortlist_and_exported_even_with_an_old_price(db):
     assert {12363, 12360, 9149, 15846} <= addon_files.shortlist(db, M, 1_760_000_000_000)    # Arcane Crystal, …
+
+
+def test_EX28_the_staged_movers_page_reaches_the_market_file_as_its_mv_table(db, tmp_path):
+    from ahsync.engine import movers_view
+    from ahsync.engine.risers import Mover
+    built = (20789 + 1) * DAY + 9 * HOUR                                                 # Thu Dec 3 09:00 UTC
+    dreamfoil = Mover("up", 1466, 3405, 3405, 8, "rising", 3395, 2551, (None,) * 14)
+    page = movers_view.stage([movers_view.MoverFacts(13463, "Dreamfoil", 1, True, 20832.0, 3140, ("Herbalism",),
+                                                     (dreamfoil,))], 19, built, 26, built)
+    assert addon_files.mover_rows(db, M) is None                                      # not staged yet
+    db.replace_view("movers", M, {k: v for k, v in page.items() if k != "export"}, built)
+    assert addon_files.mover_rows(db, M) is None                                      # staged before AM1
+    db.replace_view("movers", M, page, built)
+    rows = addon_files.mover_rows(db, M)
+    assert rows == {"carried": True, "through": 20789, "built": built, "upShort": "", "downShort": "",
+                    "up": ["13463;1466;3140;3405;132;3405;8;20782;rising;20832;3054;3395;2551;1;c;Herbalism;hold;4"],
+                    "down": []}
+    publish(db, built, LINEN)
+    db.replace_view("movers", M, page, built)                                         # publish replaced the views
+    cfg = Config(markets=(M,), wow_path=str(tmp_path))
+    (tmp_path / "Interface" / "AddOns" / "AHProfit_Data").mkdir(parents=True)
+    assert addon_files.export_market(db, cfg, built, lambda s: None) is True
+    text = (tmp_path / "Interface" / "AddOns" / "AHProfit_Data" / "MarketIntelligence.lua").read_text("utf-8")
+    assert (f'MV = {{ carried = true, through = 20789, built = {built}, upShort = "", downShort = "", '
+            f'up = {{ "13463;1466;3140;3405;132;3405;8;20782;rising;20832;3054;3395;2551;1;c;Herbalism;hold;4" }}, '
+            f'down = {{  }} }} }},') in text
