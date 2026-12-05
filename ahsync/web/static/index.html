@@ -1079,7 +1079,8 @@ const LIVE = {
       `<div class="grid2">${d.cards.map(c => `<div class="card"><div class="card-h"><b>${esc(c.title)}</b><span class="muted">${esc(c.subtitle)}</span></div>` +
         `<dl class="kv">${c.lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` +
         c.professions.map(p => `<div class="prof"><div style="display:flex;justify-content:space-between"><span>${esc(p.name)}${p.gathering ? ' <span class="muted" style="font-size:12px">· gathering</span>' : ''}</span><span class="muted">${esc(p.skill)}</span></div>` +
-          `<div class="bar"><i style="width:${Number(p.pct)}%"></i></div></div>`).join('') + '<div style="height:10px"></div></div>').join('')}</div>`,
+          `<div class="bar"><i style="width:${Number(p.pct)}%"></i></div></div>`).join('') +
+        `<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" type="button" data-forget-char="${esc(c.char_id)}" data-forget-text="${esc(c.forget)}" title="Remove a renamed or deleted character from every plan and page">Forget…</button></div></div>`).join('')}</div>`,
     filters: [],
   },
   rules: {
@@ -1351,6 +1352,7 @@ function bindControls(id, card, values) {
   card.querySelectorAll('input[data-item-search]').forEach(inp => { inp.oninput = () => searchItems(id, card, inp.value); });
   card.querySelectorAll('select[data-risk]').forEach(sel => { sel.onchange = () => setRisk(id, sel); });
   card.querySelectorAll('select[data-min-profit]').forEach(sel => { sel.onchange = () => setMinProfit(id, sel); });
+  card.querySelectorAll('button[data-forget-char]').forEach(btn => { btn.onclick = () => forgetCharacter(id, btn); });
 }
 
 // Set the risk tolerance from the Portfolio page (SPEC §3.5, SEC11, D79): AHSync rewrites config.toml's line and
@@ -1378,6 +1380,21 @@ async function setMinProfit(id, sel) {
     notice("AHSync isn't answering. Is it still running?", 'warn');
   }
   sel.disabled = false;
+}
+
+// Forget a renamed or deleted character from the Characters page (SPEC §3.5, SEC25, D120): confirm first, then
+// AHSync deletes its current state and re-plans; the page reloads without it.
+async function forgetCharacter(id, btn) {
+  if (!window.confirm(btn.dataset.forgetText)) return;
+  btn.disabled = true;
+  try {
+    const r = await post('/api/forget_character', { char: btn.dataset.forgetChar });
+    if (r && r.status === 200) { notice('Forgotten: the plan was re-run without it.', 'ok'); load(id); }
+    else if (r) notice(`Not forgotten (${r.body.error || r.status}).`, 'warn');
+  } catch (e) {
+    notice("AHSync isn't answering. Is it still running?", 'warn');
+  }
+  btn.disabled = false;
 }
 
 // Set an item rule from Needs a decision (SPEC §3.4.2, D43): AHSync stores it, re-plans and rewrites the plan file.

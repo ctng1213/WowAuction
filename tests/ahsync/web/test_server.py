@@ -1373,3 +1373,38 @@ def test_D114_portfolio_today_and_not_funded_render_in_a_browser_without_errors(
     finally:
         stop_dashboard(server)
         server_db.close()
+
+
+def test_SEC25_forgetting_a_character_is_checked_like_every_write_and_deletes_only_on_a_good_request(app, db, monkeypatch):
+    from ahsync.state.forgotten import FORGOTTEN_PREFIX
+    from ahsync.web import server as server_module
+    replans, exports = [], []
+    monkeypatch.setattr(server_module, "replan_all", lambda *a: replans.append(a) or [])
+    monkeypatch.setattr(server_module, "export_plan", lambda *a: exports.append(a) or True)
+    with db.transaction():
+        db.conn.execute("INSERT INTO characters(id, market, gold) VALUES ('Whoorc-', ?, 1), ('Missus-', ?, 1)", (M, M))
+        db.conn.execute("INSERT INTO inventory VALUES ('Whoorc-', 'bags', 13423, 131, 0)")
+    body = b'{"char": "Whoorc-"}'
+    for headers in (write_headers(origin="https://evil.example"), write_headers(token="")):
+        assert app.handle("POST", "/api/forget_character", headers, body).status == 403
+    for bad in (b'{"char": "Nobody-"}', b'{"char": 7}', b'["Whoorc-"]', b"not json"):
+        reply = app.handle("POST", "/api/forget_character", write_headers(), bad)
+        assert (reply.status, json.loads(reply.body)) == (400, {"error": "bad_request"}), bad
+    assert app.handle("GET", "/api/forget_character", {"Host": "127.0.0.1:8765"}, b"").status == 405
+    assert db.count("inventory") == 1 and replans == [] and db.get_meta(FORGOTTEN_PREFIX + "Whoorc-") is None
+    reply = app.handle("POST", "/api/forget_character", write_headers(), body)
+    assert (reply.status, json.loads(reply.body)) == (200, {"set": True})
+    assert db.count("inventory") == 0 and [r[0] for r in db.conn.execute("SELECT id FROM characters")] == ["Missus-"]
+    assert db.get_meta(FORGOTTEN_PREFIX + "Whoorc-") is not None
+    assert len(replans) == 1 and len(exports) == 1                                  # re-planned, plan file rewritten
+
+
+def test_D120_each_character_card_has_a_forget_button_that_confirms_before_it_posts():
+    page = INDEX_HTML.read_text(encoding="utf-8")
+    cards = page[page.index("  characters: {"):page.index("  rules: {")]
+    assert 'data-forget-char="${esc(c.char_id)}"' in cards and 'data-forget-text="${esc(c.forget)}"' in cards
+    assert ">Forget…</button>" in cards
+    handler = page[page.index("async function forgetCharacter"):page.index("async function setRule")]
+    assert handler.index("window.confirm(btn.dataset.forgetText)) return;") < handler.index("post('/api/forget_character'")
+    assert "{ char: btn.dataset.forgetChar }" in handler and "load(id)" in handler
+    assert "button[data-forget-char]').forEach(btn => { btn.onclick = () => forgetCharacter(id, btn); }" in page
