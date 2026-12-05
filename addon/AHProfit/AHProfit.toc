@@ -53,6 +53,7 @@ UI\CraftView.lua
 UI\FlipView.lua
 UI\InventoryView.lua
 UI\CooldownsView.lua
+UI\MoversView.lua
 UI\TooltipView.lua
 UI\RowMenu.lua
 UI\WindowLines.lua
