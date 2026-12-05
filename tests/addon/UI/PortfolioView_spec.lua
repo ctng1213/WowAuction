@@ -24,7 +24,7 @@ local function View(opts)
     nowMs = o.nowMs or World.NOW, offsetMs = 0, lookOf = AHProfit.WindowLines.LookOf, itemOf = AHProfit.Market.Item,
     levelsOf = function() return nil end, liveGold = o.liveGold or 210000, charId = charId, skills = World.Skills(),
     mails = mails, allActions = AHProfit.Plan.AllActions(), incoming = AHProfit.Plan.IncomingMail(charId),
-    decisions = decisions, minChance = o.minChance or 50, details = o.details })
+    decisions = decisions, minChance = o.minChance or 50, details = o.details, timed = o.timed })
 end
 
 --- The ranked rows of both groups as "Now|Later item net".
@@ -67,6 +67,24 @@ describe("PortfolioView", function()
     for i, x in ipairs(view.excluded) do reasons[i] = x.item .. ": " .. x.short end
     assert_eq(reasons, { "Grunt's Bracers of Defense: needs Enchanting 150", "Greater Magic Essence: 1 week of data",
                          "Elixir of Fortitude: sells 3/day, 40 planned" }, "D.6's order: profession, uncertain, liquidity")
+    World.Unname(Stubs)
+  end)
+
+  it("A126 a craft whose mat waits keeps its place; its When names the target and its profit at the target is noted", function()
+    World.Name(Stubs)
+    World.Boot(Stubs, World.Mockup())
+    local plain = Ranked(View())
+    local timed = { [6218] = { when = "buy Copper Bar at or under 20s (now 25s)", target = "+30s at the target" } }
+    local view = View({ timed = timed })
+    assert_eq(Ranked(view), plain, "the same rank, net and total: the second profit never counts")
+    local runed
+    for _, p in ipairs(view.list.now.rows) do if p.row.key == 6218 then runed = p end end
+    assert_eq({ runed.when, runed.row.target }, { "buy Copper Bar at or under 20s (now 25s)", "+30s at the target" })
+    local lines = AHProfit.DoNextLines.Lines(view, { itemWidth = 120, whenWidth = 120, noteWidth = 400,
+                                                     lookOf = AHProfit.WindowLines.LookOf, nowMs = World.NOW, offsetMs = 0 })
+    local after
+    for i, l in ipairs(lines) do if l.placed == runed then after = lines[i + 1] end end
+    assert_eq({ after.lineKind, after.text, after.tone }, { "note", "+30s at the target", "muted" })
     World.Unname(Stubs)
   end)
 

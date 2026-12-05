@@ -30,7 +30,8 @@ def view_actions(actions: list[PlanAction], rows: list[tuple], history: list[tup
 
     Returns:
         History first, then the new plan; history has no chance, peak or expected value; a mail names its recipient
-        and a done one when it was done (C22, D66); a new post carries its deposit (SPEC §3.4 Risk).
+        and a done one when it was done (C22, D66); a new post carries its deposit (SPEC §3.4 Risk), a new buy its
+        timing and a new craft its profit at the target (TB4).
     """
     parents = {r[13] for r in rows if r[13]} | {h[1] for h in history if h[1]}
     out = [ViewAction(h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8] or 0.0, None, h[9],
@@ -39,7 +40,9 @@ def view_actions(actions: list[PlanAction], rows: list[tuple], history: list[tup
     for a, r in zip(actions, rows):
         out.append(ViewAction(r[0], r[13], a.kind, a.char_id, a.key, a.qty, a.price, a.at_ms, a.net, a.p, "pending",
                               a.peak_ms, a.chain is not None, a.expected, a.source == "vendor", a.to_char,
-                              deposit=_deposit(a, items or {})))
+                              deposit=_deposit(a, items or {}), limit_price=a.limit_price, buy_timing=a.buy_timing,
+                              cheap_times=a.cheap_times, cheap_wait_h=a.cheap_wait_h, stock_uses=a.stock_uses,
+                              net_target=a.net_target))
     return out
 
 

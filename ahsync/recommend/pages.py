@@ -14,6 +14,7 @@ from ahsync.engine import capacity, craft, disenchant, fees, profile, sellprob, 
 from ahsync.engine.cooldowns import CooldownRecipe, with_catalog
 from ahsync.engine.de_table import DE_TABLE
 from ahsync.engine.plan import PlanAction
+from ahsync.engine.plan_chains import target_cells
 from ahsync.engine.planned_crafts import chain_lines, craft_chains
 from ahsync.engine.sellprob import Supply
 from ahsync.history.reads import ItemInfo, suffix_names_of
@@ -339,7 +340,7 @@ def _chain_rows(state: StateReader, recipes: list[RecipeRow], planned: Sequence[
             f"{f.char_id.split('-')[0]} ({trade} {skill})" if skill is not None else f.char_id.split("-")[0],
             "Plan", f.qty, views.craft_money(f.qty, c.mat_gold, {}, names), c.mat_gold,
             c.sale.price if c.sale and c.sale.kind == "post" else None, c.net, _market(stats.get(f.key)), "", "",
-            chain_lines(c, names, offset_ms)), total_gold))
+            chain_lines(c, names, offset_ms), target_cells(c.net, f.net_target)), total_gold))   # D124
     return out
 
 

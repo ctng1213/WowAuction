@@ -63,6 +63,7 @@ local function RowLines(p, opts, add)
     end
   end
   Note(p.why, "amber")
+  Note(r.target, "muted")                         -- "+5g 10s at the target": a mat waits (A126); in no total
   if opts.details then Note(PortfolioView.PlanNote(p), "muted") end
   if not p.now then Note(r.path, "muted") end
 end

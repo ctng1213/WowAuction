@@ -442,13 +442,18 @@ function ViewModel.FooterText(setupError, marketProblem, planProblem, footer)
   return marketProblem or planProblem or ViewModel.WithCoins(footer)
 end
 
---- The list's lines: each row, followed by its note as a line of its own when it has one.
+--- The list's lines: each row, followed by its note as a line of its own when it has one; a planned craft whose mats
+--- wait first gets its profit at the target, with its hover (A126).
 ---@param rows table[]  View rows (or Week lines)
----@return table[]      Rows, day headers and { noteLine = true, text } lines
+---@return table[]      Rows, day headers and { noteLine = true, text[, tip] } lines
 function ViewModel.WithNotes(rows)
   local lines = {}
   for _, row in ipairs(rows) do
     lines[#lines + 1] = row
+    if row.profitTarget then
+      lines[#lines + 1] = { noteLine = true, text = row.profitTarget,
+                            tip = { title = row.profitTarget, lines = { { text = row.profitHover, colour = "muted", wrap = true } } } }
+    end
     if row.note and row.note ~= "" then lines[#lines + 1] = { noteLine = true, text = row.note } end
     for _, text in ipairs(row.notes or {}) do lines[#lines + 1] = { noteLine = true, text = text } end   -- A34
   end
@@ -733,15 +738,22 @@ function ViewModel.BuyReason(a, actions)
   return nil
 end
 
---- One Shopping row with its state from the live data: found at or below its price, gone, or still checking (UI7).
----@param t table          { key, qty, price, why }
----@param look table
+--- One Shopping row with its state from the live data: found at or below its price, gone, or still checking (UI7);
+--- a buy that waits for its target and is still above it at the live price reads "waiting", its price now against the
+--- target, the plan's advice as its hover (A126); at or under the target it reads as any other buy (A127).
+---@param t table          { key, qty, price, why, wait (the waiting plan buy) or nil }
+---@param look table       Its look (look.now: the live price)
 ---@param levels table[]|nil
 ---@return table           The row
 ---@return number|nil      What buying it costs now, copper, when found
 local function ShopRow(t, look, levels)
   local row = { key = t.key, item = look.name, quality = look.quality, qty = "×" .. t.qty, max = ViewModel.Money(t.price),
                 why = ViewModel.WHY_LABELS[t.why] or "", whyKind = t.why }
+  if t.wait and ViewModel.Waits(t.wait, look.now) then
+    row.state, row.text, row.max = "waiting", "waiting", ViewModel.Money(t.wait.limit)
+    row.price, row.hover = look.now and ViewModel.Money(look.now) or "—", ViewModel.AdviceLine(t.wait, look.name, look.now)
+    return row, nil
+  end
   if not levels then
     row.state, row.text, row.price = "checking", "checking", "checking"
     return row, nil

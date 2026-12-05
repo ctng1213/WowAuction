@@ -13,7 +13,7 @@ AHProfit.Market = Market
 Market.SCHEMA_VERSION = 1          -- must equal ahsync/export/market_lua.py MARKET_SCHEMA_VERSION (FM17)
 -- The build of both generated files' format; must equal ahsync/export/market_lua.py EXPORT_VERSION. A file of
 -- another build says which side is stale (FM34, FM35). Core/Plan.lua, which loads after this file, reads it too.
-AHProfit.EXPORT_VERSION = 12           -- 12: the movers' MV table (SPEC §3.5 The movers, EX28); 11: K lines end in oppNet;costNow, the portfolio string in minProfit, positions in their kind, I lines in dataWeeks (Do next M1, M3; EX26); 10: the CD rows' third field is Profit / day (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
+AHProfit.EXPORT_VERSION = 13           -- 13: plan actions end in limitPrice;timing;reached;waitH;stockUses;netTarget (timed buys TB4, EX30); 12: the movers' MV table (SPEC §3.5 The movers, EX28); 11: K lines end in oppNet;costNow, the portfolio string in minProfit, positions in their kind, I lines in dataWeeks (Do next M1, M3; EX26); 10: the CD rows' third field is Profit / day (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
                                        -- paid (EX22); 6: the tooltip's market lines (M33b); 5: market items end in salesDays (EX21); 4: K, G and the portfolio
                                        -- snapshot (EX17, EX18); 3: closes30 (TT23, PP4); 2: a mail's recipient (C22)
 Market.CACHE_LIMIT = 500           -- decoded items kept before the cache starts again

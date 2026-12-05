@@ -82,3 +82,51 @@ def test_character_market_and_recipe_item_keys_lookups(db):
     db.upsert_recipe({"profession": "Blacksmithing", "spell_id": 2663, "product_key": 6217, "yield_min": 1,
                       "yield_max": 1, "skill_req": None, "cooldown_s": None}, {(2840,): 2})
     assert db.character_market("A-R") == MARKET and db.recipe_item_keys(2663) == {6217, 2840}
+
+
+def seed_two_characters(db: Database, t: int) -> None:
+    """S29: Whoorc- with a full current state and some history, and Missus- with the same bags."""
+    rows = {
+        "characters": [("Whoorc-", "Whoorc", "", "Horde", MARKET, "SHAMAN", 60, 500_000, t),
+                       ("Missus-", "Missus", "", "Horde", MARKET, "SHAMAN", 60, 10_000, t)],
+        "professions": [("Whoorc-", "Alchemy", 300, 300)],
+        "known_recipes": [("Whoorc-", 17187), ("Whoorc-", 17559)],
+        "recipe_cooldowns": [("Whoorc-", 17187, t + 3_600_000, "g", t)],
+        "inventory": [("Whoorc-", "bags", 13423, 131, 0), ("Whoorc-", "mail", 6371, 40, 0),
+                      ("Missus-", "bags", 13423, 131, 0)],
+        "own_auctions": [("Whoorc-", 13444, 1000, 5, 2, 1, t, None)],
+        "snapshots": [("Whoorc-", "bags", t), ("Whoorc-", "mail", t), ("Whoorc-", "auctions", t), ("Missus-", "bags", t)],
+        "reserves": [("Whoorc-", 13463, 10, t, "addon")],
+        "manual_rates": [("Whoorc-", 13463, 12, t)],
+        "position_lots": [("Whoorc-:1:0", "Whoorc-:1:0", 5, 100, t)],
+        "crafts": [("Whoorc-:2:0", "Whoorc-", 17187, 1, None, t, None, None)],
+    }
+    with db.transaction():
+        for table, values in rows.items():
+            marks = ",".join("?" * len(values[0]))
+            db.conn.executemany(f"INSERT INTO {table} VALUES ({marks})", values)
+        db.conn.execute("INSERT INTO positions(position_id, char_id, key, state, opened_at, units, units_left, cost_total, "
+                        "cost_left) VALUES ('Whoorc-:1:0', 'Whoorc-', 13444, 'posted', ?, 5, 5, 500, 500)", (t,))
+        for n in range(3):
+            db.conn.execute("INSERT INTO posts(post_id, char_id, key, at) VALUES (?, 'Whoorc-', 13444, ?)", (f"p{n}", t))
+        db.conn.execute("INSERT INTO meta(name, value) VALUES ('ingested:Whoorc-', ?), ('ingested:Missus-', ?)", (t, t))
+
+
+def test_S29_forgetting_a_character_deletes_its_current_state_and_keeps_its_history(db):
+    t = 1_796_000_000_000
+    seed_two_characters(db, t)
+    with db.transaction():
+        dirty = db.forget_character("Whoorc-", t + 3_600_000, "ingested:", "forgot:")
+    for table in db.FORGET_TABLES + ("positions",):
+        assert db.conn.execute(f"SELECT count(*) FROM {table} WHERE char_id = 'Whoorc-'").fetchone()[0] == 0, table
+    assert db.conn.execute("SELECT count(*) FROM position_lots").fetchone()[0] == 0
+    assert [r[0] for r in db.conn.execute("SELECT id FROM characters")] == ["Missus-"]
+    assert db.get_meta("ingested:Whoorc-") is None and db.get_meta("ingested:Missus-") == str(t)
+    assert db.forgotten_characters("forgot:") == {"Whoorc-": t + 3_600_000}
+    assert db.conn.execute("SELECT count(*) FROM posts WHERE char_id = 'Whoorc-'").fetchone()[0] == 3     # history
+    assert db.conn.execute("SELECT count(*) FROM crafts WHERE char_id = 'Whoorc-'").fetchone()[0] == 1
+    assert db.conn.execute("SELECT char_id, qty FROM inventory WHERE key = 13423").fetchall() == [("Missus-", 131)]
+    assert dirty == {13423, 6371, 13444}
+    with db.transaction():
+        db.clear_forgotten("Whoorc-", "forgot:")
+    assert db.forgotten_characters("forgot:") == {}

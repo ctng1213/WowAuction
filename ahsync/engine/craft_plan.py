@@ -16,7 +16,7 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
-from ahsync.engine import craft, fees, sellprob, sizing
+from ahsync.engine import buy_timing, craft, fees, sellprob, sizing
 from ahsync.engine.plan import OptionValue, PlanAction, PlanSettings, PostOption, SellFacts, alternative, \
     choose_option, full_room, post_chance, post_options, sized_by_buyers, window_id
 
@@ -32,6 +32,7 @@ class CraftWorld:
     market: craft.Market                                      # books, vendors, your stock at hold value
     products: Mapping[int, SellFacts]                         # product key -> what the plan knows
     held: Mapping[tuple[str, int], float] = field(default_factory=dict)   # (character, key) -> owned units (C22)
+    timing: Mapping[int, buy_timing.MatTiming] = field(default_factory=dict)   # mat -> its target and facts (TB7)
 
 
 def units_made(crafts: int, recipe: craft.Recipe) -> int:
@@ -116,33 +117,23 @@ def product_value(f: SellFacts, recipe: craft.Recipe, opts: list[PostOption], le
     return worth
 
 
-def intermediate_buys(option: craft.CraftOption, recipe: craft.Recipe, world: CraftWorld) -> list[tuple[str, int, float]]:
-    """The mats bought for the intermediates a chain crafts itself (SPEC §3.4B crafting chains).
+def intermediate_buys(option: craft.CraftOption) -> list[tuple[str, int, float]]:
+    """The mats bought for the intermediates a chain crafts itself (SPEC §3.4B crafting chains, C25).
 
-    craft_option prices an intermediate's mats into its cost; the chain also has to buy them.
-    An intermediate made from your own stock buys nothing.
+    craft_option sources an intermediate's mats unit by unit from the same stock and book as the rest, so
+    these are exactly the units it priced: your stock covers what it can, the rest is bought.
 
     Args:
         option: The planned craft option.
-        recipe: The final recipe.
-        world: Recipes and market.
 
     Returns:
-        (its crafter, mat key, units) per bought mat, by intermediate then mat.
+        (the intermediate's crafter, mat key, units) per bought mat (AH or vendor), by crafter then mat.
     """
-    needs = {key: count * option.crafts for key, count in recipe.reagents}
-    out = []
-    for key, made in sorted(option.crafted.items()):
-        if "owned" in made.raw:
-            continue
-        inner = next(r for r in world.by_product[key] if r.spell == made.spell)
-        crafts = math.ceil(needs.get(key, 0) / inner.avg_yield)
-        out.extend((made.crafter, mat, float(count * crafts)) for mat, count in inner.reagents)
-    return out
+    return [(crafter, mat, units) for (crafter, mat), units in sorted(option.inner_bought.items())]
 
 
 def consume(market: craft.Market, option: craft.CraftOption, extra: Sequence[tuple[str, int, float]] = ()) -> craft.Market:
-    """The market after a chain: the owned mats it used and the AH units it bought are gone.
+    """The market after a chain: the owned mats it used, its intermediates' included, and the AH units it bought are gone.
 
     Args:
         market: Before.
@@ -152,7 +143,10 @@ def consume(market: craft.Market, option: craft.CraftOption, extra: Sequence[tup
     Returns:
         A new Market; vendor stock is unlimited and unchanged.
     """
-    owned = {k: v - option.owned_used.get(k, 0.0) for k, v in market.owned.items()}
+    used = dict(option.owned_used)
+    for (_, key), units in option.inner_owned.items():                  # an intermediate's own stock (C25)
+        used[key] = used.get(key, 0.0) + units
+    owned = {k: v - used.get(k, 0.0) for k, v in market.owned.items()}
     bought = dict(option.bought)
     for _, key, units in extra:
         bought[key] = bought.get(key, 0.0) + units
@@ -187,6 +181,24 @@ def use_held(held: Mapping[tuple[str, int], float], crafter: str, used: Mapping[
         left[(crafter, key)] = left.get((crafter, key), 0.0) - min(units, left.get((crafter, key), 0.0))
         for sender, sent in mail.get(key, ()):
             left[(sender, key)] = max(0.0, left.get((sender, key), 0.0) - sent)
+    return left
+
+
+def chain_held(held: Mapping[tuple[str, int], float], option: craft.CraftOption,
+               mail: Mapping[int, Sequence[tuple[str, int]]]) -> dict[tuple[str, int], float]:
+    """Who still holds which owned mats after a chain, its intermediates' own stock included (C22, C25).
+
+    Args:
+        held: (character, key) -> units before the chain.
+        option: The chain's craft option.
+        mail: From craft.gather for the final recipe's owned mats.
+
+    Returns:
+        A new mapping: use_held for the final recipe, then each intermediate crafter's own units.
+    """
+    left = use_held(held, option.crafter, option.owned_used, mail)
+    for (crafter, mat), units in sorted(option.inner_owned.items()):
+        left = use_held(left, crafter, {mat: units}, {})
     return left
 
 
@@ -250,6 +262,8 @@ def chain_actions(recipe: craft.Recipe, option: craft.CraftOption, world: CraftW
         The steps in time order; the ledger is not changed.
     """
     chain = chain or f"craft:{recipe.spell}"
+    if craft.uses_per_plan(recipe.cooldown_s) is not None:
+        world = replace(world, timing={})          # a cooldown's next use never waits (SPEC §3.4F.10, CD43)
     _, mail = craft.gather(option.owned_used, world.held, (option.crafter,))
     f = world.products[recipe.product]
     opts = post_options(f, now_ms, s)
@@ -257,30 +271,45 @@ def chain_actions(recipe: craft.Recipe, option: craft.CraftOption, world: CraftW
     i, expected, p = best_sale(f, opts, ledger, units, s, value)
     profit = sum(option.profits)
     kind = "full" if sized_by_buyers(f, s) else "expected"
-    out, at = [], now_ms
-    needs = {key: count * option.crafts for key, count in recipe.reagents}     # intermediate units the craft uses
-    for buyer, key, mat_units in intermediate_buys(option, recipe, world):
-        out.append(_buy(world.market, buyer, key, mat_units, at, chain))
+    out, at, saving = [], now_ms, None
+    for buyer, key, mat_units in intermediate_buys(option):
+        buys, saved = _buys(world, buyer, key, mat_units, at, chain, now_ms)
+        out, saving = out + buys, _add(saving, saved)
         at += STEP_MS
     for step in craft.steps(option, recipe):
         if step[0] == "buy":
-            out.append(_buy(world.market, option.crafter, step[1], step[2], at, chain))
+            buys, saved = _buys(world, option.crafter, step[1], step[2], at, chain, now_ms)
+            out, saving = out + buys, _add(saving, saved)
         elif step[0] == "mail":
-            out.append(_step("mail", step[2], step[1], needs.get(step[1], 1), at, chain, to_char=step[3]))
+            out.append(_step("mail", step[2], step[1], made_units(option, step[1]), at, chain, to_char=step[3]))
         elif step[3] != recipe.product:
-            out.append(_step("craft", step[2], step[3], needs.get(step[3], 1), at, chain))
+            out.append(_step("craft", step[2], step[3], made_units(option, step[3]), at, chain))
         else:
             for key, sends in sorted(mail.items()):                                     # C22
                 out += [_step("mail", sender, key, sent, at, chain, to_char=option.crafter) for sender, sent in sends]
             at += STEP_MS if mail else 0
             out.append(PlanAction("craft", option.crafter, recipe.product, option.crafts, None, at, None, None, None,
-                                  None, expected, profit, chain=chain, paid=expected - profit, value_kind=kind))
+                                  None, expected, profit, chain=chain, paid=expected - profit,
+                                  net_target=None if saving is None else profit + saving, value_kind=kind))
         at += STEP_MS
     o = opts[i]
     start, end, best = o.window if o.window else (None, None, None)
     out.append(PlanAction("post", option.crafter, recipe.product, units, o.price, max(o.at_ms, at), start, end, best,
                           p, expected, profit, o.duration_h, chain, paid=expected - profit, value_kind=kind))
     return out
+
+
+def made_units(option: craft.CraftOption, key: int) -> int:
+    """Whole units of an intermediate a chain crafts: what your stock and the AH don't cover (C26).
+
+    Args:
+        option: The planned craft option.
+        key: The intermediate.
+
+    Returns:
+        Its crafted units, rounded up.
+    """
+    return math.ceil(option.crafted[key].units - 1e-9)
 
 
 def _buy(market: craft.Market, buyer: str, key: int, units: float, at_ms: int, chain: str) -> PlanAction:
@@ -300,6 +329,210 @@ def _buy(market: craft.Market, buyer: str, key: int, units: float, at_ms: int, c
     price, _ = buy_terms(market, key, units)
     return PlanAction("buy", buyer, key, math.ceil(units - 1e-9), price, at_ms, None, None, None, None, 0.0, 0.0,
                       chain=chain, source=buy_source(market, key))
+
+
+def _buys(world: CraftWorld, buyer: str, key: int, units: float, at_ms: int, chain: str, now_ms: int
+          ) -> tuple[list[PlanAction], float | None]:
+    """A chain's mat buy as the cheap rule times it: one buy, or the cheap units now and the rest (SPEC §3.4B; TB7-TB12).
+
+    A vendor mat, a mat without timing facts, or one whose units are all at or under its med7 is one buy, as _buy makes
+    it. Otherwise the units at or under med7 are one buy, priced as _buy prices them, and the rest is a second buy at the
+    price of walking today's book for every unit, carrying the target, "w" (it waits) or "g" (gave up) and the evidence.
+    The chain's gold and units are as one buy of all of them: timing marks buys and changes no number (PI26).
+
+    Args:
+        world: The craft world: the market before the buy and each mat's timing.
+        buyer: Who buys.
+        key: The mat.
+        units: Units to buy (rounded up to whole units).
+        at_ms: When, UTC ms.
+        chain: The chain id.
+        now_ms: Now, UTC ms (the 72 h give-up).
+
+    Returns:
+        (the buys, the saving if the waiting units are bought at the target: today's cost of the rest less rest x
+        target, float copper; None when nothing waits).
+    """
+    timing = world.timing.get(key)
+    if timing is None or key in world.market.vendor:
+        return [_buy(world.market, buyer, key, units, at_ms, chain)], None
+    need = math.ceil(units - 1e-9)
+    levels = sorted(world.market.books.get(key, ()))
+    advice = buy_timing.advise(levels, need, timing.med7, timing.facts, timing.cheapest, now_ms)
+    if advice.rest_units == 0:
+        return [_buy(world.market, buyer, key, units, at_ms, chain)], None
+    top, cost_all = buy_terms(world.market, key, need)
+    rest = replace(_buy(world.market, buyer, key, need, at_ms, chain), qty=advice.rest_units, price=top,
+                   limit_price=advice.target, buy_timing="w" if advice.rest == buy_timing.WAIT else "g",
+                   cheap_times=timing.facts.times7, cheap_wait_h=timing.facts.wait_h)
+    cheap = [_buy(world.market, buyer, key, advice.cheap_units, at_ms, chain)] if advice.cheap_units else []
+    if advice.rest != buy_timing.WAIT:
+        return cheap + [rest], None
+    cost_cheap = buy_terms(world.market, key, advice.cheap_units)[1] if advice.cheap_units else 0
+    return cheap + [rest], cost_all - cost_cheap - advice.rest_units * advice.target
+
+
+def _add(total: float | None, part: float | None) -> float | None:
+    """Sum two optional savings, None only when both are (TB14).
+
+    Args:
+        total: The chain's saving so far, float copper, or None.
+        part: One buy's saving, or None.
+
+    Returns:
+        Their sum, treating None as nothing; None when both are None.
+    """
+    return total if part is None else (total or 0.0) + part
+
+
+@dataclass(frozen=True)
+class StockUse:
+    """One further use of a cooldown recipe whose AH mats are bought now, while cheap (SPEC §3.4F.10, TB3)."""
+
+    buys: tuple[tuple[int, int, int, int], ...]          # (mat, units, cost copper, highest unit price), by recipe order
+
+    @property
+    def gold(self) -> int:
+        """What the use's buys cost.
+
+        Returns:
+            Copper.
+        """
+        return sum(cost for _, _, cost, _ in self.buys)
+
+
+@dataclass(frozen=True)
+class Stock:
+    """A cooldown recipe's mats for its next uses: what is bought now and what you hold is kept (SPEC §3.4F.10)."""
+
+    uses: tuple[StockUse, ...] = ()                       # the further uses that buy, in order
+    kept: Mapping[tuple[str, int], int] = field(default_factory=dict)   # (crafter, mat) -> held units kept for them
+    today: Mapping[tuple[str, int], int] = field(default_factory=dict)  # (crafter, mat) -> held units today's crafts use
+
+
+def stock_plan(recipe: craft.Recipe, option: craft.CraftOption, world: CraftWorld, use_value: float) -> Stock:
+    """The mats a cooldown recipe stocks for its next uses, up to STOCK_USES in all (SPEC §3.4F.10, CD44-CD49).
+
+    Each further use, in order, first takes the crafter's held mats the plan's crafts left, then prices what is missing
+    at today's prices (a vendor mat at the vendor, never stocked; an AH mat walking the book the crafts left). A use
+    that does not pay (use_value against its mats, held ones at hold value) or can't be sourced ends the stock. The
+    held units of each paying use, and the crafter's own units today's crafts use, are kept: never offered for sale
+    (decision 15), since a sale would outrank a craft that also buys a mat. Its AH mats are bought now only
+    while every one of them is cheap: a known median, the cheapest ask now at or under it, and the units listed at or
+    under it; the first use that is not cheap stops the buying, while later paying uses still keep held mats.
+
+    Args:
+        recipe: The recipe.
+        option: Its planned craft option, before any stock (crafts > 0 for any stock).
+        world: The craft world before the option: market, held mats and each mat's timing.
+        use_value: What one use's output is worth, float copper (product_value of one craft).
+
+    Returns:
+        The Stock; empty without a cooldown, for one that allows STOCK_USES or more uses a plan, or without a craft.
+    """
+    uses = craft.uses_per_plan(recipe.cooldown_s)
+    if uses is None or uses >= buy_timing.STOCK_USES or option.crafts == 0:
+        return Stock()
+    mail = craft.gather(option.owned_used, world.held, (option.crafter,))[1]
+    held = chain_held(world.held, option, mail)
+    market = consume(world.market, option, intermediate_buys(option))
+    kept: dict[tuple[str, int], int] = {}
+    out, buying = [], True
+    for _ in range(buy_timing.STOCK_USES - option.crafts):
+        use = _next_use(recipe, option.crafter, held, kept, market, world.timing)
+        if use is None or use_value - use[2] <= 0:
+            break
+        taken, buys, _, cheap = use
+        for mat, units in taken.items():
+            kept[(option.crafter, mat)] = kept.get((option.crafter, mat), 0) + units
+        if buys and buying and cheap:
+            out.append(StockUse(tuple(buys)))
+            market = _after_buys(market, buys)
+        elif buys:
+            buying = False
+    today = {(option.crafter, mat): min(int(units), int(world.held.get((option.crafter, mat), 0.0)))
+             for mat, units in sorted(option.owned_used.items())}
+    return Stock(tuple(out), kept, {k: n for k, n in today.items() if n > 0})
+
+
+def _next_use(recipe: craft.Recipe, crafter: str, held: Mapping[tuple[str, int], float],
+              kept: Mapping[tuple[str, int], int], market: craft.Market, timing: Mapping[int, buy_timing.MatTiming]
+              ) -> tuple[dict[int, int], list[tuple[int, int, int, int]], float, bool] | None:
+    """One further use's mats: held first, then the vendor or the AH at today's prices (stock_plan).
+
+    Args:
+        recipe: The recipe.
+        crafter: Who crafts it.
+        held: (character, key) -> units held after the plan's crafts.
+        kept: (crafter, mat) -> units already kept for earlier further uses.
+        market: The market after the crafts and the earlier stock buys.
+        timing: Mat -> its median and cheap facts.
+
+    Returns:
+        (mat -> held units taken, the AH buys (mat, units, cost copper, highest unit price), the use's mat cost float
+        copper with held units at hold value, True when every AH buy is cheap); None when the book lacks a mat.
+    """
+    taken, buys, cost, cheap = {}, [], 0.0, True
+    for mat, count in recipe.reagents:
+        take = max(0, min(count, int(held.get((crafter, mat), 0.0)) - kept.get((crafter, mat), 0)))
+        need = count - take
+        taken[mat] = take
+        cost += take * market.hold_value.get(mat, 0.0)
+        if need and mat in market.vendor:
+            cost += need * market.vendor[mat]                                 # bought when crafted: never stocked
+        elif need:
+            if sum(units for _, units in market.books.get(mat, ())) < need:
+                return None
+            top, paid = buy_terms(market, mat, need)
+            t = timing.get(mat)
+            cheap = cheap and t is not None and t.med7 is not None and t.cheapest is not None \
+                and t.cheapest <= t.med7 and top <= t.med7
+            buys.append((mat, need, paid, top))
+            cost += paid
+    return {m: n for m, n in taken.items() if n}, buys, cost, cheap
+
+
+def _after_buys(market: craft.Market, buys: Sequence[tuple[int, int, int, int]]) -> craft.Market:
+    """The market after some AH buys, each taken from the cheapest listings.
+
+    Args:
+        market: Before.
+        buys: (mat, units, cost, highest price).
+
+    Returns:
+        A new Market with those units gone from the books.
+    """
+    books = dict(market.books)
+    for mat, units, _, _ in buys:
+        need, left = float(units), []
+        for price, have in sorted(books.get(mat, ())):
+            take = min(need, have)
+            need -= take
+            if have - take > 0:
+                left.append((price, have - take))
+        books[mat] = left
+    return replace(market, books=books)
+
+
+def stock_actions(uses: Sequence[StockUse], crafter: str, at_ms: int, chain: str) -> list[PlanAction]:
+    """The funded stock uses as one buy per mat, each saying how many uses it is for (SPEC §3.4F.10, CD44).
+
+    Args:
+        uses: The funded further uses, in order.
+        crafter: Who buys (the cooldown's crafter).
+        at_ms: When, UTC ms (now).
+        chain: The cooldown craft's chain id: the lines sit under its row.
+
+    Returns:
+        Buys by mat key: units summed, the highest unit price, no profit, stock_uses = the uses that buy the mat.
+    """
+    per: dict[int, list[int]] = {}
+    for use in uses:
+        for mat, units, _, top in use.buys:
+            row = per.setdefault(mat, [0, 0, 0])
+            row[0], row[1], row[2] = row[0] + units, max(row[1], top), row[2] + 1
+    return [PlanAction("buy", crafter, mat, units, top, at_ms, None, None, None, None, 0.0, 0.0, chain=chain,
+                       source="ah", stock_uses=n) for mat, (units, top, n) in sorted(per.items())]
 
 
 def _step(kind: str, char_id: str, key: int, qty: int, at_ms: int, chain: str, to_char: str | None = None) -> PlanAction:

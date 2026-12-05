@@ -96,5 +96,6 @@ SM23 SM24
 # Sudden movers in the addon (docs/plans/addon-movers.md): AM1 export, AM2 view model, AM3 tab, tooltip line, login notice
 A115 A118-A120 TT53 UI33
 
-# Sell-all sizing (docs/plans/sell-all.md): M3 sizing, M4 sell plan, M5 the rest, M6 addon + export 13, M7 the switch
+# Timed mat buys (docs/plans/timed-buys.md): TB1 rule + schema 20, TB2 the plan carries it, TB3 cooldown stock, TB4 export + UI: built (TB4: EX30, D124-D127, A126-A128, UI35)
+# Sell-all sizing (docs/plans/sell-all.md): M3 sizing, M4 sell plan, M5 the rest, M6 addon + export 14, M7 the switch
 EX29 A122-A125 FM95 D121-D123 TT54 UI34

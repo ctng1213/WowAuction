@@ -21,7 +21,7 @@ local function Boot(level, trend10, high, windows, dataWeeks)
                                "", "", "", "", "", "", "", "", "", "", "", "", "", level or 49, 40, high or 60,
                                dataWeeks or "" }, ",")
                 .. ";" .. (windows or "138:4:139:1120:7;")
-  _G.AHProfitMarket = { schemaVersion = 1, exportVersion = 12, generatedAt = NOW - 2 * HOUR, checksum = "1:" .. #linen,
+  _G.AHProfitMarket = { schemaVersion = 1, exportVersion = 13, generatedAt = NOW - 2 * HOUR, checksum = "1:" .. #linen,
     charMarkets = { ["Amaya-Grommash"] = UIWorld.MARKET },
     markets = { [UIWorld.MARKET] = { observationsUntil = NOW - 2 * HOUR, curveHour = 0, I = { [2589] = linen }, C = {} } } }
   Stubs.Login()
@@ -143,6 +143,14 @@ describe("Tooltip", function()
     Boot(60, nil, nil, nil, 6)                                      -- 60c x 1.12 = 67.2c, lowered to the 60c high bound
     assert_eq(ValueOf(2589, "Best Time"), "price is steady")        -- the plan keeps the window; the tooltip doesn't
     assert_eq(ValueOf(2589, "Best Sell Time"), nil)
+  end)
+
+  it("W20 a buying window the trend prices above the level is no best time", function()
+    Boot(49, 50, nil, ";26:4:27:950:6:900", 6)                     -- +5%/day; Tue 03:00 UTC is 4.75 days away
+    -- 49c x 0.95 = 46.55c passes W19, but the plan prices it 49c x 0.95 x 1.15 (the trend's cap) = 53.5c -> 54c
+    assert_eq(AHProfit.DoNextLines.WindowPrice(AHProfit.Market.Item(2589), { how = 0.95, best = 27 }, NOW), 54)
+    assert_eq(ValueOf(2589, "Best Time"), "price is steady")
+    assert_eq(ValueOf(2589, "Best Buy Time"), nil)
   end)
 
   it("TT38 the tooltip shows each side's top 3 windows seen in 2 weeks or more, priced as the plan prices them", function()

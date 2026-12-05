@@ -30,6 +30,7 @@ from ahsync.engine.sessions import GatherEvent, SessionSettings
 from ahsync.state import savedvars as sv
 from ahsync.collect.local_scans import derive_from_scans
 from ahsync.state import untracked
+from ahsync.state.forgotten import FORGOTTEN_PREFIX, drop_forgotten
 from ahsync.state.realmless import realmless_folds
 from ahsync.db.sqlite import BookScan, Database
 from ahsync.app.scheduler import STABLE_MS, file_mtime_ms
@@ -524,11 +525,18 @@ def apply_data(db: Database, data: sv.AHProfitData, realms: Mapping[str, str], n
         it, but stops 1 s before its oldest row set aside (by the parser or on storing),
         only after the commit, and never backwards (SPEC §2.2, §5.2 rule 5). A stored
         character without a realm that the file no longer lists is folded into its real id (RL4).
+        A forgotten character's sections are skipped unless the file shows a later login, which clears
+        its forget mark (S30).
     """
+    forgotten = db.forgotten_characters(FORGOTTEN_PREFIX)
+    data, back = drop_forgotten(data, forgotten)         # a forgotten character's stale record stays out (S30)
     work = _Apply(db, realms, now_ms, markets)
     for row in data.rejected:
         work.pruning.set_aside(row.char_id, row.at_ms)
     with db.transaction():
+        for char_id in sorted(back):                     # a later login: read as any character again (S30)
+            db.clear_forgotten(char_id, FORGOTTEN_PREFIX)
+            log.info("the forgotten character %s logged in again and is back", char_id)
         work.fold_realmless(data)              # first: every later step, untracked included, sees one id (RL4)
         work.characters(data.characters)       # then: scans and posts look up the market
         work.recipes(data)

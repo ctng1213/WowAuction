@@ -1,6 +1,6 @@
 """Install the addon into the WoW client's AddOns folder (SPEC §3.5, §5).
 
-Usage: python tools/deploy.py [--wow-path PATH] [--dry-run] [--restart]
+Usage: python tools/deploy.py [--wow-path PATH] [--dry-run] [--restart] [--force]
 
 - `addon/AHProfit` is mirrored into `<wow>/Interface/AddOns/AHProfit`: changed
   files are copied, and files no longer in the repo are removed (only inside
@@ -11,6 +11,11 @@ Usage: python tools/deploy.py [--wow-path PATH] [--dry-run] [--restart]
 - WoW only loads addon files that existed when the client started. When a file
   is new to the client, the script says to restart WoW; otherwise /reload is enough.
 
+- The export format (FM97): the addon reads only the format it was built for, so a deploy
+  is refused when the generated files already installed were written in another format
+  (an installed AHSync older or newer than this checkout). The addon would show "AHSync is
+  older than this addon" and no data. `--force` deploys anyway, for a source AHSync that
+  is about to rewrite them (`--restart --force`).
 - `--restart` (FM37): after the copy, a running AHSync is asked to stop (it holds
   `data/ahsync.lock`; the script writes `data/ahsync.stop` and waits for the lock), a
   new one is started detached from this console, and the script waits until both
@@ -25,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import time
@@ -46,6 +52,8 @@ LOCK_WAIT_S = 60                   # a running AHSync stops at its next tick, un
 FILES_POLL_S = 1
 FILES_PROGRESS_S = 10
 FILES_WAIT_S = 15 * 60             # catch-up plus the first full refresh
+ADDON_EXPORT = re.compile(r"^AHProfit\.EXPORT_VERSION = (\d+)", re.MULTILINE)   # Core/Market.lua
+FILE_EXPORT = re.compile(r"\bexportVersion = (\d+),")                         # a generated file's header
 
 
 def wow_path_from_config(arg: str | None, config_files: tuple[Path, ...] | None = None,
@@ -153,6 +161,37 @@ def file_mtime(path: Path) -> float | None:
         return path.stat().st_mtime
     except OSError:
         return None
+
+
+def export_mismatch(addon: Path, data_folder: Path) -> str | None:
+    """Whether the installed generated files are in another export format than this checkout's addon reads (FM97).
+
+    Args:
+        addon: The addon to deploy (addon/AHProfit); its Core/Market.lua holds AHProfit.EXPORT_VERSION.
+        data_folder: Interface/AddOns/AHProfit_Data, where AHSync writes MarketIntelligence.lua and PortfolioPlan.lua.
+
+    Returns:
+        A message saying why the deploy is refused and what to do; None when the formats match, or when no
+        generated file has a format yet (a first install's placeholders).
+
+    Raises:
+        ValueError: The addon's Core/Market.lua has no EXPORT_VERSION line.
+    """
+    found = ADDON_EXPORT.search((addon / "Core" / "Market.lua").read_text(encoding="utf-8"))
+    if not found:
+        raise ValueError(f"no AHProfit.EXPORT_VERSION in {addon / 'Core' / 'Market.lua'}")
+    wanted = int(found.group(1))
+    for name in GENERATED:
+        path = data_folder / name
+        written = FILE_EXPORT.search(path.read_text(encoding="utf-8")) if path.exists() else None
+        if written and int(written.group(1)) != wanted:
+            side = "older" if int(written.group(1)) < wanted else "newer"
+            return (f"deploy: refused. The running AHSync writes export format {written.group(1)} ({name}), but "
+                    f"this addon reads format {wanted}: in game it would say AHSync is {side} than the addon and "
+                    "show no data. Deploy from the commit your installed AHSync was built from, install an AHSync "
+                    "release that writes this format, or, when a source AHSync will rewrite the files, pass "
+                    "--restart --force.")
+    return None
 
 
 def stop_running(data_dir: Path, env: Restart) -> bool:
@@ -274,13 +313,16 @@ def main() -> int:
     """Parse arguments, deploy, and with --restart restart AHSync and wait for its files.
 
     Returns:
-        Process exit code: 0 on success, 1 when the WoW folder is wrong or not writable, or the restart failed.
+        Process exit code: 0 on success, 1 when the WoW folder is wrong or not writable, the export formats differ
+        without --force (FM97), or the restart failed.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--wow-path", help="WoW client folder, e.g. ...\\World of Warcraft\\_forever_")
     parser.add_argument("--dry-run", action="store_true", help="show the changes without making them")
     parser.add_argument("--restart", action="store_true",
                         help="then restart AHSync and wait until it has written both addon files")
+    parser.add_argument("--force", action="store_true",
+                        help="deploy even when the installed addon files are in another export format (FM97)")
     args = parser.parse_args()
 
     wow = wow_path_from_config(args.wow_path)
@@ -288,6 +330,11 @@ def main() -> int:
     if not addons.is_dir():
         print(f"deploy: no Interface/AddOns under {wow}. Pass --wow-path or set wow_path in config.toml.")
         return 1
+    problem = export_mismatch(ADDON, addons / DATA_ADDON.name)
+    if problem:
+        print(problem)
+        if not (args.force or args.dry_run):
+            return 1
     code = deploy(addons, args.dry_run)
     if code or not args.restart:
         return code

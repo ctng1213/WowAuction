@@ -11,7 +11,7 @@ from collections.abc import Sequence
 
 from ahsync.config import Config, record_settings
 from ahsync.db.sqlite import Database
-from ahsync.engine import capacity, craft, disenchant, fees, prices, profile
+from ahsync.engine import buy_timing, capacity, craft, disenchant, fees, prices, profile
 from ahsync.engine.cooldowns import CooldownRecipe
 from ahsync.engine.capacity import slot_of
 from ahsync.engine.craft_plan import CraftWorld
@@ -230,6 +230,8 @@ def week_inputs(state: StateReader, characters: list[tuple[str, int]], stats: di
                 now_ms: int | None = None, cooldown_catalog: dict[int, CooldownRecipe] | None = None) -> WeekInputs:
     """The weekly plan's inputs for one market (SPEC §3.4C, §3.4D.3).
 
+    Each recipe mat with cheap facts gets its timing (mat_timing), so a chain's AH buys say when to buy (SPEC §3.4B).
+
     Facts are built only for items the plan can use: your stock, your recipes' products and mats, flip
     candidates and the mats disenchanting yields (their capacity, SPEC §3.4 market capacity).
 
@@ -260,11 +262,29 @@ def week_inputs(state: StateReader, characters: list[tuple[str, int]], stats: di
     facts = {k: sell_facts(stats[k], items.get(k), de_offer(items.get(k), stats, enchanters), (records or {}).get(k),
                            mine.get(k, ())) for k in sorted(wanted) if k in stats}
     world = CraftWorld(recipes, by_product, craft_market(state, char_ids, stats, items),
-                       {k: f for k, f in facts.items() if k in {r.product for r in recipes}})
+                       {k: f for k, f in facts.items() if k in {r.product for r in recipes}},
+                       timing=mat_timing(stats, {k for r in recipes for k, _ in r.reagents}))
     rules = state.item_rules()
     return WeekInputs(lots, facts, world, frozenset(k for k, r in rules.items() if r in ("no_buy", "ignore")),
                       frozenset(k for k, r in rules.items() if r == "ignore"),
                       frozenset(facts_suspect(stats, facts)))
+
+
+def mat_timing(stats: dict[int, ItemIntel], mats: set[int]) -> dict[int, buy_timing.MatTiming]:
+    """Each recipe mat's timing, from its intelligence (SPEC §3.4B When mats are bought, TB7).
+
+    Args:
+        stats: Item key -> intelligence.
+        mats: The recipes' reagent keys.
+
+    Returns:
+        Mat key -> its med7, cheap facts and cheapest ask now, for every mat with a cheap hour on record; a mat
+        without one (no hourly history, an older document, malformed facts) is left out and bought now.
+    """
+    return {k: buy_timing.MatTiming(stats[k].med7, buy_timing.CheapFacts(
+                stats[k].cheap_seen_ms, stats[k].cheap_times7, stats[k].cheap_wait_h),
+                None if stats[k].cur_suspect else stats[k].cur)          # a suspect price is not "cheap now" (FM5)
+            for k in sorted(mats) if k in stats and stats[k].cheap_seen_ms is not None}
 
 
 def facts_suspect(stats: dict[int, ItemIntel], facts: dict) -> list[int]:
@@ -323,5 +343,7 @@ def plan_rows(actions: list[PlanAction], market: str, now_ms: int,
                      0, None, parent, a.window_start_ms, a.window_end_ms,
                      a.net if a.kind == "post" else None, a.window_start_ms if a.kind == "post" else None, None, week,
                      a.peak_ms, a.source, a.duration_h if a.kind == "post" else None, a.to_char,
-                     cand_ids[n] if n < len(cand_ids) else None, round_half_up(a.paid) if a.paid else None))
+                     cand_ids[n] if n < len(cand_ids) else None, round_half_up(a.paid) if a.paid else None,
+                     a.limit_price, a.buy_timing, a.cheap_times, a.cheap_wait_h, a.stock_uses,
+                     None if a.net_target is None else round_half_up(a.net_target)))
     return rows

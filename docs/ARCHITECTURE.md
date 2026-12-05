@@ -172,6 +172,20 @@ flowchart TD
   Export -->|/reload| Addon[Addon: Movers tab, tooltip line,<br/>login notice · UI/MoversView.lua · planned AM2–AM3]
 ```
 
+**Timed mat buys (SPEC §3.4B When mats are bought, §3.4F.10; `docs/plans/timed-buys.md`; TB1–TB4 built): the buy advice's path.** One pure rule, three new fields on the summary contract, six columns on the plan's actions. The plan stays stateless: every full refresh decides again.
+
+```mermaid
+flowchart TD
+  Hist[(history: candles_h1<br/>the 7 days of hourly closes med7 reads)] -->|the daily full analysis| Facts[engine/buy_timing.py cheap_facts<br/>cheap_seen_ms, cheap_times7, cheap_wait_h · built TB1]
+  Facts --> Doc[(market summary schema 20<br/>19 and 20 published side by side · built TB1)]
+  Doc -->|CloudFront, the existing poll| IntelLocal[(intel store)]
+  IntelLocal --> Plan[craft_plan.chain_actions + buy_timing.advise<br/>buy now, give up or wait; split buys; net_target;<br/>built TB2 · cooldown stock uses<br/>(stock_plan, kept held mats) built TB3]
+  Plan --> Actions[(actions: limit_price, buy_timing, cheap_times,<br/>cheap_wait_h, stock_uses, net_target<br/>database schema 36 · built TB2)]
+  Actions --> Pages[Do next, Week, the Craft page:<br/>plan_chains.advice_line, target_cells · built TB4]
+  Actions --> Export[export/plan_lua.py<br/>six trailing action fields, export 13 · built TB4]
+  Export -->|/reload| Addon[Addon: Craft tab, Portfolio row,<br/>Shopping list · UI/BuyAdvice.lua · built TB4]
+```
+
 ## 3. Player data flow: the game to positions, history and rates
 
 ```mermaid
@@ -416,6 +430,7 @@ Nothing is rebuilt at promotion: friends get exactly the files the user tested. 
 - 2026-11-20: CD2 built: the addon's cooldown reads (`Core/AdapterCooldowns.lua`) and ready times (`Capture/Cooldowns.lua`, the `cooldowns` field), ingested into `recipe_cooldowns` (schema 33). A "no time left" reading counts only once the client is trusted (D15). The in-game check is pending.
 - 2026-11-20: CD3 built: `engine/cooldowns` states, money and Can Make, `engine/cooldowns_view` (staged at refresh, rendered at each request with the server's clock), the dashboard's Cooldowns page, and the market file's `CD` table with `EXPORT_VERSION` 8 on both sides; the shortlist carries every catalog item.
 - 2026-11-20: a character stored without a realm folds into its real id: the addon's `Capture/Realmless.lua` in the saved file at login, then AHSync's `state/realmless` (with `Database.move_character`) first in the import of the file that shows it (SPEC §2.2.1, RL1–RL4).
+- 2026-12-05: a renamed or deleted character is forgotten from the Characters page (`POST /api/forget_character`): `Database.forget_character` deletes its current state and keeps its history, and `state/forgotten` keeps its stale record in the saved file out of every later import until a newer login (SPEC §3.5, S29, S30, SEC25, D120).
 - 2026-11-20: CD4 built: the addon's Cooldowns tab (`UI/CooldownsView.lua` rows from the stored data and the exported CD money, `UI/CooldownsTab.lua` frames, `WindowLines.CooldownLines`), refreshed by `Capture/Cooldowns.OnChange`.
 - 2026-11-21: the sold-price review (`docs/plans/sold-price.md` §1d): SM20 (`tools/sim/price_rules.py`) paper-trades the candidate price levels; test tooling only, no component, flow or contract changes. SP2's single price level is drawn at its spec merge.
 - 2026-11-22: SP2s (plan §1d items 28 and 29): the simulator's sellers refitted, the pattern world (`tools/sim/pattern_world.py`), SM20's falling regime and real-shaped commodity; test tooling only.
@@ -447,3 +462,5 @@ Nothing is rebuilt at promotion: friends get exactly the files the user tested. 
 - 2026-12-05: Sell-all spec merge (SPEC §3.3.2 Full value and sizing; M3–M7 planned): a planned pure pair `engine/sizing.py` ↔ `addon/AHProfit/Engine/Sizing.lua` (buyers, the buyer cap, the relist ladder and gate, full value, falling, not selling), read by the plan, flips, crafts, disenchant values, positions and the pages through `post_value`; a planned export 13 (M6) adds `postValue`, a buyers-per-window string and a falling flag to the market file and `relists;valueKind` to plan actions. The intelligence document does not change (schema 19).
 - 2026-12-05: Sell-all M3 and M4 built: `engine/sizing.py`; the sell plan sizes held stock by buyers behind `post_value` (default "expected" until M7; `plan.sized_by_buyers`, relist posts, `PlanAction.relists` and `value_kind`); the simulator's `--post-value` and the SD35–SD37 rows (`tools/sim/decision_sizing.py`).
 - 2026-12-05: Sell-all M5 built: flips, buys for later, crafts, missed peaks and the Craft page size by buyers and value in full behind `post_value`; the desktop reads the document's sell values through `intel.contract.valued` at its entry points (refresh, the position and status passes). No component, table or contract changes.
+- 2026-12-05: Timed mat buys spec merge (SPEC §3.4B When mats are bought, §3.4F.10; `docs/plans/timed-buys.md`, TB1–TB4 planned): §2 gains the buy advice's path as planned nodes: `engine/buy_timing.py` (`cheap_facts` in the analysis, `decide` in the plan), summary schema 20's `cheap_seen_ms`, `cheap_times7` and `cheap_wait_h`, six `actions` columns (database schema 36) and six trailing fields on the plan file's action rows.
+- 2026-12-05: Timed mat buys TB4 built: the plan file's action rows end in the six timing fields (`EXPORT_VERSION` 13); `plan_chains.advice_line`, `wait_when` and `target_cells` write the buy lines and the second profit for Do next, Week and the Craft page; the addon's `UI/BuyAdvice.lua` writes them from the live scan's price (`WindowLines.NowPrice`) for the Craft tab, the Portfolio row and the Shopping list. No new component or table.

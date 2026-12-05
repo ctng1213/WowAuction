@@ -259,7 +259,9 @@ const marketCells = r => chanceCell(r) + `<td class="num">${dash(r.sales)}</td><
 // Days of supply, compared with the engine's sort key (tenths of a day): option values are already in tenths.
 const daysFilter = { id: 'maxDays', label: 'Max days of supply', options: [['', 'Any'], ['10', '1 day'], ['30', '3 days'], ['70', '7 days']],
   test: (r, v) => v === '' || (r.sort.days >= 0 && r.sort.days <= Number(v)) };
-const profitCell = r => `<td class="num"><span class="${r.profit_class === 'pos' ? 'pos' : 'neg'}">${esc(r.profit)}</span></td>`;
+// A craft's second profit under its Net when its mats wait, with the engine's hover (TB4, D124); '' otherwise.
+const atTarget = (text, hover) => text ? `<span class="sub" title="${esc(hover)}">${esc(text)}</span>` : '';
+const profitCell = r => `<td class="num"><span class="${r.profit_class === 'pos' ? 'pos' : 'neg'}">${esc(r.profit)}</span>${atTarget(r.profit_target, r.profit_hover)}</td>`;
 const riskCell = r => `<td class="num"><span class="${r.risk_amber ? 'amber' : 'muted'}">${esc(r.risk)}</span></td>`;
 const dash = v => v === '—' ? '<span class="muted">—</span>' : esc(v);
 const sourceClass = s => String(s).startsWith('Owned') ? 'pos' : String(s).startsWith('AH') ? 'amber' : '';
@@ -275,6 +277,7 @@ const chainLines = (r, open, close) => (r.lines || []).map(l => `${open}${esc(l)
 const chip = r => `<div class="chip ${esc(r.action)}${STATUS_CLASS[r.status] || ''}"><span class="t">${esc(r.time)}</span> ${act(r.action)} <span class="who">${esc(r.character)}</span><br>` +
   `${item(r.item, r.quality)} <span class="muted">×${esc(r.qty)}</span><br><span class="muted">${dash(r.each)} each · ${dash(r.total)}</span><br>` +
   `${r.net === '—' ? '' : signed(r.net)}${r.chance !== '—' ? ` <span class="muted">· ${esc(r.chance)} chance</span>` : ''}` +
+  `${r.net_target ? `<br><span class="muted" title="${esc(r.net_hover)}">${esc(r.net_target)}</span>` : ''}` +
   `${r.note ? `<br><span class="muted">${esc(r.note)}</span>` : ''}${chainLines(r, '<br><span class="muted">', '</span>')}` +
   `${r.record ? `<br><span class="muted">${esc(r.record)}</span>` : ''}</div>`;
 // Today's Needs a decision section (D43): items flagged not selling, with Blacklist and Keep (POST /api/rule, SEC8).
@@ -575,7 +578,7 @@ const pfBest = best => !best ? '' : `<div class="pop"><b>${esc(best.title)}</b>$
 const pfWhen = r => `<td><span class="tip">${esc(r.when)}${pfBest(r.best)}</span>${r.why ? `<span class="sub amber">${esc(r.why)}</span>` : ''}${r.path ? `<span class="sub">${esc(r.path)}</span>` : ''}</td>`;
 const pfDoRow = (r, details) => `<tr><td>${act(r.action)}</td><td>${item(r.item, r.quality)}${details && r.note ? `<span class="sub">${esc(r.note)}</span>` : ''}</td>` +
   `<td class="num">${esc(r.qty)}</td><td>${esc(r.character)}</td>${details ? `<td>${esc(r.strategy)}</td><td class="num">${dash(r.each)}</td>` : ''}` +
-  `<td class="num">${dash(r.cost)}</td><td class="num"><span class="${r.net === '—' ? 'muted' : VALUE_CLASS[r.net_class] || ''}">${esc(r.net)}</span></td>${chanceCell(r)}` +
+  `<td class="num">${dash(r.cost)}</td><td class="num"><span class="${r.net === '—' ? 'muted' : VALUE_CLASS[r.net_class] || ''}">${esc(r.net)}</span>${atTarget(r.net_target, r.net_hover)}</td>${chanceCell(r)}` +
   `${details ? `<td class="num">${dash(r.sales)}</td><td class="num">${dash(r.supply)}</td>${riskCell(r)}` : ''}${pfWhen(r)}` +
   `<td>${r.skip ? `<button class="btn" type="button" data-skip="${esc(r.skip)}">Skip</button>` : ''}</td></tr>`;
 const pfGroup = (name, g, rows, details, span) => `<tr class="grprow"><td colspan="${span}">${esc(name)}<span class="gt">${esc(g.head)}</span></td></tr>` +
@@ -1079,7 +1082,8 @@ const LIVE = {
       `<div class="grid2">${d.cards.map(c => `<div class="card"><div class="card-h"><b>${esc(c.title)}</b><span class="muted">${esc(c.subtitle)}</span></div>` +
         `<dl class="kv">${c.lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` +
         c.professions.map(p => `<div class="prof"><div style="display:flex;justify-content:space-between"><span>${esc(p.name)}${p.gathering ? ' <span class="muted" style="font-size:12px">· gathering</span>' : ''}</span><span class="muted">${esc(p.skill)}</span></div>` +
-          `<div class="bar"><i style="width:${Number(p.pct)}%"></i></div></div>`).join('') + '<div style="height:10px"></div></div>').join('')}</div>`,
+          `<div class="bar"><i style="width:${Number(p.pct)}%"></i></div></div>`).join('') +
+        `<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" type="button" data-forget-char="${esc(c.char_id)}" data-forget-text="${esc(c.forget)}" title="Remove a renamed or deleted character from every plan and page">Forget…</button></div></div>`).join('')}</div>`,
     filters: [],
   },
   rules: {
@@ -1351,6 +1355,7 @@ function bindControls(id, card, values) {
   card.querySelectorAll('input[data-item-search]').forEach(inp => { inp.oninput = () => searchItems(id, card, inp.value); });
   card.querySelectorAll('select[data-risk]').forEach(sel => { sel.onchange = () => setRisk(id, sel); });
   card.querySelectorAll('select[data-min-profit]').forEach(sel => { sel.onchange = () => setMinProfit(id, sel); });
+  card.querySelectorAll('button[data-forget-char]').forEach(btn => { btn.onclick = () => forgetCharacter(id, btn); });
 }
 
 // Set the risk tolerance from the Portfolio page (SPEC §3.5, SEC11, D79): AHSync rewrites config.toml's line and
@@ -1378,6 +1383,21 @@ async function setMinProfit(id, sel) {
     notice("AHSync isn't answering. Is it still running?", 'warn');
   }
   sel.disabled = false;
+}
+
+// Forget a renamed or deleted character from the Characters page (SPEC §3.5, SEC25, D120): confirm first, then
+// AHSync deletes its current state and re-plans; the page reloads without it.
+async function forgetCharacter(id, btn) {
+  if (!window.confirm(btn.dataset.forgetText)) return;
+  btn.disabled = true;
+  try {
+    const r = await post('/api/forget_character', { char: btn.dataset.forgetChar });
+    if (r && r.status === 200) { notice('Forgotten: the plan was re-run without it.', 'ok'); load(id); }
+    else if (r) notice(`Not forgotten (${r.body.error || r.status}).`, 'warn');
+  } catch (e) {
+    notice("AHSync isn't answering. Is it still running?", 'warn');
+  }
+  btn.disabled = false;
 }
 
 // Set an item rule from Needs a decision (SPEC §3.4.2, D43): AHSync stores it, re-plans and rewrites the plan file.

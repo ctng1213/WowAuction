@@ -76,3 +76,21 @@ def test_EX27_the_update_notice_goes_outside_the_checksum_and_only_when_there_is
     text = plan_lua.plan_lua([POST], [], {}, T, update="AHSync 0.4.0 is available · you run 0.3.1")
     assert '  update = "AHSync 0.4.0 is available · you run 0.3.1",\n' in text and "update =" not in plain
     assert plain.split("checksum = ")[1].split(",")[0] == text.split("checksum = ")[1].split(",")[0]
+
+
+def test_EX30_timed_buys_carry_their_target_timing_evidence_stock_uses_and_the_crafts_net_at_the_target():
+    def row(kind, timing=(None,) * 6, key=4304):
+        """An open action as db.addon_actions returns it, with the six timing fields."""
+        return ("a", AMAYA, kind, key, 20, 13500, T, 0.0, None, None, "pending", None, None, "ah", None, None, None,
+                *timing)
+    waiting = plan_lua.action_text(row("buy", (12000, "w", 6, 5, None, None)))
+    gave_up = plan_lua.action_text(row("buy", (12000, "g", 6, 5, None, None)))       # no evidence after a give-up
+    now = plan_lua.action_text(row("buy"))
+    stock = plan_lua.action_text(row("buy", (None, None, None, None, 3, None), key=12363))
+    made = plan_lua.action_text(row("craft", (None, None, None, None, None, 51000), key=8173))
+    assert waiting.endswith(";12000;w;6;5;;") and gave_up.endswith(";12000;g;;;;") and now.endswith(";;;;;;")
+    assert stock.endswith(";;;;;3;") and made.endswith(";;;;;;51000")
+    assert len(now.split(";")) == 22 and plan_lua.action_text(row("buy")[:17]).count(";") == 15   # older rows: 16
+    text = plan_lua.plan_lua([row("buy", (12000, "w", 6, 5, None, None))], [], {}, T)
+    assert f'checksum = "1:{len(waiting)}"' in text                                   # the six fields are counted
+    assert f"exportVersion = {plan_lua.EXPORT_VERSION}," in text and plan_lua.EXPORT_VERSION == 13

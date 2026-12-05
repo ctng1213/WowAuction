@@ -291,6 +291,53 @@ def test_FM93_two_records_in_one_direction_or_a_non_list_are_dropped_too(caplog)
     assert len(caplog.records) == 2
 
 
+def cheap_document(facts: dict[int, tuple]) -> MarketIntelligence:
+    """A document whose items carry the given (cheap_seen_ms, cheap_times7, cheap_wait_h)."""
+    return MarketIntelligence("m", 1_000, 900, 1, {
+        k: replace(ITEM, key=k, cheap_seen_ms=f[0], cheap_times7=f[1], cheap_wait_h=f[2]) for k, f in facts.items()})
+
+
+def test_BZ77_cheap_facts_round_trip_in_schema_20_and_the_schema_19_copy_has_no_columns():
+    intel = cheap_document({1: (900, 6, 5), 2: (None, None, None), 3: (0, 0, None)})
+    back = from_json(to_json(intel))
+    assert {k: (i.cheap_seen_ms, i.cheap_times7, i.cheap_wait_h) for k, i in back.items.items()} == {
+        1: (900, 6, 5), 2: (None, None, None), 3: (0, 0, None)}
+    nineteen = json.loads(to_json(intel, schema=19))
+    assert nineteen["schema_version"] == 19
+    assert not {"cheap_seen_ms", "cheap_times7", "cheap_wait_h"} & set(nineteen["item_fields"])
+    assert all(i.cheap_seen_ms is None for i in from_json(json.dumps(nineteen)).items.values())
+
+
+@pytest.mark.parametrize("bad", [
+    {"cheap_seen_ms": "900"},                        # text
+    {"cheap_seen_ms": -1},                           # negative
+    {"cheap_seen_ms": 1_001},                        # after the document's newest observation (built 1,000)
+    {"cheap_times7": -2},                            # a negative count
+    {"cheap_wait_h": True},                          # a bool is not a count
+])
+def test_FM96_a_malformed_cheap_fact_drops_that_items_three_with_one_log_line(bad, caplog):
+    body = json.loads(to_json(cheap_document({1: (900, 6, 5), 2: (800, 3, 2)})))
+    row = dict(zip(body["item_fields"], body["items"]["1"]))
+    row.update(bad)
+    body["items"]["1"] = [row[name] for name in body["item_fields"]]
+    with caplog.at_level("WARNING", logger="ahsync.intel.contract"):
+        items = from_json(json.dumps(body)).items
+    assert (items[1].cheap_seen_ms, items[1].cheap_times7, items[1].cheap_wait_h) == (None, None, None)
+    assert (items[2].cheap_seen_ms, items[2].cheap_times7, items[2].cheap_wait_h) == (800, 3, 2)
+    assert len(caplog.records) == 1 and "item '1':" in caplog.records[0].getMessage()
+
+
+def test_FM96_a_document_missing_one_cheap_field_drops_the_facts_and_is_still_read(caplog):
+    body = json.loads(to_json(cheap_document({1: (900, 6, 5), 2: (800, 3, 2)})))
+    index = body["item_fields"].index("cheap_times7")
+    del body["item_fields"][index]
+    for row in body["items"].values():
+        del row[index]
+    items = from_json(json.dumps(body)).items
+    assert all((i.cheap_seen_ms, i.cheap_times7, i.cheap_wait_h) == (None, None, None) for i in items.values())
+    assert len(caplog.records) == 2
+
+
 def test_the_reader_puts_the_riser_first_whatever_the_document_order():
     body = json.loads(to_json(movers_document({1: (RISE, FALL)})))
     index = body["item_fields"].index("movers")

@@ -129,8 +129,9 @@ function ViewModel.ChainLines(carrier, members, folds, lookOf, offsetMs)
   for _, kind in ipairs({ "buy", "craft" }) do
     for _, a in ipairs(members) do
       if folds[a.id] == carrier.id and a.kind == kind then
-        lines[#lines + 1] = kind == "buy" and ViewModel.BuyLine(a.qty, lookOf(a.key).name, a.vendor, (a.price or 0) * a.qty)
-                            or ViewModel.FirstLine(a.qty, lookOf(a.key).name)
+        local look = lookOf(a.key)
+        lines[#lines + 1] = kind == "buy" and ViewModel.AdviceLine(a, look.name, look.now)   -- TB4 (A126)
+                            or ViewModel.FirstLine(a.qty, look.name)
       end
     end
   end

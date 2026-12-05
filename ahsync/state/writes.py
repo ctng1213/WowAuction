@@ -407,6 +407,58 @@ class IngestWrites:
         self.conn.execute("DELETE FROM meta WHERE name = ?", (ingested_prefix + old,))
         return keys
 
+    FORGET_TABLES = ("professions", "known_recipes", "recipe_cooldowns", "inventory", "own_auctions", "snapshots",
+                     "reserves", "manual_rates")      # a character's current state; history tables stay (S29)
+
+    def forget_character(self, char_id: str, at_ms: int, ingested_prefix: str, forgotten_prefix: str) -> set[int]:
+        """Delete a character's current state and mark it forgotten (SPEC §3.5 POST /api/forget_character, S29).
+
+        Its character row, professions, known recipes, recipe cooldowns, bags, bank, mail and auctions with their
+        snapshot times, reserves, manual rates, open positions with their lots, and its ingestedUntil go; its history
+        (posts, purchases, crafts, payouts, mail sent, gathering, untracked) stays. Call inside a transaction.
+
+        Args:
+            char_id: The character, e.g. "Whoorc-".
+            at_ms: Now, UTC ms: the forget time (state/forgotten.py reads the file against it).
+            ingested_prefix: The meta name prefix of each character's ingestedUntil.
+            forgotten_prefix: The meta name prefix of the forget marks.
+
+        Returns:
+            The item keys of its bags, bank, mail and auctions, for the incremental update.
+        """
+        keys = {k for (k,) in self.conn.execute("SELECT key FROM inventory WHERE char_id = ? UNION "
+                                                "SELECT key FROM own_auctions WHERE char_id = ?", (char_id, char_id))}
+        self.conn.execute("DELETE FROM position_lots WHERE position_id IN "
+                          "(SELECT position_id FROM positions WHERE char_id = ?)", (char_id,))
+        self.conn.execute("DELETE FROM positions WHERE char_id = ?", (char_id,))
+        for table in self.FORGET_TABLES:            # fixed names, never from input
+            self.conn.execute(f'DELETE FROM "{table}" WHERE char_id = ?', (char_id,))
+        self.conn.execute("DELETE FROM characters WHERE id = ?", (char_id,))
+        self.conn.execute("DELETE FROM meta WHERE name = ?", (ingested_prefix + char_id,))
+        self.conn.execute("INSERT INTO meta(name, value) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value",
+                          (forgotten_prefix + char_id, str(at_ms)))
+        return keys
+
+    def forgotten_characters(self, forgotten_prefix: str) -> dict[str, int]:
+        """The forget marks (S30).
+
+        Args:
+            forgotten_prefix: The meta name prefix of the forget marks.
+
+        Returns:
+            Character id -> when it was forgotten, UTC ms.
+        """
+        return {char_id: int(at) for char_id, at in self.meta_with_prefix(forgotten_prefix).items()}
+
+    def clear_forgotten(self, char_id: str, forgotten_prefix: str) -> None:
+        """Drop a character's forget mark: a later login brought it back (S30).
+
+        Args:
+            char_id: The character.
+            forgotten_prefix: The meta name prefix of the forget marks.
+        """
+        self.conn.execute("DELETE FROM meta WHERE name = ?", (forgotten_prefix + char_id,))
+
     def _drop_snapshot(self, char_id: str, location: str) -> None:
         """Delete one place's snapshot of a character: its rows and its time.
 

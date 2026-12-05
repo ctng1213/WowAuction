@@ -17,8 +17,8 @@ from ahsync.engine import craft, fees
 from ahsync.engine.candidates import (Batch, DeInfo, GenInputs, Opportunity, Run, Universe, cap_rid, claims_of,
                                       eligibility_of, make_candidate, sale_ms, stale, timed_value, ungrounded,
                                       window_end)
-from ahsync.engine.craft_plan import (best_sale, chain_actions, consume, craft_option_for, intermediate_buys,
-                                      units_made, use_held)
+from ahsync.engine.craft_plan import (Stock, StockUse, best_sale, chain_actions, chain_held, consume, craft_option_for,
+                                      intermediate_buys, product_value, stock_actions, stock_plan, units_made)
 from ahsync.engine.plan import OptionValue, PlanAction, PostOption, SellFacts, post_options, window_id
 from ahsync.engine.portfolio import CapacityClaim, OwnedClaim, Requirements, route_text, timing_tag
 from ahsync.engine.eligibility import Eligibility
@@ -30,7 +30,8 @@ STEP_MS = 60_000
 
 # ---------------------------------------------------------------- Craft and Multistage craft
 
-def crafts(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: dict) -> craft.Market:
+def crafts(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: dict,
+           kept: dict[tuple[str, int], int] | None = None) -> craft.Market:
     """Crafts: each craft of each known recipe, by each reagent route (SPEC §3.4B, §3.4C.3, §3.4D.3, PF4, PF12).
 
     Recipes are taken best expected profit × confidence first, and each sees the owned mats and AH units the
@@ -46,6 +47,9 @@ def crafts(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: dict)
         u: The universe; opportunities and resources are added.
         ledger: The generation ledger, (item key, window id) -> units: each recipe's first route posts into it,
             so your later posts queue behind them (plan.post_chance's own units ahead).
+        kept: When given, (character, mat) -> held units a cooldown recipe's first route keeps for its next uses
+            are added to it, with the crafter's own units its craft uses today (sell stock offers neither, decision
+            15); later recipes' stock no longer sees the further uses' units.
 
     Returns:
         The market after the crafts' first routes: what flips may still buy.
@@ -86,10 +90,16 @@ def crafts(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: dict)
             window = (f.key, window_id(opts[best_sale(f, opts, {}, made, run.s, value)[0]]))
             ledger[window] = ledger.get(window, 0.0) + made
             mail = craft.gather(first.owned_used, held, (first.crafter,))[1]
-            held = use_held(held, first.crafter, first.owned_used, mail)
-            extra = intermediate_buys(first, recipe, here.world)
+            held = chain_held(held, first, mail)
+            stock = _stock(recipe, f, opts, first, value, here.world, run)
+            for holder_mat, units in stock.kept.items():
+                held = {**held, holder_mat: held.get(holder_mat, 0.0) - units}
+            for holder_mat, units in [*stock.kept.items(), *stock.today.items()] if kept is not None else ():
+                kept[holder_mat] = kept.get(holder_mat, 0) + units
+            extra = intermediate_buys(first)
             market = consume(market, first, extra)
-            touched |= set(first.owned_used) | set(first.bought) | {mat for _, mat, _ in extra}
+            touched |= set(first.owned_used) | set(first.bought) | {mat for _, mat, _ in extra} | \
+                {mat for _, mat in first.inner_owned}                    # an intermediate's stock (C25)
     return market
 
 
@@ -241,54 +251,93 @@ def _craft_opportunity(recipe: craft.Recipe, f: SellFacts, opts: Sequence[PostOp
     needs = Requirements(profession, skill, recipe.spell, recipe.cooldown_s or 0)
     elig = dict(profession=profession, skill=skill, actor_skill=gi.skills.get((option.crafter, profession)), best=best)
     batches = _craft_batches(recipe, f, opts, option, value, strategy, reagents, needs, elig, world, gi, run, u)
+    stock = _stock(recipe, f, opts, option, value, world.world, run)
+    batches += _stock_batches(batches[-1], stock.uses, run.now_ms, u)
     chain = f"craft:{recipe.spell}" if depth > 1 or run.max_depth == 1 else f"craft:{recipe.spell}:bought"
 
     def realize(n: int) -> list[PlanAction]:
-        """The first n crafts' chain.
+        """The first n crafts' chain, then the funded stock uses' buys (stock batches follow every craft).
 
         Args:
             n: Funded batches.
 
         Returns:
-            craft_plan.chain_actions of the option cut to n crafts.
+            craft_plan.chain_actions of the option cut to its funded crafts, then craft_plan.stock_actions.
         """
-        cut = craft_option_for(recipe, world.world, run.now_ms, run.s, depth, value, n, option.crafter)
-        return chain_actions(recipe, cut, world.world, {}, run.now_ms, run.s, value, chain)
+        made = min(n, option.crafts)
+        cut = craft_option_for(recipe, world.world, run.now_ms, run.s, depth, value, made, option.crafter)
+        return chain_actions(recipe, cut, world.world, {}, run.now_ms, run.s, value, chain) + \
+            stock_actions(stock.uses[:n - made], option.crafter, run.now_ms, chain)
     return Opportunity(f"{strategy}:{f.key}:{option.crafter}:{reagents}:{recipe.spell}", name, tuple(batches), realize)
 
 
-def mats_used(option: craft.CraftOption, crafts: int, world: PlanWorld) -> tuple[dict, dict]:
-    """The owned and AH mats the first n crafts of an option use, intermediates' own mats included (C22, PF7).
+def _stock(recipe: craft.Recipe, f: SellFacts, opts: Sequence[PostOption], option: craft.CraftOption,
+           value: OptionValue, world: CraftWorld, run: Run) -> Stock:
+    """A route's cooldown stock, one use valued as one craft's output (craft_plan.stock_plan, SPEC §3.4F.10).
+
+    Args:
+        recipe: The recipe.
+        f: The product.
+        opts: Its post options.
+        option: The route's craft option.
+        value: The timed value its sale was chosen with.
+        world: The craft world the route was built from.
+        run: The run.
+
+    Returns:
+        craft_plan.Stock.
+    """
+    worth = product_value(f, recipe, list(opts), {}, run.s, value)
+    return stock_plan(recipe, option, world, worth(1) - worth(0))
+
+
+def _stock_batches(last: Batch, uses: Sequence[StockUse], now_ms: int, u: Universe) -> list[Batch]:
+    """A cooldown's stock uses as the opportunity's last batches: gold and AH claims only (SPEC §3.4F.10, CD44, CD47).
+
+    No profit, no output, no deposit, no capacity and no cooldown claim, so selection funds them after every batch
+    with a profit (its fill order), from the gold left. Each copies the last craft batch's route and eligibility.
+
+    Args:
+        last: The opportunity's last craft batch.
+        uses: The stock uses, in order.
+        now_ms: Now (their buys).
+        u: The universe (its AH resources).
+
+    Returns:
+        One Batch per use, numbered after the crafts.
+    """
+    out = []
+    for n, use in enumerate(uses, last.candidate.batch + 1):
+        cand = replace(last.candidate, batch=n, out_qty=0, exec_qty=0, gold_mats=use.gold, gold_deposits=0,
+                       cost_basis=0, expected_net=0.0, buy_ms=now_ms, owned_claims=(), capacity_claims=())
+        claims = [(f"ah:{mat}", units) for mat, units, _, _ in use.buys if f"ah:{mat}" in u.resources]
+        out.append(Batch(cand, last.eligibility, claims_of(claims)))
+    return out
+
+
+def mats_used(option: craft.CraftOption, crafts: int) -> tuple[dict, dict]:
+    """The owned and AH mats the first n crafts of an option use, intermediates' own mats included (C22, C25, PF7).
 
     Args:
         option: The craft option.
         crafts: n.
-        world: The plan's world (recipes, vendors).
 
     Returns:
         ((first holder, mat) -> owned units, mat -> AH units): the final recipe's owned mats count from the crafter,
-        an intermediate's from its own crafter; an intermediate made from your stock claims its mats as owned, one made
-        from bought mats claims its AH mats (as craft_plan.intermediate_buys buys them).
+        an intermediate's from its own crafter; each craft claims the units its intermediates were really made
+        from (craft.Pool), and vendor units claim nothing.
     """
     owned: dict[tuple[str, int], float] = {}
     ah: dict[int, float] = {}
-    made: dict[int, float] = {}
     for step in option.steps[:crafts]:
         for key, units in step.owned:
             owned[(option.crafter, key)] = owned.get((option.crafter, key), 0.0) + units
         for key, units in step.ah:
             ah[key] = ah.get(key, 0.0) + units
-        for key, units in step.crafted:
-            made[key] = made.get(key, 0.0) + units
-    for key, units in sorted(made.items()):
-        c = option.crafted[key]
-        inner = next(r for r in world.world.by_product[key] if r.spell == c.spell)
-        inner_crafts = math.ceil(units / inner.avg_yield - 1e-9)
-        for mat, count in inner.reagents:
-            if "owned" in c.raw:
-                owned[(c.crafter, mat)] = owned.get((c.crafter, mat), 0.0) + count * inner_crafts
-            elif mat not in world.world.market.vendor:
-                ah[mat] = ah.get(mat, 0.0) + count * inner_crafts
+        for holder_mat, units in step.inner_owned:
+            owned[holder_mat] = owned.get(holder_mat, 0.0) + units
+        for key, units in step.inner_ah:
+            ah[key] = ah.get(key, 0.0) + units
     return owned, ah
 
 
@@ -370,7 +419,7 @@ def _craft_batches(recipe: craft.Recipe, f: SellFacts, opts: Sequence[PostOption
         i, _e, p = best_sale(f, list(opts), {}, units, run.s, value)
         o = opts[i]
         u.add_resource(cap_rid(f.key, o), o.cap, name)
-        owned_raw, ah_raw = mats_used(option, k, world)
+        owned_raw, ah_raw = mats_used(option, k)
         owned = _owned_by_char(owned_raw, world.world.held)
         ah = {mat: math.ceil(n - 1e-9) for mat, n in ah_raw.items()}
         pairs = [(f"own:{c}:{mat}", n - prev_owned.get((c, mat), 0)) for (c, mat), n in owned.items()]

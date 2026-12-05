@@ -329,3 +329,56 @@ def test_D66_mail_is_the_senders_row_and_a_line_under_the_crafters_row():
     held = [a for a in copper_rod_chain() if a.kind != "mail"]     # Amaya's snapshot holds the bars: no mail, no line
     craft = week_rows(held, MON, CHAIN_LOOKS)["k"]
     assert craft["lines"] == ["then: post Mon 15:38, for the 23:38 peak"]
+
+
+# ---------------------------------------------------------------- timed buys (TB4)
+
+LEATHER, KIT, CRYSTAL, THORIUM, ARCANITE = 4304, 15564, 12363, 12359, 12360
+TIMED_LOOKS = {**LOOKS, LEATHER: ItemLook("Thick Leather", 1), KIT: ItemLook("Rugged Armor Kit", 1),
+               CRYSTAL: ItemLook("Arcane Crystal", 1), THORIUM: ItemLook("Thorium Bar", 1),
+               ARCANITE: ItemLook("Arcanite Bar", 1)}
+
+
+def kit_chain(**buy_changes) -> list[ViewAction]:
+    """TB7's chain on Friday: 20 Thick Leather waiting at 1g 35s for 1g 20s (TB13's evidence), the kit, its post."""
+    buy = ViewAction("b", None, "buy", "Amaya-G", LEATHER, 20, 13_500, NOW, 0.0, None, "pending", in_chain=True,
+                     limit_price=12_000, buy_timing="w", cheap_times=6, cheap_wait_h=5)
+    craft = ViewAction("k", "b", "craft", "Amaya-G", KIT, 1, None, NOW + MINUTE, 21_000.0, None, "pending",
+                       in_chain=True, net_target=51_000.0)
+    post = ViewAction("p", "b", "post", "Amaya-G", KIT, 1, 400_000, NOW + 2 * MINUTE, 21_000.0, 0.9, "pending",
+                      in_chain=True)
+    return [replace(buy, **buy_changes), craft, post]
+
+
+def test_D125_week_shows_the_waiting_buy_with_its_evidence_and_both_profits():
+    row = week_rows(kit_chain(), NOW, TIMED_LOOKS)["k"]
+    assert row["lines"][0] == ("buy 20 Thick Leather at or under 1g 20s (now 1g 35s) · reached 6 times in the last "
+                               "7 days, usually within 5 h")
+    assert (row["net"], row["net_target"]) == ("+2g 10s", "+5g 10s at the target")
+    assert row["net_hover"].endswith("Today's prices give +2g 10s.")
+    bare = week_rows(kit_chain(cheap_times=0, cheap_wait_h=None), NOW, TIMED_LOOKS)["k"]
+    assert bare["lines"][0] == "buy 20 Thick Leather at or under 1g 20s (now 1g 35s)"
+
+
+def test_D125_a_given_up_buy_says_so_and_its_craft_has_one_profit():
+    chain = kit_chain(buy_timing="g", cheap_times=None, cheap_wait_h=None)
+    chain[1] = replace(chain[1], net_target=None)
+    row = week_rows(chain, NOW, TIMED_LOOKS)["k"]
+    assert row["lines"][0] == "buy 20 Thick Leather now · not at or under 1g 20s in 3 days"
+    assert (row["net"], row["net_target"], row["net_hover"]) == ("+2g 10s", None, None)
+
+
+def test_D126_a_cooldown_crafts_stock_lines_carry_their_cost_and_no_profit():
+    def buy(i: str, key: int, qty: int, price: int, uses: int | None = None) -> ViewAction:
+        """One of CD44's buys."""
+        return ViewAction(i, None if i == "b1" else "b1", "buy", "Amaya-G", key, qty, price, NOW, 0.0, None,
+                          "pending", in_chain=True, stock_uses=uses)
+    chain = [buy("b1", CRYSTAL, 1, 330_000), buy("b2", THORIUM, 1, 10_000), buy("b3", CRYSTAL, 3, 330_000, 3),
+             buy("b4", THORIUM, 3, 10_000, 3),
+             ViewAction("a", "b1", "craft", "Amaya-G", ARCANITE, 1, None, NOW + MINUTE, 110_000.0, None, "pending",
+                        in_chain=True)]
+    row = week_rows(chain, NOW, TIMED_LOOKS)["a"]
+    assert row["lines"] == ["buy 1 Arcane Crystal on the AH · 33g", "buy 1 Thorium Bar on the AH · 1g",
+                            "also buy 3 Arcane Crystal for the next 3 uses · 99g",
+                            "also buy 3 Thorium Bar for the next 3 uses · 3g"]
+    assert (row["net"], row["total"]) == ("+11g", "136g")

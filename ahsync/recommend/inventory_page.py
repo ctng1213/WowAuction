@@ -39,7 +39,7 @@ def windows_of(windows: tuple[IntelWindow, ...]) -> tuple[Window, ...]:
 
 def _best(windows: tuple[IntelWindow, ...], sell: bool, priced: Level) -> tuple[BestWindow, ...]:
     """Intelligence windows as the market lines' windows, only those that price better than the level (TT38, D105,
-    W18, W19).
+    W18, W19, W20).
 
     Args:
         windows: The item's windows of one side, best first.
@@ -47,13 +47,14 @@ def _best(windows: tuple[IntelWindow, ...], sell: bool, priced: Level) -> tuple[
         priced: The item's price level and bounds (published_level).
 
     Returns:
-        The BestWindows that beat the level (prices.beats_level, with how in thousandths as the addon reads it),
-        same order.
+        The BestWindows that beat the level (prices.beats_level, with how in thousandths as the addon reads it, and
+        the expected price they show), same order.
     """
     side = "sell" if sell else "buy"
     return tuple(BestWindow(w.expected_price, w.start_slot, w.hours, w.weeks, w.chance24 if sell else w.found_share)
                  for w in windows
-                 if beats_level(side, round_half_up(w.how_avg * 1000) / 1000, priced.level, priced.low, priced.high))
+                 if beats_level(side, round_half_up(w.how_avg * 1000) / 1000, priced.level, priced.low, priced.high,
+                               w.expected_price))
 
 
 def de_mats(info: ItemInfo | None, stats: dict[int, ItemIntel], names: dict[int, str]) -> tuple[Mat, ...] | None:
