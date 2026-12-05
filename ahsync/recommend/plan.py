@@ -330,7 +330,8 @@ def plan_rows(actions: list[PlanAction], market: str, now_ms: int,
             None for your stock's rest.
 
     Returns:
-        Rows in `actions` column order, cand_id then paid (copper, half up; None for 0, EX22) last.
+        Rows in `actions` column order: ..., cand_id, paid (copper, half up; None for 0, EX22), the six timed-buy
+        columns (SPEC §3.4B), then relists (None for 0) and value_kind ('full', or None for expected; S32).
     """
     rows, first_of_chain = [], {}
     week = week_start_ms(now_ms)
@@ -345,5 +346,6 @@ def plan_rows(actions: list[PlanAction], market: str, now_ms: int,
                      a.peak_ms, a.source, a.duration_h if a.kind == "post" else None, a.to_char,
                      cand_ids[n] if n < len(cand_ids) else None, round_half_up(a.paid) if a.paid else None,
                      a.limit_price, a.buy_timing, a.cheap_times, a.cheap_wait_h, a.stock_uses,
-                     None if a.net_target is None else round_half_up(a.net_target)))
+                     None if a.net_target is None else round_half_up(a.net_target),
+                     a.relists or None, a.value_kind if a.value_kind == "full" else None))       # S32
     return rows

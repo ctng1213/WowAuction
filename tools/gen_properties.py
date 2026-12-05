@@ -17,11 +17,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from dataclasses import asdict  # noqa: E402
 
-from ahsync.engine import craft, disenchant, do_next, sellprob  # noqa: E402
+from ahsync.engine import craft, disenchant, do_next, sellprob, sizing  # noqa: E402
 from ahsync.engine.de_table import DE_TABLE  # noqa: E402
 from tests.support.gen import save  # noqa: E402
 
-SEEDS = {"sellprob": 7_402_026, "disenchant": 3_302_026, "craft": 1_102_026, "do_next": 3_011_2026}
+SEEDS = {"sellprob": 7_402_026, "disenchant": 3_302_026, "craft": 1_102_026, "do_next": 3_011_2026,
+         "sizing": 20_261_205}
 PER_CALL = 200
 
 
@@ -172,6 +173,37 @@ def do_next_cases(seed: int) -> list[dict]:
     return out
 
 
+def sizing_cases(seed: int) -> list[dict]:
+    """Seeded cases for the ported sizing functions (sell-all M6), with Python's result.
+
+    Args:
+        seed: The seed.
+
+    Returns:
+        [{"call", "args", "result"}, ...]; a ladder's rungs as [hours, relists] pairs.
+    """
+    rng = random.Random(seed)
+    out = []
+    for _ in range(PER_CALL):
+        b, below, share = rng.random() * 400, rng.choice([0, rng.random() * 50, rng.randint(0, 60)]), rng.uniform(0.1, 1)
+        out.append({"call": "buyer_cap", "args": {"window_buyers": b, "below": below, "share": share},
+                    "result": sizing.buyer_cap(b, below, share)})
+        buyer, liquidity = rng.randint(-5, 200), rng.randint(-5, 200)
+        out.append({"call": "both_caps", "args": {"buyer": buyer, "liquidity": liquidity},
+                    "result": sizing.both_caps(buyer, liquidity)})
+        first, most = rng.choice([2, 8, 12, 24, 30, 48]), rng.randint(0, 5)
+        out.append({"call": "ladder", "args": {"first_hours": first, "max_relists": most},
+                    "result": [[r.hours, r.relists] for r in sizing.ladder(first, most)]})
+        units, price, relists, deposit = rng.randint(1, 200), rng.randint(1, 500_000), rng.randint(0, 5), rng.randint(0, 9000)
+        out.append({"call": "full_post", "args": {"units": units, "price": price, "relists": relists, "deposit_24h": deposit},
+                    "result": sizing.full_post(units, price, relists, deposit)})
+        fallback, margin = rng.random() * price, rng.uniform(0, 0.5)
+        out.append({"call": "relist_gate", "args": {"units": units, "price": price, "deposit_24h": deposit,
+                                                    "fallback": fallback, "max_relists": most, "margin": margin},
+                    "result": sizing.relist_gate(units, price, deposit, fallback, most, margin)})
+    return out
+
+
 def build() -> dict[str, tuple[int, list[dict]]]:
     """All property files' contents.
 
@@ -183,6 +215,7 @@ def build() -> dict[str, tuple[int, list[dict]]]:
         "disenchant": (SEEDS["disenchant"], disenchant_cases(SEEDS["disenchant"])),
         "craft": (SEEDS["craft"], craft_cases(SEEDS["craft"])),
         "do_next": (SEEDS["do_next"], do_next_cases(SEEDS["do_next"])),
+        "sizing": (SEEDS["sizing"], sizing_cases(SEEDS["sizing"])),
     }
 
 

@@ -33,7 +33,8 @@ def test_new_plan_and_kept_history_become_view_actions():
     assert views[1].net == 0.0 and views[3].parent_id == rows[0][0] and views[3].peak_ms == NOW + 2 * DAY + HOUR
     assert (rows[0][22], rows[1][22]) == (None, 24)                  # EX9: the post carries its 24 h duration
     assert rows[0][24] is None and rows[0][25] is None             # no funded candidate given (M14's cand_id); paid 0 (EX22)
-    assert rows[0][26:] == (None,) * 6                             # not a timed buy (TB2)
+    assert rows[0][26:32] == (None,) * 6                           # not a timed buy (TB2)
+    assert rows[0][32:] == (None, None)                            # expected, no relists (S32)
     priced = plan_pages.view_actions(actions, rows, history, ITEMS)
     assert (priced[2].deposit, priced[3].deposit) == (None, 120)     # D62: 20 × 10c × 60% for 24 h, the post's risk
     unknown = plan_pages.view_actions(actions, rows, history, {})

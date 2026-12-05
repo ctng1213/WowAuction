@@ -105,6 +105,8 @@ def generate_market(out_dir: Path = OUT / "market") -> list[Path]:
     - ex2.lua: the EX2 market (Linen with a window and a 24 × 3 curve, a shortlisted item without a price).
     - big.lua: 20,000 priced items, every 10th on the shortlist (A3: Lua 5.1's constant limits).
     - ex2.lua also carries RS25's movers rows (EX28); fm94.lua the same plus four rows the addon refuses (FM94).
+    - ex29.lua: the EX2 market built under post_value "full": Linen shortlisted with its B row, and Linen at
+      −1.2 % a day (key 2996) falling (sell-all M6).
 
     Args:
         out_dir: Folder for the files.
@@ -116,7 +118,7 @@ def generate_market(out_dir: Path = OUT / "market") -> list[Path]:
     from dataclasses import replace
 
     from ahsync.engine.sellprob import encode_curve
-    from ahsync.export.market_lua import market_lua
+    from ahsync.export.market_lua import PostSizing, market_lua
     from ahsync.intel.contract import IntelWindow, ItemIntel, MarketIntelligence
 
     hour, market, built = 3_600_000, "forever.pvp.horde.us", 497_861 * 3_600_000
@@ -146,7 +148,10 @@ def generate_market(out_dir: Path = OUT / "market") -> list[Path]:
                                    movers={market: movers}),
              "fm94.lua": market_lua([small], {market: {6948}}, {"Amaya-Grommash": market}, built,
                                     movers={market: bad}),
-             "big.lua": market_lua([big], {market: set(range(10, 20_001, 10))}, {}, built)}
+             "big.lua": market_lua([big], {market: set(range(10, 20_001, 10))}, {}, built),
+             "ex29.lua": market_lua([replace(small, items={**small.items, 2996: replace(linen, key=2996, trend7=-1.2)})],
+                                    {market: {2589, 6948}}, {"Amaya-Grommash": market}, built,
+                                    sizing_rule=PostSizing("full", 0.5, -1.0))}
     written = []
     for name, text in files.items():
         (out_dir / name).write_text(text, encoding="utf-8", newline=chr(10))

@@ -93,4 +93,14 @@ def test_EX30_timed_buys_carry_their_target_timing_evidence_stock_uses_and_the_c
     assert len(now.split(";")) == 22 and plan_lua.action_text(row("buy")[:17]).count(";") == 15   # older rows: 16
     text = plan_lua.plan_lua([row("buy", (12000, "w", 6, 5, None, None))], [], {}, T)
     assert f'checksum = "1:{len(waiting)}"' in text                                   # the six fields are counted
-    assert f"exportVersion = {plan_lua.EXPORT_VERSION}," in text and plan_lua.EXPORT_VERSION == 13
+    assert f"exportVersion = {plan_lua.EXPORT_VERSION}," in text and plan_lua.EXPORT_VERSION == 14
+
+
+def test_EX29_a_post_ends_in_its_relists_and_value_kind_only_when_it_has_either():
+    base = ("p", AMAYA, "post", 8173, 3, 4000, T, 11340.0, None, None, "pending", 1.0, None, None, 24, None, None,
+            *(None,) * 6)
+    relist, full = plan_lua.action_text(base + (1, "full")), plan_lua.action_text(base + (None, "full"))
+    plain = plan_lua.action_text(base + (None, None))
+    assert relist.split(";")[22:] == ["1", "f"] and full.split(";")[22:] == ["", "f"]
+    assert relist == f"p;post;8173;3;4000;{T};11340;;;pending;100;;;24;;;;;;;;;1;f"
+    assert plain == plan_lua.action_text(base) and len(plain.split(";")) == 22       # an expected post: as before

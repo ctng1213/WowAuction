@@ -1,0 +1,12945 @@
+{
+"cases": [
+{
+"args": {
+"below": 0,
+"share": 0.6728058504943493,
+"window_buyers": 5.784546511771316
+},
+"call": "buyer_cap",
+"result": 3
+},
+{
+"args": {
+"buyer": 95,
+"liquidity": 108
+},
+"call": "both_caps",
+"result": 95
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1241,
+"price": 274873,
+"relists": 4,
+"units": 28
+},
+"call": "full_post",
+"result": 7306657.8
+},
+{
+"args": {
+"deposit_24h": 1241,
+"fallback": 253618.41341486087,
+"margin": 0.4728912960269227,
+"max_relists": 1,
+"price": 274873,
+"units": 28
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 27.64385157300968,
+"share": 0.4519376934387316,
+"window_buyers": 103.99787170072142
+},
+"call": "buyer_cap",
+"result": 19
+},
+{
+"args": {
+"buyer": 101,
+"liquidity": 80
+},
+"call": "both_caps",
+"result": 80
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4566,
+"price": 22815,
+"relists": 1,
+"units": 25
+},
+"call": "full_post",
+"result": 537290.25
+},
+{
+"args": {
+"deposit_24h": 4566,
+"fallback": 16868.15349219234,
+"margin": 0.26305596101711787,
+"max_relists": 2,
+"price": 22815,
+"units": 25
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 42,
+"share": 0.7053506519125594,
+"window_buyers": 350.73432199215057
+},
+"call": "buyer_cap",
+"result": 205
+},
+{
+"args": {
+"buyer": 18,
+"liquidity": 118
+},
+"call": "both_caps",
+"result": 18
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8209,
+"price": 296010,
+"relists": 0,
+"units": 154
+},
+"call": "full_post",
+"result": 43306263.0
+},
+{
+"args": {
+"deposit_24h": 8209,
+"fallback": 220973.88960900277,
+"margin": 0.4204837261176416,
+"max_relists": 0,
+"price": 296010,
+"units": 154
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 42,
+"share": 0.5091777460184954,
+"window_buyers": 269.93392587257745
+},
+"call": "buyer_cap",
+"result": 95
+},
+{
+"args": {
+"buyer": 12,
+"liquidity": 7
+},
+"call": "both_caps",
+"result": 7
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2205,
+"price": 30296,
+"relists": 1,
+"units": 105
+},
+"call": "full_post",
+"result": 3019821.0
+},
+{
+"args": {
+"deposit_24h": 2205,
+"fallback": 3442.3834904886908,
+"margin": 0.3779619924564264,
+"max_relists": 3,
+"price": 30296,
+"units": 105
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 43.08434080362758,
+"share": 0.28594756774703023,
+"window_buyers": 360.4083093921323
+},
+"call": "buyer_cap",
+"result": 59
+},
+{
+"args": {
+"buyer": 106,
+"liquidity": 151
+},
+"call": "both_caps",
+"result": 106
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7624,
+"price": 116994,
+"relists": 1,
+"units": 115
+},
+"call": "full_post",
+"result": 12773970.5
+},
+{
+"args": {
+"deposit_24h": 7624,
+"fallback": 104676.05713457956,
+"margin": 0.46435900604711644,
+"max_relists": 2,
+"price": 116994,
+"units": 115
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 50,
+"share": 0.6728632163789809,
+"window_buyers": 188.80038616147323
+},
+"call": "buyer_cap",
+"result": 77
+},
+{
+"args": {
+"buyer": 35,
+"liquidity": 51
+},
+"call": "both_caps",
+"result": 35
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 37,
+"price": 325067,
+"relists": 0,
+"units": 53
+},
+"call": "full_post",
+"result": 16367123.45
+},
+{
+"args": {
+"deposit_24h": 37,
+"fallback": 218515.6076343641,
+"margin": 0.14021208627922754,
+"max_relists": 3,
+"price": 325067,
+"units": 53
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 42,
+"share": 0.9595496936165432,
+"window_buyers": 127.33397867339175
+},
+"call": "buyer_cap",
+"result": 80
+},
+{
+"args": {
+"buyer": 193,
+"liquidity": 53
+},
+"call": "both_caps",
+"result": 53
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2695,
+"price": 85546,
+"relists": 5,
+"units": 133
+},
+"call": "full_post",
+"result": 10795262.1
+},
+{
+"args": {
+"deposit_24h": 2695,
+"fallback": 35743.19957588128,
+"margin": 0.1531651791399593,
+"max_relists": 4,
+"price": 85546,
+"units": 133
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 27,
+"share": 0.77168896399226,
+"window_buyers": 319.0452567757265
+},
+"call": "buyer_cap",
+"result": 219
+},
+{
+"args": {
+"buyer": 113,
+"liquidity": -3
+},
+"call": "both_caps",
+"result": 0
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7651,
+"price": 89020,
+"relists": 1,
+"units": 25
+},
+"call": "full_post",
+"result": 2106574.0
+},
+{
+"args": {
+"deposit_24h": 7651,
+"fallback": 25418.128690084217,
+"margin": 0.32765241399670486,
+"max_relists": 4,
+"price": 89020,
+"units": 25
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 12.236939511688838,
+"share": 0.8252338974508343,
+"window_buyers": 108.26024361339321
+},
+"call": "buyer_cap",
+"result": 77
+},
+{
+"args": {
+"buyer": 172,
+"liquidity": 75
+},
+"call": "both_caps",
+"result": 75
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3922,
+"price": 433067,
+"relists": 5,
+"units": 73
+},
+"call": "full_post",
+"result": 30013586.45
+},
+{
+"args": {
+"deposit_24h": 3922,
+"fallback": 185459.40809920256,
+"margin": 0.07168125734068365,
+"max_relists": 5,
+"price": 433067,
+"units": 73
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 4,
+"share": 0.6558064330015148,
+"window_buyers": 12.60538766676591
+},
+"call": "buyer_cap",
+"result": 4
+},
+{
+"args": {
+"buyer": 24,
+"liquidity": 121
+},
+"call": "both_caps",
+"result": 24
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1616,
+"price": 243285,
+"relists": 2,
+"units": 126
+},
+"call": "full_post",
+"result": 29117982.5
+},
+{
+"args": {
+"deposit_24h": 1616,
+"fallback": 141148.53017749544,
+"margin": 0.12048856093676757,
+"max_relists": 5,
+"price": 243285,
+"units": 126
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 16.692533844332836,
+"share": 0.18083834161252949,
+"window_buyers": 181.9358737120029
+},
+"call": "buyer_cap",
+"result": 16
+},
+{
+"args": {
+"buyer": 6,
+"liquidity": 77
+},
+"call": "both_caps",
+"result": 6
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3278,
+"price": 178165,
+"relists": 5,
+"units": 178
+},
+"call": "full_post",
+"result": 30111311.5
+},
+{
+"args": {
+"deposit_24h": 3278,
+"fallback": 5592.02014301761,
+"margin": 0.3639928805734402,
+"max_relists": 5,
+"price": 178165,
+"units": 178
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 27.158281891301943,
+"share": 0.812314895265314,
+"window_buyers": 55.55010916194014
+},
+"call": "buyer_cap",
+"result": 17
+},
+{
+"args": {
+"buyer": 134,
+"liquidity": 116
+},
+"call": "both_caps",
+"result": 116
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6440,
+"price": 488479,
+"relists": 3,
+"units": 60
+},
+"call": "full_post",
+"result": 27823983.0
+},
+{
+"args": {
+"deposit_24h": 6440,
+"fallback": 373092.09427838266,
+"margin": 0.006511608627088994,
+"max_relists": 4,
+"price": 488479,
+"units": 60
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.48459377405740833,
+"window_buyers": 120.51681816179949
+},
+"call": "buyer_cap",
+"result": 58
+},
+{
+"args": {
+"buyer": 23,
+"liquidity": 126
+},
+"call": "both_caps",
+"result": 23
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8705,
+"price": 73577,
+"relists": 2,
+"units": 111
+},
+"call": "full_post",
+"result": 7741284.649999999
+},
+{
+"args": {
+"deposit_24h": 8705,
+"fallback": 35540.13815705764,
+"margin": 0.23828976465853835,
+"max_relists": 3,
+"price": 73577,
+"units": 111
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.12783950419114018,
+"window_buyers": 42.283624524618446
+},
+"call": "buyer_cap",
+"result": 5
+},
+{
+"args": {
+"buyer": 70,
+"liquidity": 80
+},
+"call": "both_caps",
+"result": 70
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2801,
+"price": 433018,
+"relists": 1,
+"units": 115
+},
+"call": "full_post",
+"result": 47304415.5
+},
+{
+"args": {
+"deposit_24h": 2801,
+"fallback": 54178.82276962465,
+"margin": 0.30153059127195236,
+"max_relists": 4,
+"price": 433018,
+"units": 115
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 31.740930532422908,
+"share": 0.7180144260474162,
+"window_buyers": 386.12498196711624
+},
+"call": "buyer_cap",
+"result": 245
+},
+{
+"args": {
+"buyer": 195,
+"liquidity": 116
+},
+"call": "both_caps",
+"result": 116
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6653,
+"price": 395940,
+"relists": 5,
+"units": 166
+},
+"call": "full_post",
+"result": 62406473.0
+},
+{
+"args": {
+"deposit_24h": 6653,
+"fallback": 259403.03835481996,
+"margin": 0.42446227071643033,
+"max_relists": 1,
+"price": 395940,
+"units": 166
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 58,
+"share": 0.5641511857526821,
+"window_buyers": 125.45980837610551
+},
+"call": "buyer_cap",
+"result": 12
+},
+{
+"args": {
+"buyer": 123,
+"liquidity": 5
+},
+"call": "both_caps",
+"result": 5
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2626,
+"price": 211342,
+"relists": 3,
+"units": 195
+},
+"call": "full_post",
+"result": 39143227.5
+},
+{
+"args": {
+"deposit_24h": 2626,
+"fallback": 134638.82448608606,
+"margin": 0.05427847211833775,
+"max_relists": 3,
+"price": 211342,
+"units": 195
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 47.55171778683005,
+"share": 0.9260261881137188,
+"window_buyers": 216.62863747156922
+},
+"call": "buyer_cap",
+"result": 153
+},
+{
+"args": {
+"buyer": 156,
+"liquidity": 12
+},
+"call": "both_caps",
+"result": 12
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2679,
+"price": 297034,
+"relists": 5,
+"units": 110
+},
+"call": "full_post",
+"result": 31026658.0
+},
+{
+"args": {
+"deposit_24h": 2679,
+"fallback": 268190.91582203854,
+"margin": 0.017023764025696053,
+"max_relists": 1,
+"price": 297034,
+"units": 110
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.31082882027317515,
+"window_buyers": 343.73623244254037
+},
+"call": "buyer_cap",
+"result": 106
+},
+{
+"args": {
+"buyer": 161,
+"liquidity": 148
+},
+"call": "both_caps",
+"result": 148
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3851,
+"price": 427030,
+"relists": 2,
+"units": 150
+},
+"call": "full_post",
+"result": 60844073.0
+},
+{
+"args": {
+"deposit_24h": 3851,
+"fallback": 21991.00580912648,
+"margin": 0.32419105943035603,
+"max_relists": 0,
+"price": 427030,
+"units": 150
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 11,
+"share": 0.5472090985189736,
+"window_buyers": 312.285266261106
+},
+"call": "buyer_cap",
+"result": 159
+},
+{
+"args": {
+"buyer": 173,
+"liquidity": 57
+},
+"call": "both_caps",
+"result": 57
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7829,
+"price": 54468,
+"relists": 5,
+"units": 95
+},
+"call": "full_post",
+"result": 4876592.0
+},
+{
+"args": {
+"deposit_24h": 7829,
+"fallback": 8686.211985564341,
+"margin": 0.17294658735617668,
+"max_relists": 3,
+"price": 54468,
+"units": 95
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 20,
+"share": 0.7528801625835784,
+"window_buyers": 112.5037671397048
+},
+"call": "buyer_cap",
+"result": 64
+},
+{
+"args": {
+"buyer": 11,
+"liquidity": 22
+},
+"call": "both_caps",
+"result": 11
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 254,
+"price": 256058,
+"relists": 0,
+"units": 29
+},
+"call": "full_post",
+"result": 7054397.899999999
+},
+{
+"args": {
+"deposit_24h": 254,
+"fallback": 105447.1502303738,
+"margin": 0.3504381327975822,
+"max_relists": 4,
+"price": 256058,
+"units": 29
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.8902713557581629,
+"window_buyers": 290.16821976856596
+},
+"call": "buyer_cap",
+"result": 258
+},
+{
+"args": {
+"buyer": 105,
+"liquidity": 189
+},
+"call": "both_caps",
+"result": 105
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3006,
+"price": 100138,
+"relists": 2,
+"units": 139
+},
+"call": "full_post",
+"result": 13217210.899999999
+},
+{
+"args": {
+"deposit_24h": 3006,
+"fallback": 87652.8261170065,
+"margin": 0.3680966149585178,
+"max_relists": 3,
+"price": 100138,
+"units": 139
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 58,
+"share": 0.9722439736193005,
+"window_buyers": 377.36160672665835
+},
+"call": "buyer_cap",
+"result": 308
+},
+{
+"args": {
+"buyer": 47,
+"liquidity": 64
+},
+"call": "both_caps",
+"result": 47
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 208,
+"price": 389990,
+"relists": 2,
+"units": 137
+},
+"call": "full_post",
+"result": 50756782.5
+},
+{
+"args": {
+"deposit_24h": 208,
+"fallback": 110616.24026704035,
+"margin": 0.16761953541408992,
+"max_relists": 0,
+"price": 389990,
+"units": 137
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 46,
+"share": 0.4404902637347726,
+"window_buyers": 70.99854337795017
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 59,
+"liquidity": 126
+},
+"call": "both_caps",
+"result": 59
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 95,
+"price": 350368,
+"relists": 2,
+"units": 57
+},
+"call": "full_post",
+"result": 18972237.2
+},
+{
+"args": {
+"deposit_24h": 95,
+"fallback": 309498.3375362534,
+"margin": 0.054531530643933956,
+"max_relists": 2,
+"price": 350368,
+"units": 57
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.34707244416687977,
+"window_buyers": 200.4183663670139
+},
+"call": "buyer_cap",
+"result": 69
+},
+{
+"args": {
+"buyer": 132,
+"liquidity": 172
+},
+"call": "both_caps",
+"result": 132
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3929,
+"price": 401838,
+"relists": 4,
+"units": 46
+},
+"call": "full_post",
+"result": 17544604.599999998
+},
+{
+"args": {
+"deposit_24h": 3929,
+"fallback": 151834.9878351457,
+"margin": 0.2521783004838609,
+"max_relists": 1,
+"price": 401838,
+"units": 46
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 7,
+"share": 0.29654362211079,
+"window_buyers": 374.2684280987397
+},
+"call": "buyer_cap",
+"result": 103
+},
+{
+"args": {
+"buyer": 169,
+"liquidity": 97
+},
+"call": "both_caps",
+"result": 97
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4710,
+"price": 113455,
+"relists": 3,
+"units": 89
+},
+"call": "full_post",
+"result": 9578490.25
+},
+{
+"args": {
+"deposit_24h": 4710,
+"fallback": 26729.006226333622,
+"margin": 0.4693122246102444,
+"max_relists": 0,
+"price": 113455,
+"units": 89
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.4502136452992809,
+"window_buyers": 73.5703608445609
+},
+"call": "buyer_cap",
+"result": 33
+},
+{
+"args": {
+"buyer": 53,
+"liquidity": 190
+},
+"call": "both_caps",
+"result": 53
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4997,
+"price": 454433,
+"relists": 5,
+"units": 21
+},
+"call": "full_post",
+"result": 9040953.35
+},
+{
+"args": {
+"deposit_24h": 4997,
+"fallback": 175413.40260326958,
+"margin": 0.3501936621214347,
+"max_relists": 0,
+"price": 454433,
+"units": 21
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 59,
+"share": 0.32886269219001973,
+"window_buyers": 55.98552288317422
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 109,
+"liquidity": 22
+},
+"call": "both_caps",
+"result": 22
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6668,
+"price": 251058,
+"relists": 3,
+"units": 161
+},
+"call": "full_post",
+"result": 38379317.1
+},
+{
+"args": {
+"deposit_24h": 6668,
+"fallback": 22421.330852304458,
+"margin": 0.2451883280876595,
+"max_relists": 3,
+"price": 251058,
+"units": 161
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 42,
+"share": 0.2228363342974392,
+"window_buyers": 139.96072975026456
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 35,
+"liquidity": 85
+},
+"call": "both_caps",
+"result": 35
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3086,
+"price": 261093,
+"relists": 3,
+"units": 55
+},
+"call": "full_post",
+"result": 13632851.25
+},
+{
+"args": {
+"deposit_24h": 3086,
+"fallback": 174063.4254135654,
+"margin": 0.4294166951600035,
+"max_relists": 3,
+"price": 261093,
+"units": 55
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.6574492847582604,
+"window_buyers": 192.10682495121952
+},
+"call": "buyer_cap",
+"result": 126
+},
+{
+"args": {
+"buyer": 194,
+"liquidity": 171
+},
+"call": "both_caps",
+"result": 171
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2016,
+"price": 274904,
+"relists": 5,
+"units": 179
+},
+"call": "full_post",
+"result": 46737345.199999996
+},
+{
+"args": {
+"deposit_24h": 2016,
+"fallback": 196172.97275917412,
+"margin": 0.22347771821684598,
+"max_relists": 2,
+"price": 274904,
+"units": 179
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 39.29273414608179,
+"share": 0.533237932479889,
+"window_buyers": 33.714789099811114
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 53,
+"liquidity": 193
+},
+"call": "both_caps",
+"result": 53
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7720,
+"price": 85989,
+"relists": 2,
+"units": 2
+},
+"call": "full_post",
+"result": 147939.1
+},
+{
+"args": {
+"deposit_24h": 7720,
+"fallback": 54702.98104625081,
+"margin": 0.43308037380669273,
+"max_relists": 5,
+"price": 85989,
+"units": 2
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 59,
+"share": 0.6361153064081156,
+"window_buyers": 295.9606182572537
+},
+"call": "buyer_cap",
+"result": 129
+},
+{
+"args": {
+"buyer": 66,
+"liquidity": 20
+},
+"call": "both_caps",
+"result": 20
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 197,
+"price": 73118,
+"relists": 1,
+"units": 85
+},
+"call": "full_post",
+"result": 5904081.5
+},
+{
+"args": {
+"deposit_24h": 197,
+"fallback": 27910.430630874554,
+"margin": 0.2775359420117145,
+"max_relists": 1,
+"price": 73118,
+"units": 85
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 11,
+"share": 0.3660604591420833,
+"window_buyers": 47.93719539047472
+},
+"call": "buyer_cap",
+"result": 6
+},
+{
+"args": {
+"buyer": 161,
+"liquidity": 123
+},
+"call": "both_caps",
+"result": 123
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1846,
+"price": 26575,
+"relists": 5,
+"units": 198
+},
+"call": "full_post",
+"result": 4989527.5
+},
+{
+"args": {
+"deposit_24h": 1846,
+"fallback": 18505.608702527144,
+"margin": 0.21889217885864515,
+"max_relists": 1,
+"price": 26575,
+"units": 198
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.22154633914685323,
+"window_buyers": 242.44966474785824
+},
+"call": "buyer_cap",
+"result": 53
+},
+{
+"args": {
+"buyer": 79,
+"liquidity": 135
+},
+"call": "both_caps",
+"result": 79
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7650,
+"price": 72072,
+"relists": 1,
+"units": 21
+},
+"call": "full_post",
+"result": 1430186.4
+},
+{
+"args": {
+"deposit_24h": 7650,
+"fallback": 51332.25838908709,
+"margin": 0.375983761475932,
+"max_relists": 4,
+"price": 72072,
+"units": 21
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 31,
+"share": 0.703753815178734,
+"window_buyers": 23.77456940732836
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 196,
+"liquidity": 188
+},
+"call": "both_caps",
+"result": 188
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7406,
+"price": 308459,
+"relists": 2,
+"units": 64
+},
+"call": "full_post",
+"result": 18739495.2
+},
+{
+"args": {
+"deposit_24h": 7406,
+"fallback": 210769.6885222679,
+"margin": 0.18198244550200615,
+"max_relists": 2,
+"price": 308459,
+"units": 64
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.7791684746488533,
+"window_buyers": 11.959429776332042
+},
+"call": "buyer_cap",
+"result": 9
+},
+{
+"args": {
+"buyer": 95,
+"liquidity": 25
+},
+"call": "both_caps",
+"result": 25
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 873,
+"price": 68822,
+"relists": 5,
+"units": 50
+},
+"call": "full_post",
+"result": 3264680.0
+},
+{
+"args": {
+"deposit_24h": 873,
+"fallback": 22612.947321573283,
+"margin": 0.14640212743780617,
+"max_relists": 2,
+"price": 68822,
+"units": 50
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.966940148001833,
+"window_buyers": 175.058141258439
+},
+"call": "buyer_cap",
+"result": 169
+},
+{
+"args": {
+"buyer": 49,
+"liquidity": 109
+},
+"call": "both_caps",
+"result": 49
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4060,
+"price": 291037,
+"relists": 4,
+"units": 189
+},
+"call": "full_post",
+"result": 52239453.349999994
+},
+{
+"args": {
+"deposit_24h": 4060,
+"fallback": 151840.88197016157,
+"margin": 0.06614421515540836,
+"max_relists": 0,
+"price": 291037,
+"units": 189
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.7985136977534778,
+"window_buyers": 4.868458767104977
+},
+"call": "buyer_cap",
+"result": 3
+},
+{
+"args": {
+"buyer": 73,
+"liquidity": 22
+},
+"call": "both_caps",
+"result": 22
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2609,
+"price": 193065,
+"relists": 3,
+"units": 88
+},
+"call": "full_post",
+"result": 16132407.0
+},
+{
+"args": {
+"deposit_24h": 2609,
+"fallback": 129812.08594871468,
+"margin": 0.15112363588216343,
+"max_relists": 4,
+"price": 193065,
+"units": 88
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 27,
+"share": 0.7760803405305691,
+"window_buyers": 263.52409880383374
+},
+"call": "buyer_cap",
+"result": 177
+},
+{
+"args": {
+"buyer": 60,
+"liquidity": 159
+},
+"call": "both_caps",
+"result": 60
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 886,
+"price": 245639,
+"relists": 0,
+"units": 85
+},
+"call": "full_post",
+"result": 19835349.25
+},
+{
+"args": {
+"deposit_24h": 886,
+"fallback": 28533.276442407398,
+"margin": 0.18559431550105282,
+"max_relists": 5,
+"price": 245639,
+"units": 85
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 2,
+"share": 0.9462647356379611,
+"window_buyers": 341.52372950699066
+},
+"call": "buyer_cap",
+"result": 321
+},
+{
+"args": {
+"buyer": 117,
+"liquidity": 169
+},
+"call": "both_caps",
+"result": 117
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1932,
+"price": 214250,
+"relists": 4,
+"units": 21
+},
+"call": "full_post",
+"result": 4266559.5
+},
+{
+"args": {
+"deposit_24h": 1932,
+"fallback": 177078.84062335468,
+"margin": 0.34050646134402884,
+"max_relists": 2,
+"price": 214250,
+"units": 21
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 5.312103158310006,
+"share": 0.131870103999087,
+"window_buyers": 221.9919759591122
+},
+"call": "buyer_cap",
+"result": 23
+},
+{
+"args": {
+"buyer": 187,
+"liquidity": 35
+},
+"call": "both_caps",
+"result": 35
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7734,
+"price": 2857,
+"relists": 5,
+"units": 14
+},
+"call": "full_post",
+"result": -671.9000000000015
+},
+{
+"args": {
+"deposit_24h": 7734,
+"fallback": 2577.5207240449226,
+"margin": 0.3247108163284488,
+"max_relists": 2,
+"price": 2857,
+"units": 14
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 27.422059711120365,
+"share": 0.6646329337491724,
+"window_buyers": 162.33544908166616
+},
+"call": "buyer_cap",
+"result": 80
+},
+{
+"args": {
+"buyer": 3,
+"liquidity": 104
+},
+"call": "both_caps",
+"result": 3
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4848,
+"price": 23097,
+"relists": 0,
+"units": 101
+},
+"call": "full_post",
+"result": 2216157.15
+},
+{
+"args": {
+"deposit_24h": 4848,
+"fallback": 7377.924135867456,
+"margin": 0.3599817630285842,
+"max_relists": 4,
+"price": 23097,
+"units": 101
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 46,
+"share": 0.5317551156619469,
+"window_buyers": 305.8425968196058
+},
+"call": "buyer_cap",
+"result": 116
+},
+{
+"args": {
+"buyer": 19,
+"liquidity": 171
+},
+"call": "both_caps",
+"result": 19
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8388,
+"price": 264452,
+"relists": 0,
+"units": 83
+},
+"call": "full_post",
+"result": 20852040.2
+},
+{
+"args": {
+"deposit_24h": 8388,
+"fallback": 139962.65979853776,
+"margin": 0.3011447852493734,
+"max_relists": 2,
+"price": 264452,
+"units": 83
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 9,
+"share": 0.6948552842195261,
+"window_buyers": 23.85870296411463
+},
+"call": "buyer_cap",
+"result": 7
+},
+{
+"args": {
+"buyer": 9,
+"liquidity": 2
+},
+"call": "both_caps",
+"result": 2
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8079,
+"price": 16415,
+"relists": 4,
+"units": 9
+},
+"call": "full_post",
+"result": 108032.25
+},
+{
+"args": {
+"deposit_24h": 8079,
+"fallback": 13657.25560231566,
+"margin": 0.18831135364416535,
+"max_relists": 3,
+"price": 16415,
+"units": 9
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 30,
+"share": 0.20634468887082463,
+"window_buyers": 374.40341840852875
+},
+"call": "buyer_cap",
+"result": 47
+},
+{
+"args": {
+"buyer": 151,
+"liquidity": 141
+},
+"call": "both_caps",
+"result": 141
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1699,
+"price": 178210,
+"relists": 5,
+"units": 163
+},
+"call": "full_post",
+"result": 27587323.5
+},
+{
+"args": {
+"deposit_24h": 1699,
+"fallback": 123158.77428216347,
+"margin": 0.3335106282113028,
+"max_relists": 4,
+"price": 178210,
+"units": 163
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 55,
+"share": 0.8969784722211592,
+"window_buyers": 311.4913405469554
+},
+"call": "buyer_cap",
+"result": 224
+},
+{
+"args": {
+"buyer": 33,
+"liquidity": 198
+},
+"call": "both_caps",
+"result": 33
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 73,
+"price": 147703,
+"relists": 5,
+"units": 129
+},
+"call": "full_post",
+"result": 18100637.65
+},
+{
+"args": {
+"deposit_24h": 73,
+"fallback": 106843.52617107243,
+"margin": 0.4102904831794076,
+"max_relists": 2,
+"price": 147703,
+"units": 129
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.28577168854384755,
+"window_buyers": 398.64705462793097
+},
+"call": "buyer_cap",
+"result": 113
+},
+{
+"args": {
+"buyer": 8,
+"liquidity": 126
+},
+"call": "both_caps",
+"result": 8
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7035,
+"price": 241168,
+"relists": 0,
+"units": 78
+},
+"call": "full_post",
+"result": 17870548.8
+},
+{
+"args": {
+"deposit_24h": 7035,
+"fallback": 230147.09665396853,
+"margin": 0.1058123941389939,
+"max_relists": 4,
+"price": 241168,
+"units": 78
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 56,
+"share": 0.4497570777591159,
+"window_buyers": 362.11345608757034
+},
+"call": "buyer_cap",
+"result": 106
+},
+{
+"args": {
+"buyer": 6,
+"liquidity": 74
+},
+"call": "both_caps",
+"result": 6
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3496,
+"price": 102389,
+"relists": 5,
+"units": 122
+},
+"call": "full_post",
+"result": 11849405.1
+},
+{
+"args": {
+"deposit_24h": 3496,
+"fallback": 76106.14867143478,
+"margin": 0.3449468229761104,
+"max_relists": 2,
+"price": 102389,
+"units": 122
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.9724123512724516,
+"window_buyers": 354.00084130547737
+},
+"call": "buyer_cap",
+"result": 344
+},
+{
+"args": {
+"buyer": 144,
+"liquidity": 144
+},
+"call": "both_caps",
+"result": 144
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1385,
+"price": 13220,
+"relists": 0,
+"units": 181
+},
+"call": "full_post",
+"result": 2273179.0
+},
+{
+"args": {
+"deposit_24h": 1385,
+"fallback": 9021.880134463938,
+"margin": 0.36550916497114383,
+"max_relists": 4,
+"price": 13220,
+"units": 181
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 1.876513560796611,
+"share": 0.586356769522571,
+"window_buyers": 322.30245399366464
+},
+"call": "buyer_cap",
+"result": 187
+},
+{
+"args": {
+"buyer": 131,
+"liquidity": 162
+},
+"call": "both_caps",
+"result": 131
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1176,
+"price": 360343,
+"relists": 2,
+"units": 9
+},
+"call": "full_post",
+"result": 3078580.65
+},
+{
+"args": {
+"deposit_24h": 1176,
+"fallback": 41761.560018489035,
+"margin": 0.3773003977325217,
+"max_relists": 0,
+"price": 360343,
+"units": 9
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.2059195162094899,
+"window_buyers": 184.2836963928462
+},
+"call": "buyer_cap",
+"result": 37
+},
+{
+"args": {
+"buyer": 90,
+"liquidity": 177
+},
+"call": "both_caps",
+"result": 90
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8632,
+"price": 253840,
+"relists": 5,
+"units": 92
+},
+"call": "full_post",
+"result": 22142456.0
+},
+{
+"args": {
+"deposit_24h": 8632,
+"fallback": 163451.11258803387,
+"margin": 0.4144283367128998,
+"max_relists": 4,
+"price": 253840,
+"units": 92
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 14.543956692262105,
+"share": 0.2491779656584276,
+"window_buyers": 242.41429583521037
+},
+"call": "buyer_cap",
+"result": 45
+},
+{
+"args": {
+"buyer": 23,
+"liquidity": 119
+},
+"call": "both_caps",
+"result": 23
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1217,
+"price": 407383,
+"relists": 1,
+"units": 133
+},
+"call": "full_post",
+"result": 51471625.05
+},
+{
+"args": {
+"deposit_24h": 1217,
+"fallback": 223100.5359179108,
+"margin": 0.3605950065581797,
+"max_relists": 1,
+"price": 407383,
+"units": 133
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 4.917970756819312,
+"share": 0.13843932084055627,
+"window_buyers": 67.02530631794286
+},
+"call": "buyer_cap",
+"result": 4
+},
+{
+"args": {
+"buyer": -5,
+"liquidity": 185
+},
+"call": "both_caps",
+"result": 0
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 5913,
+"price": 223347,
+"relists": 2,
+"units": 16
+},
+"call": "full_post",
+"result": 3383048.4
+},
+{
+"args": {
+"deposit_24h": 5913,
+"fallback": 9816.732462150894,
+"margin": 0.23156837363361898,
+"max_relists": 5,
+"price": 223347,
+"units": 16
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 38,
+"share": 0.1402154281511931,
+"window_buyers": 85.33476297514989
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 28,
+"liquidity": 122
+},
+"call": "both_caps",
+"result": 28
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4686,
+"price": 326168,
+"relists": 5,
+"units": 110
+},
+"call": "full_post",
+"result": 34061126.0
+},
+{
+"args": {
+"deposit_24h": 4686,
+"fallback": 12800.288659314758,
+"margin": 0.18122213052988,
+"max_relists": 0,
+"price": 326168,
+"units": 110
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0.02471652785852596,
+"share": 0.4996034629046955,
+"window_buyers": 5.701746089139359
+},
+"call": "buyer_cap",
+"result": 2
+},
+{
+"args": {
+"buyer": 62,
+"liquidity": 22
+},
+"call": "both_caps",
+"result": 22
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7354,
+"price": 438064,
+"relists": 2,
+"units": 93
+},
+"call": "full_post",
+"result": 38688246.4
+},
+{
+"args": {
+"deposit_24h": 7354,
+"fallback": 360975.1158031672,
+"margin": 0.1896807692609208,
+"max_relists": 5,
+"price": 438064,
+"units": 93
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 33,
+"share": 0.6120690598398472,
+"window_buyers": 175.4999409929344
+},
+"call": "buyer_cap",
+"result": 74
+},
+{
+"args": {
+"buyer": -4,
+"liquidity": 99
+},
+"call": "both_caps",
+"result": 0
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6579,
+"price": 291779,
+"relists": 2,
+"units": 152
+},
+"call": "full_post",
+"result": 42119729.6
+},
+{
+"args": {
+"deposit_24h": 6579,
+"fallback": 255295.45359697205,
+"margin": 0.2510663160139806,
+"max_relists": 1,
+"price": 291779,
+"units": 152
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.4795931169584675,
+"window_buyers": 371.124084043165
+},
+"call": "buyer_cap",
+"result": 177
+},
+{
+"args": {
+"buyer": 53,
+"liquidity": 120
+},
+"call": "both_caps",
+"result": 53
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7406,
+"price": 234310,
+"relists": 0,
+"units": 185
+},
+"call": "full_post",
+"result": 41179982.5
+},
+{
+"args": {
+"deposit_24h": 7406,
+"fallback": 148692.4339538772,
+"margin": 0.18197896566251826,
+"max_relists": 0,
+"price": 234310,
+"units": 185
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.7740641661141923,
+"window_buyers": 305.14824409856607
+},
+"call": "buyer_cap",
+"result": 236
+},
+{
+"args": {
+"buyer": 175,
+"liquidity": 157
+},
+"call": "both_caps",
+"result": 157
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8427,
+"price": 241575,
+"relists": 3,
+"units": 130
+},
+"call": "full_post",
+"result": 29809231.5
+},
+{
+"args": {
+"deposit_24h": 8427,
+"fallback": 95831.75680479524,
+"margin": 0.3194503364664866,
+"max_relists": 3,
+"price": 241575,
+"units": 130
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 37,
+"share": 0.17467523682746805,
+"window_buyers": 4.042154266989728
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 123,
+"liquidity": 190
+},
+"call": "both_caps",
+"result": 123
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 38,
+"price": 320365,
+"relists": 1,
+"units": 43
+},
+"call": "full_post",
+"result": 13086872.25
+},
+{
+"args": {
+"deposit_24h": 38,
+"fallback": 257109.5015298191,
+"margin": 0.2562143401334263,
+"max_relists": 4,
+"price": 320365,
+"units": 43
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 30,
+"share": 0.9661759645392312,
+"window_buyers": 280.2079839949427
+},
+"call": "buyer_cap",
+"result": 240
+},
+{
+"args": {
+"buyer": 127,
+"liquidity": 161
+},
+"call": "both_caps",
+"result": 127
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4196,
+"price": 207560,
+"relists": 0,
+"units": 185
+},
+"call": "full_post",
+"result": 36478670.0
+},
+{
+"args": {
+"deposit_24h": 4196,
+"fallback": 182850.60838052712,
+"margin": 0.07508827181164901,
+"max_relists": 3,
+"price": 207560,
+"units": 185
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.9485676802987963,
+"window_buyers": 60.521296491798495
+},
+"call": "buyer_cap",
+"result": 57
+},
+{
+"args": {
+"buyer": 39,
+"liquidity": 78
+},
+"call": "both_caps",
+"result": 39
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 772,
+"price": 330491,
+"relists": 0,
+"units": 134
+},
+"call": "full_post",
+"result": 42071504.3
+},
+{
+"args": {
+"deposit_24h": 772,
+"fallback": 134198.73569566064,
+"margin": 0.23183033180866525,
+"max_relists": 4,
+"price": 330491,
+"units": 134
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 23,
+"share": 0.6291262843440845,
+"window_buyers": 20.96096616889551
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 17,
+"liquidity": 131
+},
+"call": "both_caps",
+"result": 17
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4812,
+"price": 53787,
+"relists": 2,
+"units": 193
+},
+"call": "full_post",
+"result": 9852222.45
+},
+{
+"args": {
+"deposit_24h": 4812,
+"fallback": 25625.89803603693,
+"margin": 0.13656084679439734,
+"max_relists": 5,
+"price": 53787,
+"units": 193
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.4238320034030937,
+"window_buyers": 5.424459453728225
+},
+"call": "buyer_cap",
+"result": 2
+},
+{
+"args": {
+"buyer": 107,
+"liquidity": 118
+},
+"call": "both_caps",
+"result": 107
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8110,
+"price": 310199,
+"relists": 2,
+"units": 3
+},
+"call": "full_post",
+"result": 867847.1499999999
+},
+{
+"args": {
+"deposit_24h": 8110,
+"fallback": 257414.46224641663,
+"margin": 0.14308006149304303,
+"max_relists": 4,
+"price": 310199,
+"units": 3
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 32.58333784636823,
+"share": 0.6499609633432446,
+"window_buyers": 291.5006492786396
+},
+"call": "buyer_cap",
+"result": 156
+},
+{
+"args": {
+"buyer": 194,
+"liquidity": 136
+},
+"call": "both_caps",
+"result": 136
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4302,
+"price": 4816,
+"relists": 1,
+"units": 51
+},
+"call": "full_post",
+"result": 229033.19999999998
+},
+{
+"args": {
+"deposit_24h": 4302,
+"fallback": 3857.6031003516605,
+"margin": 0.06969685062542713,
+"max_relists": 5,
+"price": 4816,
+"units": 51
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.13117045045340556,
+"window_buyers": 288.40145403758197
+},
+"call": "buyer_cap",
+"result": 37
+},
+{
+"args": {
+"buyer": 139,
+"liquidity": 5
+},
+"call": "both_caps",
+"result": 5
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4496,
+"price": 469592,
+"relists": 3,
+"units": 166
+},
+"call": "full_post",
+"result": 74041170.39999999
+},
+{
+"args": {
+"deposit_24h": 4496,
+"fallback": 255313.3477875627,
+"margin": 0.10771714943909705,
+"max_relists": 0,
+"price": 469592,
+"units": 166
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 34.42859337899962,
+"share": 0.6867764791026333,
+"window_buyers": 181.41896061745607
+},
+"call": "buyer_cap",
+"result": 90
+},
+{
+"args": {
+"buyer": 109,
+"liquidity": 105
+},
+"call": "both_caps",
+"result": 105
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2330,
+"price": 199528,
+"relists": 0,
+"units": 44
+},
+"call": "full_post",
+"result": 8340270.399999999
+},
+{
+"args": {
+"deposit_24h": 2330,
+"fallback": 150237.76860376066,
+"margin": 0.1515968882254753,
+"max_relists": 0,
+"price": 199528,
+"units": 44
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.21877584653260476,
+"window_buyers": 88.94463739321611
+},
+"call": "buyer_cap",
+"result": 19
+},
+{
+"args": {
+"buyer": 6,
+"liquidity": 71
+},
+"call": "both_caps",
+"result": 6
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3561,
+"price": 315824,
+"relists": 5,
+"units": 13
+},
+"call": "full_post",
+"result": 3882621.4
+},
+{
+"args": {
+"deposit_24h": 3561,
+"fallback": 272341.3366712935,
+"margin": 0.39548628331401214,
+"max_relists": 5,
+"price": 315824,
+"units": 13
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 13,
+"share": 0.5571595453473939,
+"window_buyers": 57.77701981868422
+},
+"call": "buyer_cap",
+"result": 19
+},
+{
+"args": {
+"buyer": 80,
+"liquidity": 81
+},
+"call": "both_caps",
+"result": 80
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1192,
+"price": 231603,
+"relists": 1,
+"units": 86
+},
+"call": "full_post",
+"result": 18920773.099999998
+},
+{
+"args": {
+"deposit_24h": 1192,
+"fallback": 102951.86807812775,
+"margin": 0.14947974021142985,
+"max_relists": 1,
+"price": 231603,
+"units": 86
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 40.808022454953246,
+"share": 0.16404199524728585,
+"window_buyers": 293.8141123623881
+},
+"call": "buyer_cap",
+"result": 7
+},
+{
+"args": {
+"buyer": 71,
+"liquidity": 103
+},
+"call": "both_caps",
+"result": 71
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2904,
+"price": 300070,
+"relists": 1,
+"units": 138
+},
+"call": "full_post",
+"result": 39336273.0
+},
+{
+"args": {
+"deposit_24h": 2904,
+"fallback": 175513.80556961324,
+"margin": 0.3072787430616771,
+"max_relists": 3,
+"price": 300070,
+"units": 138
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 29,
+"share": 0.2660216482840607,
+"window_buyers": 238.3107820141669
+},
+"call": "buyer_cap",
+"result": 34
+},
+{
+"args": {
+"buyer": 106,
+"liquidity": 111
+},
+"call": "both_caps",
+"result": 106
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 128,
+"price": 313605,
+"relists": 4,
+"units": 185
+},
+"call": "full_post",
+"result": 55115566.75
+},
+{
+"args": {
+"deposit_24h": 128,
+"fallback": 100355.54441325122,
+"margin": 0.22950154459952737,
+"max_relists": 0,
+"price": 313605,
+"units": 185
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 38,
+"share": 0.9381746772155254,
+"window_buyers": 275.0138339345038
+},
+"call": "buyer_cap",
+"result": 220
+},
+{
+"args": {
+"buyer": 175,
+"liquidity": 88
+},
+"call": "both_caps",
+"result": 88
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8508,
+"price": 89773,
+"relists": 2,
+"units": 66
+},
+"call": "full_post",
+"result": 5611751.1
+},
+{
+"args": {
+"deposit_24h": 8508,
+"fallback": 71656.99416337544,
+"margin": 0.2822430662366951,
+"max_relists": 5,
+"price": 89773,
+"units": 66
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 41.167115920892044,
+"share": 0.7887738722936507,
+"window_buyers": 357.1314586732222
+},
+"call": "buyer_cap",
+"result": 240
+},
+{
+"args": {
+"buyer": 97,
+"liquidity": 198
+},
+"call": "both_caps",
+"result": 97
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7797,
+"price": 468780,
+"relists": 0,
+"units": 198
+},
+"call": "full_post",
+"result": 88177518.0
+},
+{
+"args": {
+"deposit_24h": 7797,
+"fallback": 389302.2748509884,
+"margin": 0.12097624682281288,
+"max_relists": 4,
+"price": 468780,
+"units": 198
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 3.1558262993647004,
+"share": 0.7389486766843913,
+"window_buyers": 388.21380266567405
+},
+"call": "buyer_cap",
+"result": 283
+},
+{
+"args": {
+"buyer": 193,
+"liquidity": 152
+},
+"call": "both_caps",
+"result": 152
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 222,
+"price": 239792,
+"relists": 5,
+"units": 29
+},
+"call": "full_post",
+"result": 6605159.6
+},
+{
+"args": {
+"deposit_24h": 222,
+"fallback": 132448.56237102553,
+"margin": 0.35146367708836324,
+"max_relists": 3,
+"price": 239792,
+"units": 29
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 7.915456502127071,
+"share": 0.7030062972287365,
+"window_buyers": 240.54762078229547
+},
+"call": "buyer_cap",
+"result": 161
+},
+{
+"args": {
+"buyer": 62,
+"liquidity": 187
+},
+"call": "both_caps",
+"result": 62
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 317,
+"price": 139908,
+"relists": 5,
+"units": 90
+},
+"call": "full_post",
+"result": 11960549.0
+},
+{
+"args": {
+"deposit_24h": 317,
+"fallback": 88887.55513059422,
+"margin": 0.05214540615445129,
+"max_relists": 3,
+"price": 139908,
+"units": 90
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.9304780241932405,
+"window_buyers": 0.9080015029726773
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 184,
+"liquidity": 83
+},
+"call": "both_caps",
+"result": 83
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6511,
+"price": 293965,
+"relists": 3,
+"units": 67
+},
+"call": "full_post",
+"result": 18691339.25
+},
+{
+"args": {
+"deposit_24h": 6511,
+"fallback": 163119.75778913684,
+"margin": 0.4638841920778046,
+"max_relists": 4,
+"price": 293965,
+"units": 67
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 14.741240365791143,
+"share": 0.9286055864820001,
+"window_buyers": 92.96084199541367
+},
+"call": "buyer_cap",
+"result": 71
+},
+{
+"args": {
+"buyer": 38,
+"liquidity": 66
+},
+"call": "both_caps",
+"result": 38
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3032,
+"price": 73225,
+"relists": 1,
+"units": 112
+},
+"call": "full_post",
+"result": 7788108.0
+},
+{
+"args": {
+"deposit_24h": 3032,
+"fallback": 15807.60339904316,
+"margin": 0.03973738713632996,
+"max_relists": 3,
+"price": 73225,
+"units": 112
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.14671410673107257,
+"window_buyers": 194.56662409924738
+},
+"call": "buyer_cap",
+"result": 28
+},
+{
+"args": {
+"buyer": 49,
+"liquidity": 178
+},
+"call": "both_caps",
+"result": 49
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7429,
+"price": 191951,
+"relists": 4,
+"units": 58
+},
+"call": "full_post",
+"result": 10546784.1
+},
+{
+"args": {
+"deposit_24h": 7429,
+"fallback": 14876.506871929989,
+"margin": 0.3831015317054574,
+"max_relists": 4,
+"price": 191951,
+"units": 58
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 11,
+"share": 0.5870770926324763,
+"window_buyers": 70.29537446705567
+},
+"call": "buyer_cap",
+"result": 30
+},
+{
+"args": {
+"buyer": 162,
+"liquidity": 109
+},
+"call": "both_caps",
+"result": 109
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7443,
+"price": 291462,
+"relists": 4,
+"units": 126
+},
+"call": "full_post",
+"result": 34858229.4
+},
+{
+"args": {
+"deposit_24h": 7443,
+"fallback": 81277.3083130656,
+"margin": 0.02669632697023483,
+"max_relists": 5,
+"price": 291462,
+"units": 126
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 44.529380996082274,
+"share": 0.35654293598764586,
+"window_buyers": 269.6211245321701
+},
+"call": "buyer_cap",
+"result": 51
+},
+{
+"args": {
+"buyer": 120,
+"liquidity": 149
+},
+"call": "both_caps",
+"result": 120
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6577,
+"price": 439354,
+"relists": 0,
+"units": 175
+},
+"call": "full_post",
+"result": 73042602.5
+},
+{
+"args": {
+"deposit_24h": 6577,
+"fallback": 96420.25076118756,
+"margin": 0.16888865565431954,
+"max_relists": 5,
+"price": 439354,
+"units": 175
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.5673058784788482,
+"window_buyers": 38.76260272973813
+},
+"call": "buyer_cap",
+"result": 21
+},
+{
+"args": {
+"buyer": 59,
+"liquidity": 140
+},
+"call": "both_caps",
+"result": 59
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1640,
+"price": 320060,
+"relists": 3,
+"units": 146
+},
+"call": "full_post",
+"result": 44387402.0
+},
+{
+"args": {
+"deposit_24h": 1640,
+"fallback": 53545.048132035656,
+"margin": 0.2739757801708913,
+"max_relists": 5,
+"price": 320060,
+"units": 146
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.265189803909172,
+"window_buyers": 308.5400582138898
+},
+"call": "buyer_cap",
+"result": 81
+},
+{
+"args": {
+"buyer": 198,
+"liquidity": 27
+},
+"call": "both_caps",
+"result": 27
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 847,
+"price": 351352,
+"relists": 3,
+"units": 22
+},
+"call": "full_post",
+"result": 7340715.8
+},
+{
+"args": {
+"deposit_24h": 847,
+"fallback": 174842.3145348507,
+"margin": 0.14393573656554065,
+"max_relists": 1,
+"price": 351352,
+"units": 22
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 11.688466963034472,
+"share": 0.907837527978661,
+"window_buyers": 52.86470663040173
+},
+"call": "buyer_cap",
+"result": 36
+},
+{
+"args": {
+"buyer": 89,
+"liquidity": 75
+},
+"call": "both_caps",
+"result": 75
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6494,
+"price": 327219,
+"relists": 0,
+"units": 192
+},
+"call": "full_post",
+"result": 59684745.599999994
+},
+{
+"args": {
+"deposit_24h": 6494,
+"fallback": 153101.7627232124,
+"margin": 0.48691856108922893,
+"max_relists": 0,
+"price": 327219,
+"units": 192
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 55,
+"share": 0.13477426502852294,
+"window_buyers": 241.1559590561469
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 135,
+"liquidity": 12
+},
+"call": "both_caps",
+"result": 12
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7250,
+"price": 303953,
+"relists": 4,
+"units": 189
+},
+"call": "full_post",
+"result": 54545761.15
+},
+{
+"args": {
+"deposit_24h": 7250,
+"fallback": 209814.6120971556,
+"margin": 0.09161302649803471,
+"max_relists": 3,
+"price": 303953,
+"units": 189
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 34,
+"share": 0.21741787086501724,
+"window_buyers": 40.3830456460041
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 62,
+"liquidity": 76
+},
+"call": "both_caps",
+"result": 62
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7845,
+"price": 408472,
+"relists": 0,
+"units": 10
+},
+"call": "full_post",
+"result": 3880484.0
+},
+{
+"args": {
+"deposit_24h": 7845,
+"fallback": 86831.92121849117,
+"margin": 0.456034069101085,
+"max_relists": 3,
+"price": 408472,
+"units": 10
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.5870558412150321,
+"window_buyers": 105.25184690784232
+},
+"call": "buyer_cap",
+"result": 61
+},
+{
+"args": {
+"buyer": 51,
+"liquidity": 71
+},
+"call": "both_caps",
+"result": 51
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8548,
+"price": 192384,
+"relists": 4,
+"units": 170
+},
+"call": "full_post",
+"result": 31035824.0
+},
+{
+"args": {
+"deposit_24h": 8548,
+"fallback": 129989.56436430677,
+"margin": 0.06783125988242422,
+"max_relists": 3,
+"price": 192384,
+"units": 170
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 20,
+"share": 0.29395185338855095,
+"window_buyers": 184.83211765103843
+},
+"call": "buyer_cap",
+"result": 34
+},
+{
+"args": {
+"buyer": 16,
+"liquidity": 146
+},
+"call": "both_caps",
+"result": 16
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7453,
+"price": 363866,
+"relists": 0,
+"units": 146
+},
+"call": "full_post",
+"result": 50468214.199999996
+},
+{
+"args": {
+"deposit_24h": 7453,
+"fallback": 261371.51936566056,
+"margin": 0.3298098453248356,
+"max_relists": 4,
+"price": 363866,
+"units": 146
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 55,
+"share": 0.735434909444696,
+"window_buyers": 48.49626071977209
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 71,
+"liquidity": 32
+},
+"call": "both_caps",
+"result": 32
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3423,
+"price": 342005,
+"relists": 5,
+"units": 147
+},
+"call": "full_post",
+"result": 47743883.25
+},
+{
+"args": {
+"deposit_24h": 3423,
+"fallback": 210436.8632179659,
+"margin": 0.14620440370447113,
+"max_relists": 2,
+"price": 342005,
+"units": 147
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.727564825545314,
+"window_buyers": 188.5603906308506
+},
+"call": "buyer_cap",
+"result": 137
+},
+{
+"args": {
+"buyer": 183,
+"liquidity": 173
+},
+"call": "both_caps",
+"result": 173
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1721,
+"price": 397581,
+"relists": 2,
+"units": 78
+},
+"call": "full_post",
+"result": 29457310.099999998
+},
+{
+"args": {
+"deposit_24h": 1721,
+"fallback": 380540.3995335225,
+"margin": 0.019111119810311272,
+"max_relists": 0,
+"price": 397581,
+"units": 78
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 52,
+"share": 0.9169320928737522,
+"window_buyers": 265.83540374531117
+},
+"call": "buyer_cap",
+"result": 191
+},
+{
+"args": {
+"buyer": 112,
+"liquidity": 16
+},
+"call": "both_caps",
+"result": 16
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8597,
+"price": 390516,
+"relists": 2,
+"units": 171
+},
+"call": "full_post",
+"result": 63422130.199999996
+},
+{
+"args": {
+"deposit_24h": 8597,
+"fallback": 188531.46917293832,
+"margin": 0.11145258602972385,
+"max_relists": 5,
+"price": 390516,
+"units": 171
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.4517593060984365,
+"window_buyers": 280.6133744772622
+},
+"call": "buyer_cap",
+"result": 126
+},
+{
+"args": {
+"buyer": 35,
+"liquidity": 87
+},
+"call": "both_caps",
+"result": 35
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3679,
+"price": 395925,
+"relists": 5,
+"units": 149
+},
+"call": "full_post",
+"result": 56024788.75
+},
+{
+"args": {
+"deposit_24h": 3679,
+"fallback": 172930.7150890073,
+"margin": 0.10457467376368679,
+"max_relists": 3,
+"price": 395925,
+"units": 149
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 26,
+"share": 0.877191173560443,
+"window_buyers": 268.94886446092494
+},
+"call": "buyer_cap",
+"result": 209
+},
+{
+"args": {
+"buyer": 37,
+"liquidity": 127
+},
+"call": "both_caps",
+"result": 37
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2308,
+"price": 106151,
+"relists": 0,
+"units": 154
+},
+"call": "full_post",
+"result": 15529891.299999999
+},
+{
+"args": {
+"deposit_24h": 2308,
+"fallback": 78688.18979720808,
+"margin": 0.40470193226649004,
+"max_relists": 4,
+"price": 106151,
+"units": 154
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 38.511926152559134,
+"share": 0.3978207642445183,
+"window_buyers": 330.4173890389808
+},
+"call": "buyer_cap",
+"result": 92
+},
+{
+"args": {
+"buyer": 149,
+"liquidity": 169
+},
+"call": "both_caps",
+"result": 149
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1729,
+"price": 32178,
+"relists": 4,
+"units": 9
+},
+"call": "full_post",
+"result": 268205.89999999997
+},
+{
+"args": {
+"deposit_24h": 1729,
+"fallback": 10651.811117627843,
+"margin": 0.13075147892649314,
+"max_relists": 1,
+"price": 32178,
+"units": 9
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.6006004301641242,
+"window_buyers": 7.542893120969785
+},
+"call": "buyer_cap",
+"result": 4
+},
+{
+"args": {
+"buyer": 69,
+"liquidity": 148
+},
+"call": "both_caps",
+"result": 69
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2637,
+"price": 360436,
+"relists": 0,
+"units": 174
+},
+"call": "full_post",
+"result": 59580070.8
+},
+{
+"args": {
+"deposit_24h": 2637,
+"fallback": 328573.17591807747,
+"margin": 0.3362413844378084,
+"max_relists": 5,
+"price": 360436,
+"units": 174
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 13.313397324926502,
+"share": 0.4879708215946723,
+"window_buyers": 374.8199896762075
+},
+"call": "buyer_cap",
+"result": 169
+},
+{
+"args": {
+"buyer": 158,
+"liquidity": 167
+},
+"call": "both_caps",
+"result": 158
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1007,
+"price": 479708,
+"relists": 5,
+"units": 68
+},
+"call": "full_post",
+"result": 30984101.799999997
+},
+{
+"args": {
+"deposit_24h": 1007,
+"fallback": 383845.7772456083,
+"margin": 0.47403066261275084,
+"max_relists": 5,
+"price": 479708,
+"units": 68
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.2622415953306321,
+"window_buyers": 281.24993940448337
+},
+"call": "buyer_cap",
+"result": 73
+},
+{
+"args": {
+"buyer": 119,
+"liquidity": 30
+},
+"call": "both_caps",
+"result": 30
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3134,
+"price": 490540,
+"relists": 4,
+"units": 196
+},
+"call": "full_post",
+"result": 91326012.0
+},
+{
+"args": {
+"deposit_24h": 3134,
+"fallback": 76972.95613199231,
+"margin": 0.3940174804448654,
+"max_relists": 4,
+"price": 490540,
+"units": 196
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 26,
+"share": 0.39955417983449915,
+"window_buyers": 393.21970647738465
+},
+"call": "buyer_cap",
+"result": 131
+},
+{
+"args": {
+"buyer": 100,
+"liquidity": 124
+},
+"call": "both_caps",
+"result": 100
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3859,
+"price": 15704,
+"relists": 4,
+"units": 67
+},
+"call": "full_post",
+"result": 984123.6
+},
+{
+"args": {
+"deposit_24h": 3859,
+"fallback": 9033.206639035374,
+"margin": 0.14543162944405585,
+"max_relists": 5,
+"price": 15704,
+"units": 67
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.4008050850923103,
+"window_buyers": 329.9980253746598
+},
+"call": "buyer_cap",
+"result": 132
+},
+{
+"args": {
+"buyer": 3,
+"liquidity": 42
+},
+"call": "both_caps",
+"result": 3
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3080,
+"price": 259022,
+"relists": 2,
+"units": 162
+},
+"call": "full_post",
+"result": 39857325.8
+},
+{
+"args": {
+"deposit_24h": 3080,
+"fallback": 52044.45941920872,
+"margin": 0.18934363783689645,
+"max_relists": 0,
+"price": 259022,
+"units": 162
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 51,
+"share": 0.6556792812769504,
+"window_buyers": 137.5628100608032
+},
+"call": "buyer_cap",
+"result": 39
+},
+{
+"args": {
+"buyer": 69,
+"liquidity": 29
+},
+"call": "both_caps",
+"result": 29
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 74,
+"price": 183965,
+"relists": 0,
+"units": 91
+},
+"call": "full_post",
+"result": 15903774.25
+},
+{
+"args": {
+"deposit_24h": 74,
+"fallback": 9889.146670153707,
+"margin": 0.4383173344275035,
+"max_relists": 0,
+"price": 183965,
+"units": 91
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 38.35357605036747,
+"share": 0.33413402590736246,
+"window_buyers": 78.45873965116259
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 126,
+"liquidity": 7
+},
+"call": "both_caps",
+"result": 7
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 383,
+"price": 324395,
+"relists": 0,
+"units": 102
+},
+"call": "full_post",
+"result": 31433875.5
+},
+{
+"args": {
+"deposit_24h": 383,
+"fallback": 208890.48854368547,
+"margin": 0.26292343907464266,
+"max_relists": 1,
+"price": 324395,
+"units": 102
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.4195813918147938,
+"window_buyers": 293.98302852718336
+},
+"call": "buyer_cap",
+"result": 123
+},
+{
+"args": {
+"buyer": 106,
+"liquidity": 166
+},
+"call": "both_caps",
+"result": 106
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 518,
+"price": 19453,
+"relists": 1,
+"units": 28
+},
+"call": "full_post",
+"result": 516931.8
+},
+{
+"args": {
+"deposit_24h": 518,
+"fallback": 11422.377918229276,
+"margin": 0.44711663792236567,
+"max_relists": 2,
+"price": 19453,
+"units": 28
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.1343229288375495,
+"window_buyers": 334.98140729165715
+},
+"call": "buyer_cap",
+"result": 44
+},
+{
+"args": {
+"buyer": 84,
+"liquidity": 11
+},
+"call": "both_caps",
+"result": 11
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2682,
+"price": 454835,
+"relists": 1,
+"units": 58
+},
+"call": "full_post",
+"result": 25058726.5
+},
+{
+"args": {
+"deposit_24h": 2682,
+"fallback": 56542.481190307546,
+"margin": 0.42135970945261497,
+"max_relists": 4,
+"price": 454835,
+"units": 58
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 3,
+"share": 0.15050104850711435,
+"window_buyers": 107.54413757730919
+},
+"call": "buyer_cap",
+"result": 13
+},
+{
+"args": {
+"buyer": 84,
+"liquidity": 133
+},
+"call": "both_caps",
+"result": 84
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7599,
+"price": 423790,
+"relists": 4,
+"units": 129
+},
+"call": "full_post",
+"result": 51905068.5
+},
+{
+"args": {
+"deposit_24h": 7599,
+"fallback": 91928.54324435322,
+"margin": 0.34556044826663135,
+"max_relists": 5,
+"price": 423790,
+"units": 129
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 21.173274171838592,
+"share": 0.9765657696116526,
+"window_buyers": 12.15598708663257
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 29,
+"liquidity": 125
+},
+"call": "both_caps",
+"result": 29
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2195,
+"price": 195829,
+"relists": 5,
+"units": 157
+},
+"call": "full_post",
+"result": 29196920.349999998
+},
+{
+"args": {
+"deposit_24h": 2195,
+"fallback": 144914.4249224821,
+"margin": 0.19476223531346365,
+"max_relists": 3,
+"price": 195829,
+"units": 157
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.2819064988186323,
+"window_buyers": 83.51237679696206
+},
+"call": "buyer_cap",
+"result": 23
+},
+{
+"args": {
+"buyer": 179,
+"liquidity": 10
+},
+"call": "both_caps",
+"result": 10
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2097,
+"price": 369530,
+"relists": 0,
+"units": 115
+},
+"call": "full_post",
+"result": 40371152.5
+},
+{
+"args": {
+"deposit_24h": 2097,
+"fallback": 227872.18911635882,
+"margin": 0.36673696449770055,
+"max_relists": 3,
+"price": 369530,
+"units": 115
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 32,
+"share": 0.7853876789267443,
+"window_buyers": 56.561727584711406
+},
+"call": "buyer_cap",
+"result": 12
+},
+{
+"args": {
+"buyer": 74,
+"liquidity": 84
+},
+"call": "both_caps",
+"result": 74
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2932,
+"price": 340652,
+"relists": 2,
+"units": 88
+},
+"call": "full_post",
+"result": 28472643.2
+},
+{
+"args": {
+"deposit_24h": 2932,
+"fallback": 33299.31502909944,
+"margin": 0.18538633939914007,
+"max_relists": 3,
+"price": 340652,
+"units": 88
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 30.839893684143448,
+"share": 0.8049928977875548,
+"window_buyers": 131.02243264122805
+},
+"call": "buyer_cap",
+"result": 74
+},
+{
+"args": {
+"buyer": 144,
+"liquidity": 7
+},
+"call": "both_caps",
+"result": 7
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2078,
+"price": 369609,
+"relists": 4,
+"units": 57
+},
+"call": "full_post",
+"result": 20006015.349999998
+},
+{
+"args": {
+"deposit_24h": 2078,
+"fallback": 213189.38282035253,
+"margin": 0.36892196781575876,
+"max_relists": 3,
+"price": 369609,
+"units": 57
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 6,
+"share": 0.1004560551444439,
+"window_buyers": 33.18895076214354
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 116,
+"liquidity": 97
+},
+"call": "both_caps",
+"result": 97
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4319,
+"price": 192220,
+"relists": 3,
+"units": 62
+},
+"call": "full_post",
+"result": 11308801.0
+},
+{
+"args": {
+"deposit_24h": 4319,
+"fallback": 20996.515468426223,
+"margin": 0.3669489044262637,
+"max_relists": 4,
+"price": 192220,
+"units": 62
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 40.439792688968176,
+"share": 0.32473091814624244,
+"window_buyers": 192.80320988646525
+},
+"call": "buyer_cap",
+"result": 22
+},
+{
+"args": {
+"buyer": 119,
+"liquidity": 176
+},
+"call": "both_caps",
+"result": 119
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 5101,
+"price": 86680,
+"relists": 0,
+"units": 77
+},
+"call": "full_post",
+"result": 6340642.0
+},
+{
+"args": {
+"deposit_24h": 5101,
+"fallback": 73614.44428906067,
+"margin": 0.12367176961772813,
+"max_relists": 3,
+"price": 86680,
+"units": 77
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 11,
+"share": 0.4438315659502641,
+"window_buyers": 156.36663989704843
+},
+"call": "buyer_cap",
+"result": 58
+},
+{
+"args": {
+"buyer": 82,
+"liquidity": 166
+},
+"call": "both_caps",
+"result": 82
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6528,
+"price": 352745,
+"relists": 1,
+"units": 117
+},
+"call": "full_post",
+"result": 39201078.75
+},
+{
+"args": {
+"deposit_24h": 6528,
+"fallback": 100680.15259489302,
+"margin": 0.23076016687456363,
+"max_relists": 5,
+"price": 352745,
+"units": 117
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.8572661080648496,
+"window_buyers": 94.61093396845351
+},
+"call": "buyer_cap",
+"result": 81
+},
+{
+"args": {
+"buyer": 177,
+"liquidity": 183
+},
+"call": "both_caps",
+"result": 177
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1319,
+"price": 233922,
+"relists": 2,
+"units": 65
+},
+"call": "full_post",
+"result": 14442045.5
+},
+{
+"args": {
+"deposit_24h": 1319,
+"fallback": 25294.339795838136,
+"margin": 0.12292753867975204,
+"max_relists": 0,
+"price": 233922,
+"units": 65
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 41,
+"share": 0.8355904564080736,
+"window_buyers": 110.29782735128953
+},
+"call": "buyer_cap",
+"result": 51
+},
+{
+"args": {
+"buyer": 39,
+"liquidity": 150
+},
+"call": "both_caps",
+"result": 39
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6090,
+"price": 452049,
+"relists": 4,
+"units": 75
+},
+"call": "full_post",
+"result": 32184131.25
+},
+{
+"args": {
+"deposit_24h": 6090,
+"fallback": 6063.564767066601,
+"margin": 0.25214382036974065,
+"max_relists": 4,
+"price": 452049,
+"units": 75
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 34.52248791553747,
+"share": 0.6775479088237332,
+"window_buyers": 1.6565538619297548
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 98,
+"liquidity": 23
+},
+"call": "both_caps",
+"result": 23
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 5417,
+"price": 37993,
+"relists": 5,
+"units": 161
+},
+"call": "full_post",
+"result": 5783944.35
+},
+{
+"args": {
+"deposit_24h": 5417,
+"fallback": 3841.271308607997,
+"margin": 0.33276429054404716,
+"max_relists": 2,
+"price": 37993,
+"units": 161
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 37,
+"share": 0.5151674787060886,
+"window_buyers": 264.07483116629857
+},
+"call": "buyer_cap",
+"result": 99
+},
+{
+"args": {
+"buyer": 44,
+"liquidity": 139
+},
+"call": "both_caps",
+"result": 44
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2981,
+"price": 201556,
+"relists": 1,
+"units": 139
+},
+"call": "full_post",
+"result": 26612488.799999997
+},
+{
+"args": {
+"deposit_24h": 2981,
+"fallback": 48696.79300394967,
+"margin": 0.31900031925004885,
+"max_relists": 3,
+"price": 201556,
+"units": 139
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 53,
+"share": 0.4291067650887609,
+"window_buyers": 206.20957966338102
+},
+"call": "buyer_cap",
+"result": 35
+},
+{
+"args": {
+"buyer": 81,
+"liquidity": 91
+},
+"call": "both_caps",
+"result": 81
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3028,
+"price": 238971,
+"relists": 1,
+"units": 92
+},
+"call": "full_post",
+"result": 20883037.4
+},
+{
+"args": {
+"deposit_24h": 3028,
+"fallback": 190024.45303758257,
+"margin": 0.14941920949696863,
+"max_relists": 3,
+"price": 238971,
+"units": 92
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 13.515801208521877,
+"share": 0.741719954814297,
+"window_buyers": 58.09578031047273
+},
+"call": "buyer_cap",
+"result": 29
+},
+{
+"args": {
+"buyer": 187,
+"liquidity": 170
+},
+"call": "both_caps",
+"result": 170
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 951,
+"price": 283851,
+"relists": 1,
+"units": 47
+},
+"call": "full_post",
+"result": 12672996.149999999
+},
+{
+"args": {
+"deposit_24h": 951,
+"fallback": 123889.44639835239,
+"margin": 0.2362974450655666,
+"max_relists": 0,
+"price": 283851,
+"units": 47
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 13,
+"share": 0.37439004314524793,
+"window_buyers": 80.42863013897228
+},
+"call": "buyer_cap",
+"result": 17
+},
+{
+"args": {
+"buyer": 12,
+"liquidity": 68
+},
+"call": "both_caps",
+"result": 12
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6036,
+"price": 201909,
+"relists": 5,
+"units": 87
+},
+"call": "full_post",
+"result": 16657598.85
+},
+{
+"args": {
+"deposit_24h": 6036,
+"fallback": 175842.20355507563,
+"margin": 0.21977096824005898,
+"max_relists": 5,
+"price": 201909,
+"units": 87
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.4359843753588002,
+"window_buyers": 172.81394548869278
+},
+"call": "buyer_cap",
+"result": 75
+},
+{
+"args": {
+"buyer": 80,
+"liquidity": 122
+},
+"call": "both_caps",
+"result": 80
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 5688,
+"price": 35522,
+"relists": 5,
+"units": 169
+},
+"call": "full_post",
+"result": 5674617.1
+},
+{
+"args": {
+"deposit_24h": 5688,
+"fallback": 33523.2769868466,
+"margin": 0.10223651839101616,
+"max_relists": 5,
+"price": 35522,
+"units": 169
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.8830973191021437,
+"window_buyers": 6.486986755765756
+},
+"call": "buyer_cap",
+"result": 5
+},
+{
+"args": {
+"buyer": 162,
+"liquidity": 175
+},
+"call": "both_caps",
+"result": 162
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4508,
+"price": 62748,
+"relists": 5,
+"units": 66
+},
+"call": "full_post",
+"result": 3911759.5999999996
+},
+{
+"args": {
+"deposit_24h": 4508,
+"fallback": 3215.0918649233618,
+"margin": 0.3239701043225236,
+"max_relists": 2,
+"price": 62748,
+"units": 66
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.24391685322447246,
+"window_buyers": 348.41193944905797
+},
+"call": "buyer_cap",
+"result": 84
+},
+{
+"args": {
+"buyer": 176,
+"liquidity": 162
+},
+"call": "both_caps",
+"result": 162
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7193,
+"price": 373599,
+"relists": 4,
+"units": 127
+},
+"call": "full_post",
+"result": 45045947.35
+},
+{
+"args": {
+"deposit_24h": 7193,
+"fallback": 186753.50055522408,
+"margin": 0.07641694990537656,
+"max_relists": 2,
+"price": 373599,
+"units": 127
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.8076548724807535,
+"window_buyers": 19.520035062116257
+},
+"call": "buyer_cap",
+"result": 15
+},
+{
+"args": {
+"buyer": 131,
+"liquidity": 198
+},
+"call": "both_caps",
+"result": 131
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8310,
+"price": 50848,
+"relists": 3,
+"units": 107
+},
+"call": "full_post",
+"result": 5143769.2
+},
+{
+"args": {
+"deposit_24h": 8310,
+"fallback": 15869.077133995508,
+"margin": 0.3067956527635728,
+"max_relists": 5,
+"price": 50848,
+"units": 107
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 31,
+"share": 0.997610086934726,
+"window_buyers": 66.4890688900711
+},
+"call": "buyer_cap",
+"result": 35
+},
+{
+"args": {
+"buyer": 133,
+"liquidity": 122
+},
+"call": "both_caps",
+"result": 122
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8023,
+"price": 175527,
+"relists": 0,
+"units": 152
+},
+"call": "full_post",
+"result": 25346098.799999997
+},
+{
+"args": {
+"deposit_24h": 8023,
+"fallback": 3801.9914630309863,
+"margin": 0.35529558386401083,
+"max_relists": 3,
+"price": 175527,
+"units": 152
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 9.399868601132328,
+"share": 0.43733382168042767,
+"window_buyers": 291.8312582765069
+},
+"call": "buyer_cap",
+"result": 118
+},
+{
+"args": {
+"buyer": 148,
+"liquidity": -1
+},
+"call": "both_caps",
+"result": 0
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 404,
+"price": 497668,
+"relists": 0,
+"units": 169
+},
+"call": "full_post",
+"result": 79900597.39999999
+},
+{
+"args": {
+"deposit_24h": 404,
+"fallback": 116890.88438926695,
+"margin": 0.04787601880306919,
+"max_relists": 2,
+"price": 497668,
+"units": 169
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 37,
+"share": 0.771726693854177,
+"window_buyers": 254.9701793192101
+},
+"call": "buyer_cap",
+"result": 159
+},
+{
+"args": {
+"buyer": 64,
+"liquidity": 141
+},
+"call": "both_caps",
+"result": 64
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8735,
+"price": 469926,
+"relists": 1,
+"units": 183
+},
+"call": "full_post",
+"result": 81687900.1
+},
+{
+"args": {
+"deposit_24h": 8735,
+"fallback": 469554.76569207327,
+"margin": 0.39703377620331987,
+"max_relists": 2,
+"price": 469926,
+"units": 183
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 38.92806363184995,
+"share": 0.5479738879063528,
+"window_buyers": 391.49459848986936
+},
+"call": "buyer_cap",
+"result": 175
+},
+{
+"args": {
+"buyer": 171,
+"liquidity": 119
+},
+"call": "both_caps",
+"result": 119
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4325,
+"price": 48044,
+"relists": 2,
+"units": 141
+},
+"call": "full_post",
+"result": 6426843.8
+},
+{
+"args": {
+"deposit_24h": 4325,
+"fallback": 43241.823225268665,
+"margin": 0.3511765052984786,
+"max_relists": 3,
+"price": 48044,
+"units": 141
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.9334387966035929,
+"window_buyers": 245.8038814473301
+},
+"call": "buyer_cap",
+"result": 229
+},
+{
+"args": {
+"buyer": 133,
+"liquidity": 85
+},
+"call": "both_caps",
+"result": 85
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1426,
+"price": 213979,
+"relists": 1,
+"units": 86
+},
+"call": "full_post",
+"result": 17480658.3
+},
+{
+"args": {
+"deposit_24h": 1426,
+"fallback": 72947.12310173342,
+"margin": 0.07691596921319499,
+"max_relists": 5,
+"price": 213979,
+"units": 86
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 6.391106272047503,
+"share": 0.5746795203057457,
+"window_buyers": 388.6277146921866
+},
+"call": "buyer_cap",
+"result": 216
+},
+{
+"args": {
+"buyer": 179,
+"liquidity": 69
+},
+"call": "both_caps",
+"result": 69
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8433,
+"price": 321717,
+"relists": 4,
+"units": 55
+},
+"call": "full_post",
+"result": 16775981.25
+},
+{
+"args": {
+"deposit_24h": 8433,
+"fallback": 218659.7013966508,
+"margin": 0.1396213751726902,
+"max_relists": 4,
+"price": 321717,
+"units": 55
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 36,
+"share": 0.36872127967754653,
+"window_buyers": 373.6083832738291
+},
+"call": "buyer_cap",
+"result": 101
+},
+{
+"args": {
+"buyer": 25,
+"liquidity": 91
+},
+"call": "both_caps",
+"result": 25
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3526,
+"price": 57095,
+"relists": 2,
+"units": 41
+},
+"call": "full_post",
+"result": 2216798.25
+},
+{
+"args": {
+"deposit_24h": 3526,
+"fallback": 38989.19575646784,
+"margin": 0.2554981528053804,
+"max_relists": 1,
+"price": 57095,
+"units": 41
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 23,
+"share": 0.7746060482043233,
+"window_buyers": 397.28382254842194
+},
+"call": "buyer_cap",
+"result": 284
+},
+{
+"args": {
+"buyer": 113,
+"liquidity": 83
+},
+"call": "both_caps",
+"result": 83
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3562,
+"price": 483956,
+"relists": 1,
+"units": 60
+},
+"call": "full_post",
+"result": 27581930.0
+},
+{
+"args": {
+"deposit_24h": 3562,
+"fallback": 238621.0936763757,
+"margin": 0.08623050965509887,
+"max_relists": 3,
+"price": 483956,
+"units": 60
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.5108276428324897,
+"window_buyers": 320.3095191282911
+},
+"call": "buyer_cap",
+"result": 163
+},
+{
+"args": {
+"buyer": 47,
+"liquidity": 103
+},
+"call": "both_caps",
+"result": 47
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6126,
+"price": 428371,
+"relists": 2,
+"units": 117
+},
+"call": "full_post",
+"result": 47601184.65
+},
+{
+"args": {
+"deposit_24h": 6126,
+"fallback": 403302.06395991705,
+"margin": 0.35578854438246765,
+"max_relists": 5,
+"price": 428371,
+"units": 117
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.4209468462175142,
+"window_buyers": 217.51876857871414
+},
+"call": "buyer_cap",
+"result": 91
+},
+{
+"args": {
+"buyer": 5,
+"liquidity": 37
+},
+"call": "both_caps",
+"result": 5
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3607,
+"price": 440438,
+"relists": 2,
+"units": 116
+},
+"call": "full_post",
+"result": 48529053.599999994
+},
+{
+"args": {
+"deposit_24h": 3607,
+"fallback": 330341.8447009675,
+"margin": 0.3498039456738655,
+"max_relists": 2,
+"price": 440438,
+"units": 116
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.3308105782491408,
+"window_buyers": 253.24707813300998
+},
+"call": "buyer_cap",
+"result": 83
+},
+{
+"args": {
+"buyer": 144,
+"liquidity": 192
+},
+"call": "both_caps",
+"result": 144
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1698,
+"price": 27622,
+"relists": 4,
+"units": 54
+},
+"call": "full_post",
+"result": 1410216.5999999999
+},
+{
+"args": {
+"deposit_24h": 1698,
+"fallback": 27486.020312623223,
+"margin": 0.215555154185901,
+"max_relists": 4,
+"price": 27622,
+"units": 54
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.1426375314380794,
+"window_buyers": 352.32026331042476
+},
+"call": "buyer_cap",
+"result": 50
+},
+{
+"args": {
+"buyer": 139,
+"liquidity": 160
+},
+"call": "both_caps",
+"result": 139
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3881,
+"price": 247659,
+"relists": 2,
+"units": 174
+},
+"call": "full_post",
+"result": 40930270.699999996
+},
+{
+"args": {
+"deposit_24h": 3881,
+"fallback": 165861.8230656052,
+"margin": 0.2209103344670359,
+"max_relists": 5,
+"price": 247659,
+"units": 174
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.7051529703270649,
+"window_buyers": 116.89323373781222
+},
+"call": "buyer_cap",
+"result": 82
+},
+{
+"args": {
+"buyer": 58,
+"liquidity": 4
+},
+"call": "both_caps",
+"result": 4
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3322,
+"price": 268231,
+"relists": 4,
+"units": 45
+},
+"call": "full_post",
+"result": 11453587.25
+},
+{
+"args": {
+"deposit_24h": 3322,
+"fallback": 83090.2806345402,
+"margin": 0.3079262458915613,
+"max_relists": 4,
+"price": 268231,
+"units": 45
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 10,
+"share": 0.5688849543548863,
+"window_buyers": 354.5938181451473
+},
+"call": "buyer_cap",
+"result": 191
+},
+{
+"args": {
+"buyer": 88,
+"liquidity": 122
+},
+"call": "both_caps",
+"result": 88
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1447,
+"price": 50909,
+"relists": 0,
+"units": 177
+},
+"call": "full_post",
+"result": 8560348.35
+},
+{
+"args": {
+"deposit_24h": 1447,
+"fallback": 35958.07224563148,
+"margin": 0.37498838460219736,
+"max_relists": 5,
+"price": 50909,
+"units": 177
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 7.812348371580624,
+"share": 0.5063387085883109,
+"window_buyers": 360.5901308147105
+},
+"call": "buyer_cap",
+"result": 174
+},
+{
+"args": {
+"buyer": 46,
+"liquidity": 31
+},
+"call": "both_caps",
+"result": 31
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 560,
+"price": 290130,
+"relists": 3,
+"units": 138
+},
+"call": "full_post",
+"result": 38034363.0
+},
+{
+"args": {
+"deposit_24h": 560,
+"fallback": 137543.95038210007,
+"margin": 0.3894938436985652,
+"max_relists": 0,
+"price": 290130,
+"units": 138
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 37,
+"share": 0.7246253930601898,
+"window_buyers": 397.502001631205
+},
+"call": "buyer_cap",
+"result": 251
+},
+{
+"args": {
+"buyer": 139,
+"liquidity": 145
+},
+"call": "both_caps",
+"result": 139
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2473,
+"price": 183583,
+"relists": 4,
+"units": 122
+},
+"call": "full_post",
+"result": 21267377.7
+},
+{
+"args": {
+"deposit_24h": 2473,
+"fallback": 90133.25820581682,
+"margin": 0.22357968033273923,
+"max_relists": 3,
+"price": 183583,
+"units": 122
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.4209749774480689,
+"window_buyers": 341.24260223231533
+},
+"call": "buyer_cap",
+"result": 143
+},
+{
+"args": {
+"buyer": 76,
+"liquidity": 189
+},
+"call": "both_caps",
+"result": 76
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6643,
+"price": 481770,
+"relists": 1,
+"units": 54
+},
+"call": "full_post",
+"result": 24708158.0
+},
+{
+"args": {
+"deposit_24h": 6643,
+"fallback": 353111.67942540185,
+"margin": 0.36331528231285576,
+"max_relists": 5,
+"price": 481770,
+"units": 54
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 13.677761516823756,
+"share": 0.621193134398465,
+"window_buyers": 204.83070754993346
+},
+"call": "buyer_cap",
+"result": 113
+},
+{
+"args": {
+"buyer": 62,
+"liquidity": 78
+},
+"call": "both_caps",
+"result": 62
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6720,
+"price": 373716,
+"relists": 0,
+"units": 51
+},
+"call": "full_post",
+"result": 18106540.2
+},
+{
+"args": {
+"deposit_24h": 6720,
+"fallback": 352375.342107882,
+"margin": 0.09731336909326588,
+"max_relists": 4,
+"price": 373716,
+"units": 51
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 42,
+"share": 0.4212633723631911,
+"window_buyers": 25.77437505234892
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 176,
+"liquidity": 42
+},
+"call": "both_caps",
+"result": 42
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 5339,
+"price": 179183,
+"relists": 0,
+"units": 66
+},
+"call": "full_post",
+"result": 11234774.1
+},
+{
+"args": {
+"deposit_24h": 5339,
+"fallback": 129859.50239139341,
+"margin": 0.3901947484214687,
+"max_relists": 5,
+"price": 179183,
+"units": 66
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.1147961120510022,
+"window_buyers": 22.466209600167673
+},
+"call": "buyer_cap",
+"result": 2
+},
+{
+"args": {
+"buyer": 62,
+"liquidity": 101
+},
+"call": "both_caps",
+"result": 62
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8223,
+"price": 37087,
+"relists": 2,
+"units": 164
+},
+"call": "full_post",
+"result": 5761708.6
+},
+{
+"args": {
+"deposit_24h": 8223,
+"fallback": 1632.219089375735,
+"margin": 0.07734977707173923,
+"max_relists": 4,
+"price": 37087,
+"units": 164
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.9761654670169914,
+"window_buyers": 118.9945018458859
+},
+"call": "buyer_cap",
+"result": 116
+},
+{
+"args": {
+"buyer": 71,
+"liquidity": 140
+},
+"call": "both_caps",
+"result": 71
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6134,
+"price": 133639,
+"relists": 2,
+"units": 77
+},
+"call": "full_post",
+"result": 9763424.85
+},
+{
+"args": {
+"deposit_24h": 6134,
+"fallback": 17657.843837069962,
+"margin": 0.06373010481714975,
+"max_relists": 2,
+"price": 133639,
+"units": 77
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 24.544914362618535,
+"share": 0.8609246463522647,
+"window_buyers": 374.7453707435833
+},
+"call": "buyer_cap",
+"result": 298
+},
+{
+"args": {
+"buyer": 162,
+"liquidity": 47
+},
+"call": "both_caps",
+"result": 47
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 910,
+"price": 254960,
+"relists": 3,
+"units": 73
+},
+"call": "full_post",
+"result": 17678746.0
+},
+{
+"args": {
+"deposit_24h": 910,
+"fallback": 215319.33817182583,
+"margin": 0.12337242242540619,
+"max_relists": 1,
+"price": 254960,
+"units": 73
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 16.193101607595743,
+"share": 0.3015356495577105,
+"window_buyers": 10.489264488505823
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 116,
+"liquidity": 132
+},
+"call": "both_caps",
+"result": 116
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3700,
+"price": 241439,
+"relists": 3,
+"units": 22
+},
+"call": "full_post",
+"result": 5034975.1
+},
+{
+"args": {
+"deposit_24h": 3700,
+"fallback": 235086.17501757186,
+"margin": 0.2213909166271663,
+"max_relists": 3,
+"price": 241439,
+"units": 22
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 19.82057455984717,
+"share": 0.11876454663532583,
+"window_buyers": 376.6471163599395
+},
+"call": "buyer_cap",
+"result": 24
+},
+{
+"args": {
+"buyer": 111,
+"liquidity": 17
+},
+"call": "both_caps",
+"result": 17
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8407,
+"price": 492488,
+"relists": 3,
+"units": 71
+},
+"call": "full_post",
+"result": 33193094.599999998
+},
+{
+"args": {
+"deposit_24h": 8407,
+"fallback": 81164.8657363261,
+"margin": 0.47922093418791567,
+"max_relists": 3,
+"price": 492488,
+"units": 71
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.7418149768218165,
+"window_buyers": 263.1197858042044
+},
+"call": "buyer_cap",
+"result": 195
+},
+{
+"args": {
+"buyer": 107,
+"liquidity": 83
+},
+"call": "both_caps",
+"result": 83
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3421,
+"price": 447873,
+"relists": 1,
+"units": 121
+},
+"call": "full_post",
+"result": 51479580.349999994
+},
+{
+"args": {
+"deposit_24h": 3421,
+"fallback": 318611.9060506212,
+"margin": 0.02524869593054463,
+"max_relists": 0,
+"price": 447873,
+"units": 121
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 49.860190302945774,
+"share": 0.10134512492810259,
+"window_buyers": 355.07531375794906
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 4,
+"liquidity": 165
+},
+"call": "both_caps",
+"result": 4
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6667,
+"price": 446569,
+"relists": 4,
+"units": 88
+},
+"call": "full_post",
+"result": 37306500.4
+},
+{
+"args": {
+"deposit_24h": 6667,
+"fallback": 165872.8616961954,
+"margin": 0.3883594378378574,
+"max_relists": 5,
+"price": 446569,
+"units": 88
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 51,
+"share": 0.2558177045522181,
+"window_buyers": 51.88143320608023
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 18,
+"liquidity": 83
+},
+"call": "both_caps",
+"result": 18
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6438,
+"price": 485398,
+"relists": 1,
+"units": 177
+},
+"call": "full_post",
+"result": 81613235.7
+},
+{
+"args": {
+"deposit_24h": 6438,
+"fallback": 281755.6742190842,
+"margin": 0.3681372684489783,
+"max_relists": 0,
+"price": 485398,
+"units": 177
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.41796462977445914,
+"window_buyers": 178.45301152888945
+},
+"call": "buyer_cap",
+"result": 74
+},
+{
+"args": {
+"buyer": 19,
+"liquidity": 56
+},
+"call": "both_caps",
+"result": 19
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 5533,
+"price": 493133,
+"relists": 2,
+"units": 1
+},
+"call": "full_post",
+"result": 457410.35
+},
+{
+"args": {
+"deposit_24h": 5533,
+"fallback": 33883.295427745215,
+"margin": 0.011339680908154792,
+"max_relists": 2,
+"price": 493133,
+"units": 1
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.6844890363268024,
+"window_buyers": 185.45632808737076
+},
+"call": "buyer_cap",
+"result": 126
+},
+{
+"args": {
+"buyer": 149,
+"liquidity": 68
+},
+"call": "both_caps",
+"result": 68
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4971,
+"price": 456446,
+"relists": 1,
+"units": 192
+},
+"call": "full_post",
+"result": 83250779.39999999
+},
+{
+"args": {
+"deposit_24h": 4971,
+"fallback": 218567.91801135452,
+"margin": 0.14475625401181752,
+"max_relists": 0,
+"price": 456446,
+"units": 192
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 28.976794424880048,
+"share": 0.8696819987880028,
+"window_buyers": 186.04932245426653
+},
+"call": "buyer_cap",
+"result": 132
+},
+{
+"args": {
+"buyer": 63,
+"liquidity": 34
+},
+"call": "both_caps",
+"result": 34
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1088,
+"price": 448777,
+"relists": 4,
+"units": 17
+},
+"call": "full_post",
+"result": 7243396.55
+},
+{
+"args": {
+"deposit_24h": 1088,
+"fallback": 128719.34743450518,
+"margin": 0.4077297160900453,
+"max_relists": 0,
+"price": 448777,
+"units": 17
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 23,
+"share": 0.2333866786930657,
+"window_buyers": 308.00006999310955
+},
+"call": "buyer_cap",
+"result": 48
+},
+{
+"args": {
+"buyer": 56,
+"liquidity": 39
+},
+"call": "both_caps",
+"result": 39
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 95,
+"price": 205070,
+"relists": 5,
+"units": 92
+},
+"call": "full_post",
+"result": 17922643.0
+},
+{
+"args": {
+"deposit_24h": 95,
+"fallback": 31657.53416185325,
+"margin": 0.29704205386051746,
+"max_relists": 5,
+"price": 205070,
+"units": 92
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 14,
+"share": 0.459921140803882,
+"window_buyers": 224.46039232570726
+},
+"call": "buyer_cap",
+"result": 89
+},
+{
+"args": {
+"buyer": 4,
+"liquidity": 35
+},
+"call": "both_caps",
+"result": 4
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7308,
+"price": 235457,
+"relists": 4,
+"units": 197
+},
+"call": "full_post",
+"result": 44036545.55
+},
+{
+"args": {
+"deposit_24h": 7308,
+"fallback": 29881.034575214024,
+"margin": 0.4601800798434337,
+"max_relists": 1,
+"price": 235457,
+"units": 197
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.525547209665355,
+"window_buyers": 188.68626779255547
+},
+"call": "buyer_cap",
+"result": 99
+},
+{
+"args": {
+"buyer": 180,
+"liquidity": 109
+},
+"call": "both_caps",
+"result": 109
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1378,
+"price": 266916,
+"relists": 5,
+"units": 125
+},
+"call": "full_post",
+"result": 31689385.0
+},
+{
+"args": {
+"deposit_24h": 1378,
+"fallback": 74642.83097603622,
+"margin": 0.18276804309619588,
+"max_relists": 4,
+"price": 266916,
+"units": 125
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 3.842516054602335,
+"share": 0.3067845187425303,
+"window_buyers": 184.26362657333345
+},
+"call": "buyer_cap",
+"result": 52
+},
+{
+"args": {
+"buyer": 154,
+"liquidity": 17
+},
+"call": "both_caps",
+"result": 17
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 5532,
+"price": 259579,
+"relists": 2,
+"units": 111
+},
+"call": "full_post",
+"result": 27361541.549999997
+},
+{
+"args": {
+"deposit_24h": 5532,
+"fallback": 224287.15361861172,
+"margin": 0.14035471106645608,
+"max_relists": 2,
+"price": 259579,
+"units": 111
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 36.13243175275717,
+"share": 0.9047554287791968,
+"window_buyers": 309.46189915532744
+},
+"call": "buyer_cap",
+"result": 243
+},
+{
+"args": {
+"buyer": 132,
+"liquidity": 38
+},
+"call": "both_caps",
+"result": 38
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6925,
+"price": 483406,
+"relists": 3,
+"units": 20
+},
+"call": "full_post",
+"result": 9163939.0
+},
+{
+"args": {
+"deposit_24h": 6925,
+"fallback": 59701.674964966434,
+"margin": 0.4490224399309528,
+"max_relists": 3,
+"price": 483406,
+"units": 20
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 57,
+"share": 0.3955040653522105,
+"window_buyers": 245.01674536050473
+},
+"call": "buyer_cap",
+"result": 39
+},
+{
+"args": {
+"buyer": 181,
+"liquidity": 107
+},
+"call": "both_caps",
+"result": 107
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3370,
+"price": 131756,
+"relists": 5,
+"units": 189
+},
+"call": "full_post",
+"result": 23639939.8
+},
+{
+"args": {
+"deposit_24h": 3370,
+"fallback": 19560.708947921572,
+"margin": 0.1261883060002701,
+"max_relists": 4,
+"price": 131756,
+"units": 189
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.6686642473145039,
+"window_buyers": 149.71078507902655
+},
+"call": "buyer_cap",
+"result": 100
+},
+{
+"args": {
+"buyer": 181,
+"liquidity": 41
+},
+"call": "both_caps",
+"result": 41
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2208,
+"price": 452265,
+"relists": 5,
+"units": 180
+},
+"call": "full_post",
+"result": 77326275.0
+},
+{
+"args": {
+"deposit_24h": 2208,
+"fallback": 244375.51902464379,
+"margin": 0.3519234003723799,
+"max_relists": 2,
+"price": 452265,
+"units": 180
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.20298872207424104,
+"window_buyers": 29.86181792589262
+},
+"call": "buyer_cap",
+"result": 6
+},
+{
+"args": {
+"buyer": 62,
+"liquidity": 200
+},
+"call": "both_caps",
+"result": 62
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2019,
+"price": 222229,
+"relists": 2,
+"units": 188
+},
+"call": "full_post",
+"result": 39686061.4
+},
+{
+"args": {
+"deposit_24h": 2019,
+"fallback": 151350.27421293955,
+"margin": 0.4364436992810352,
+"max_relists": 3,
+"price": 222229,
+"units": 188
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 37,
+"share": 0.13373872170435908,
+"window_buyers": 376.916138252072
+},
+"call": "buyer_cap",
+"result": 13
+},
+{
+"args": {
+"buyer": -2,
+"liquidity": 111
+},
+"call": "both_caps",
+"result": 0
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3707,
+"price": 321109,
+"relists": 1,
+"units": 199
+},
+"call": "full_post",
+"result": 60701949.449999996
+},
+{
+"args": {
+"deposit_24h": 3707,
+"fallback": 55913.79775172829,
+"margin": 0.4809318544923875,
+"max_relists": 1,
+"price": 321109,
+"units": 199
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 2,
+"share": 0.6278987337061044,
+"window_buyers": 264.21798428892436
+},
+"call": "buyer_cap",
+"result": 163
+},
+{
+"args": {
+"buyer": 28,
+"liquidity": 200
+},
+"call": "both_caps",
+"result": 28
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4426,
+"price": 137378,
+"relists": 5,
+"units": 97
+},
+"call": "full_post",
+"result": 12637252.7
+},
+{
+"args": {
+"deposit_24h": 4426,
+"fallback": 37306.17348050638,
+"margin": 0.1308198808444364,
+"max_relists": 5,
+"price": 137378,
+"units": 97
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 34.02879863392046,
+"share": 0.6373262052907456,
+"window_buyers": 292.5213050571559
+},
+"call": "buyer_cap",
+"result": 152
+},
+{
+"args": {
+"buyer": 184,
+"liquidity": 171
+},
+"call": "both_caps",
+"result": 171
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2121,
+"price": 175020,
+"relists": 0,
+"units": 184
+},
+"call": "full_post",
+"result": 30593496.0
+},
+{
+"args": {
+"deposit_24h": 2121,
+"fallback": 70074.28039429517,
+"margin": 0.2187640475204189,
+"max_relists": 0,
+"price": 175020,
+"units": 184
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 11,
+"share": 0.3852198252996917,
+"window_buyers": 176.97642433988966
+},
+"call": "buyer_cap",
+"result": 57
+},
+{
+"args": {
+"buyer": 8,
+"liquidity": 82
+},
+"call": "both_caps",
+"result": 8
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1319,
+"price": 13777,
+"relists": 5,
+"units": 127
+},
+"call": "full_post",
+"result": 1655600.0499999998
+},
+{
+"args": {
+"deposit_24h": 1319,
+"fallback": 6117.368709982092,
+"margin": 0.025995429209163923,
+"max_relists": 4,
+"price": 13777,
+"units": 127
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.6112504513966867,
+"window_buyers": 8.375783183203822
+},
+"call": "buyer_cap",
+"result": 5
+},
+{
+"args": {
+"buyer": 179,
+"liquidity": 64
+},
+"call": "both_caps",
+"result": 64
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8237,
+"price": 95321,
+"relists": 2,
+"units": 143
+},
+"call": "full_post",
+"result": 12932883.85
+},
+{
+"args": {
+"deposit_24h": 8237,
+"fallback": 84548.52127827294,
+"margin": 0.11749395987661732,
+"max_relists": 5,
+"price": 95321,
+"units": 143
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 12,
+"share": 0.21558101659485968,
+"window_buyers": 361.625299414762
+},
+"call": "buyer_cap",
+"result": 65
+},
+{
+"args": {
+"buyer": 128,
+"liquidity": 161
+},
+"call": "both_caps",
+"result": 128
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2951,
+"price": 69738,
+"relists": 4,
+"units": 10
+},
+"call": "full_post",
+"result": 650707.0
+},
+{
+"args": {
+"deposit_24h": 2951,
+"fallback": 65160.518110783,
+"margin": 0.2935606989739463,
+"max_relists": 5,
+"price": 69738,
+"units": 10
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.704116138074951,
+"window_buyers": 265.0202436698152
+},
+"call": "buyer_cap",
+"result": 186
+},
+{
+"args": {
+"buyer": 145,
+"liquidity": 93
+},
+"call": "both_caps",
+"result": 93
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 231,
+"price": 29728,
+"relists": 5,
+"units": 13
+},
+"call": "full_post",
+"result": 365985.8
+},
+{
+"args": {
+"deposit_24h": 231,
+"fallback": 3416.874613840686,
+"margin": 0.18071164299440445,
+"max_relists": 5,
+"price": 29728,
+"units": 13
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.5683691642482028,
+"window_buyers": 97.8335133054665
+},
+"call": "buyer_cap",
+"result": 55
+},
+{
+"args": {
+"buyer": 183,
+"liquidity": 24
+},
+"call": "both_caps",
+"result": 24
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1703,
+"price": 320114,
+"relists": 2,
+"units": 31
+},
+"call": "full_post",
+"result": 9423951.299999999
+},
+{
+"args": {
+"deposit_24h": 1703,
+"fallback": 62514.859597040915,
+"margin": 0.06629813765375958,
+"max_relists": 3,
+"price": 320114,
+"units": 31
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 50,
+"share": 0.5829725677792172,
+"window_buyers": 118.67022253930095
+},
+"call": "buyer_cap",
+"result": 19
+},
+{
+"args": {
+"buyer": 77,
+"liquidity": -2
+},
+"call": "both_caps",
+"result": 0
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6649,
+"price": 223034,
+"relists": 0,
+"units": 138
+},
+"call": "full_post",
+"result": 29239757.4
+},
+{
+"args": {
+"deposit_24h": 6649,
+"fallback": 22462.785565353843,
+"margin": 0.35760347938283205,
+"max_relists": 0,
+"price": 223034,
+"units": 138
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 40.914682718951106,
+"share": 0.8439410451655245,
+"window_buyers": 330.8824729321699
+},
+"call": "buyer_cap",
+"result": 238
+},
+{
+"args": {
+"buyer": 156,
+"liquidity": 157
+},
+"call": "both_caps",
+"result": 156
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6955,
+"price": 249003,
+"relists": 0,
+"units": 5
+},
+"call": "full_post",
+"result": 1182764.25
+},
+{
+"args": {
+"deposit_24h": 6955,
+"fallback": 235756.78089680785,
+"margin": 0.03403798291061605,
+"max_relists": 3,
+"price": 249003,
+"units": 5
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.3118936873875335,
+"window_buyers": 290.3274557705169
+},
+"call": "buyer_cap",
+"result": 90
+},
+{
+"args": {
+"buyer": 192,
+"liquidity": 136
+},
+"call": "both_caps",
+"result": 136
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 5713,
+"price": 74139,
+"relists": 2,
+"units": 169
+},
+"call": "full_post",
+"result": 11891590.45
+},
+{
+"args": {
+"deposit_24h": 5713,
+"fallback": 33297.425247483094,
+"margin": 0.2894285391980152,
+"max_relists": 3,
+"price": 74139,
+"units": 169
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.22521233301511304,
+"window_buyers": 110.39722698777564
+},
+"call": "buyer_cap",
+"result": 24
+},
+{
+"args": {
+"buyer": 109,
+"liquidity": 98
+},
+"call": "both_caps",
+"result": 98
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1798,
+"price": 321513,
+"relists": 1,
+"units": 188
+},
+"call": "full_post",
+"result": 57420423.8
+},
+{
+"args": {
+"deposit_24h": 1798,
+"fallback": 306935.3302158243,
+"margin": 0.11183455241082557,
+"max_relists": 2,
+"price": 321513,
+"units": 188
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 28.170083991252103,
+"share": 0.8796033119306385,
+"window_buyers": 56.75185072774611
+},
+"call": "buyer_cap",
+"result": 21
+},
+{
+"args": {
+"buyer": 124,
+"liquidity": 125
+},
+"call": "both_caps",
+"result": 124
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7648,
+"price": 222737,
+"relists": 1,
+"units": 69
+},
+"call": "full_post",
+"result": 14592762.35
+},
+{
+"args": {
+"deposit_24h": 7648,
+"fallback": 83374.61021422014,
+"margin": 0.1646889049050108,
+"max_relists": 1,
+"price": 222737,
+"units": 69
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 41.862766099655026,
+"share": 0.2729399557099852,
+"window_buyers": 309.34642185569237
+},
+"call": "buyer_cap",
+"result": 42
+},
+{
+"args": {
+"buyer": 85,
+"liquidity": 69
+},
+"call": "both_caps",
+"result": 69
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3109,
+"price": 11941,
+"relists": 0,
+"units": 129
+},
+"call": "full_post",
+"result": 1463369.55
+},
+{
+"args": {
+"deposit_24h": 3109,
+"fallback": 586.9088035480283,
+"margin": 0.33576433922843535,
+"max_relists": 4,
+"price": 11941,
+"units": 129
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 17,
+"share": 0.24305857706170028,
+"window_buyers": 56.18679480513493
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 14,
+"liquidity": 184
+},
+"call": "both_caps",
+"result": 14
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1370,
+"price": 181583,
+"relists": 1,
+"units": 7
+},
+"call": "full_post",
+"result": 1206156.95
+},
+{
+"args": {
+"deposit_24h": 1370,
+"fallback": 129267.73382243922,
+"margin": 0.06981600036791302,
+"max_relists": 0,
+"price": 181583,
+"units": 7
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0.06148249681797724,
+"share": 0.4339914238330116,
+"window_buyers": 156.40260022678368
+},
+"call": "buyer_cap",
+"result": 67
+},
+{
+"args": {
+"buyer": 87,
+"liquidity": 197
+},
+"call": "both_caps",
+"result": 87
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2566,
+"price": 59881,
+"relists": 4,
+"units": 160
+},
+"call": "full_post",
+"result": 9091648.0
+},
+{
+"args": {
+"deposit_24h": 2566,
+"fallback": 43202.872718200575,
+"margin": 0.11421048267348755,
+"max_relists": 5,
+"price": 59881,
+"units": 160
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.5313561194372706,
+"window_buyers": 183.04960578391615
+},
+"call": "buyer_cap",
+"result": 97
+},
+{
+"args": {
+"buyer": 80,
+"liquidity": 25
+},
+"call": "both_caps",
+"result": 25
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4635,
+"price": 217888,
+"relists": 5,
+"units": 52
+},
+"call": "full_post",
+"result": 10740492.2
+},
+{
+"args": {
+"deposit_24h": 4635,
+"fallback": 135471.00615189932,
+"margin": 0.23630010902731458,
+"max_relists": 4,
+"price": 217888,
+"units": 52
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 55,
+"share": 0.7140341306920021,
+"window_buyers": 224.4713020436603
+},
+"call": "buyer_cap",
+"result": 105
+},
+{
+"args": {
+"buyer": 1,
+"liquidity": 174
+},
+"call": "both_caps",
+"result": 1
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1021,
+"price": 449748,
+"relists": 2,
+"units": 195
+},
+"call": "full_post",
+"result": 83313775.0
+},
+{
+"args": {
+"deposit_24h": 1021,
+"fallback": 421725.68025801884,
+"margin": 0.1271283863454507,
+"max_relists": 5,
+"price": 449748,
+"units": 195
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 32,
+"share": 0.8009297341941859,
+"window_buyers": 86.32660010179167
+},
+"call": "buyer_cap",
+"result": 37
+},
+{
+"args": {
+"buyer": 28,
+"liquidity": 63
+},
+"call": "both_caps",
+"result": 28
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4451,
+"price": 82031,
+"relists": 2,
+"units": 36
+},
+"call": "full_post",
+"result": 2796558.1999999997
+},
+{
+"args": {
+"deposit_24h": 4451,
+"fallback": 29733.372384863924,
+"margin": 0.28495726227614815,
+"max_relists": 1,
+"price": 82031,
+"units": 36
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.35112985122908746,
+"window_buyers": 372.0651341589127
+},
+"call": "buyer_cap",
+"result": 130
+},
+{
+"args": {
+"buyer": 4,
+"liquidity": 44
+},
+"call": "both_caps",
+"result": 4
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 835,
+"price": 368837,
+"relists": 4,
+"units": 9
+},
+"call": "full_post",
+"result": 3150216.3499999996
+},
+{
+"args": {
+"deposit_24h": 835,
+"fallback": 275873.160180043,
+"margin": 0.1272409439767181,
+"max_relists": 1,
+"price": 368837,
+"units": 9
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 39.70820027312598,
+"share": 0.2564305960323088,
+"window_buyers": 144.62494285385273
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 29,
+"liquidity": 57
+},
+"call": "both_caps",
+"result": 29
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8278,
+"price": 284138,
+"relists": 4,
+"units": 11
+},
+"call": "full_post",
+"result": 2936130.1
+},
+{
+"args": {
+"deposit_24h": 8278,
+"fallback": 209905.20127622844,
+"margin": 0.1075867519621676,
+"max_relists": 1,
+"price": 284138,
+"units": 11
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.7035829632035402,
+"window_buyers": 212.26837260019403
+},
+"call": "buyer_cap",
+"result": 149
+},
+{
+"args": {
+"buyer": 179,
+"liquidity": 123
+},
+"call": "both_caps",
+"result": 123
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 680,
+"price": 451477,
+"relists": 2,
+"units": 180
+},
+"call": "full_post",
+"result": 77201207.0
+},
+{
+"args": {
+"deposit_24h": 680,
+"fallback": 204895.8229783354,
+"margin": 0.2462244268106502,
+"max_relists": 4,
+"price": 451477,
+"units": 180
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 29,
+"share": 0.9807028299381083,
+"window_buyers": 193.89925123229506
+},
+"call": "buyer_cap",
+"result": 161
+},
+{
+"args": {
+"buyer": 147,
+"liquidity": 6
+},
+"call": "both_caps",
+"result": 6
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2826,
+"price": 293951,
+"relists": 2,
+"units": 141
+},
+"call": "full_post",
+"result": 39369084.449999996
+},
+{
+"args": {
+"deposit_24h": 2826,
+"fallback": 228993.7424015628,
+"margin": 0.2843187186951026,
+"max_relists": 3,
+"price": 293951,
+"units": 141
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 39.85272972617866,
+"share": 0.4000009263911033,
+"window_buyers": 153.23844661312984
+},
+"call": "buyer_cap",
+"result": 21
+},
+{
+"args": {
+"buyer": 65,
+"liquidity": 101
+},
+"call": "both_caps",
+"result": 65
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3994,
+"price": 363962,
+"relists": 4,
+"units": 170
+},
+"call": "full_post",
+"result": 58763887.0
+},
+{
+"args": {
+"deposit_24h": 3994,
+"fallback": 311900.2125362116,
+"margin": 0.31191913697750745,
+"max_relists": 0,
+"price": 363962,
+"units": 170
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.2729759417472337,
+"window_buyers": 330.3469640397916
+},
+"call": "buyer_cap",
+"result": 90
+},
+{
+"args": {
+"buyer": 152,
+"liquidity": 0
+},
+"call": "both_caps",
+"result": 0
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7354,
+"price": 8415,
+"relists": 2,
+"units": 125
+},
+"call": "full_post",
+"result": 984573.25
+},
+{
+"args": {
+"deposit_24h": 7354,
+"fallback": 3476.227613095014,
+"margin": 0.4272744837009913,
+"max_relists": 2,
+"price": 8415,
+"units": 125
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 33.021229721873226,
+"share": 0.1591652164863116,
+"window_buyers": 203.22968041409487
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 7,
+"liquidity": 163
+},
+"call": "both_caps",
+"result": 7
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2191,
+"price": 321122,
+"relists": 1,
+"units": 144
+},
+"call": "full_post",
+"result": 43927298.6
+},
+{
+"args": {
+"deposit_24h": 2191,
+"fallback": 20235.239015318002,
+"margin": 0.4420807003420003,
+"max_relists": 1,
+"price": 321122,
+"units": 144
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 60,
+"share": 0.9207390667770139,
+"window_buyers": 192.81023320642709
+},
+"call": "buyer_cap",
+"result": 117
+},
+{
+"args": {
+"buyer": 20,
+"liquidity": 26
+},
+"call": "both_caps",
+"result": 20
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1235,
+"price": 218968,
+"relists": 3,
+"units": 197
+},
+"call": "full_post",
+"result": 40976156.199999996
+},
+{
+"args": {
+"deposit_24h": 1235,
+"fallback": 195230.31627872374,
+"margin": 0.4618584446592445,
+"max_relists": 3,
+"price": 218968,
+"units": 197
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 26,
+"share": 0.6465457426757296,
+"window_buyers": 44.05432633595385
+},
+"call": "buyer_cap",
+"result": 2
+},
+{
+"args": {
+"buyer": 20,
+"liquidity": 194
+},
+"call": "both_caps",
+"result": 20
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2566,
+"price": 440065,
+"relists": 3,
+"units": 86
+},
+"call": "full_post",
+"result": 35945612.5
+},
+{
+"args": {
+"deposit_24h": 2566,
+"fallback": 202777.45618699395,
+"margin": 0.1795079484396686,
+"max_relists": 3,
+"price": 440065,
+"units": 86
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 13.665274110095925,
+"share": 0.5105210859638517,
+"window_buyers": 386.29233681120314
+},
+"call": "buyer_cap",
+"result": 183
+},
+{
+"args": {
+"buyer": 66,
+"liquidity": 28
+},
+"call": "both_caps",
+"result": 28
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1145,
+"price": 94933,
+"relists": 4,
+"units": 107
+},
+"call": "full_post",
+"result": 9645359.45
+},
+{
+"args": {
+"deposit_24h": 1145,
+"fallback": 92301.18071503057,
+"margin": 0.1695634932436899,
+"max_relists": 2,
+"price": 94933,
+"units": 107
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 21,
+"share": 0.345425145606201,
+"window_buyers": 24.012056343215747
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 19,
+"liquidity": 118
+},
+"call": "both_caps",
+"result": 19
+},
+{
+"args": {
+"first_hours": 48,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+48,
+0
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 5425,
+"price": 171008,
+"relists": 1,
+"units": 11
+},
+"call": "full_post",
+"result": 1781608.5999999999
+},
+{
+"args": {
+"deposit_24h": 5425,
+"fallback": 146714.16018489507,
+"margin": 0.04261279457372086,
+"max_relists": 5,
+"price": 171008,
+"units": 11
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 19,
+"share": 0.8299642324930159,
+"window_buyers": 253.3350307390238
+},
+"call": "buyer_cap",
+"result": 191
+},
+{
+"args": {
+"buyer": 73,
+"liquidity": 181
+},
+"call": "both_caps",
+"result": 73
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4762,
+"price": 339509,
+"relists": 3,
+"units": 16
+},
+"call": "full_post",
+"result": 5146250.8
+},
+{
+"args": {
+"deposit_24h": 4762,
+"fallback": 290493.89673175506,
+"margin": 0.3270238233859857,
+"max_relists": 4,
+"price": 339509,
+"units": 16
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 7.071448545194626,
+"share": 0.14446807007305823,
+"window_buyers": 283.28890893383
+},
+"call": "buyer_cap",
+"result": 33
+},
+{
+"args": {
+"buyer": 156,
+"liquidity": 27
+},
+"call": "both_caps",
+"result": 27
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 5
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+],
+[
+144,
+5
+]
+]
+},
+{
+"args": {
+"deposit_24h": 2140,
+"price": 63217,
+"relists": 1,
+"units": 83
+},
+"call": "full_post",
+"result": 4982520.45
+},
+{
+"args": {
+"deposit_24h": 2140,
+"fallback": 27872.00026486195,
+"margin": 0.4108305826909019,
+"max_relists": 5,
+"price": 63217,
+"units": 83
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 16.09505464378439,
+"share": 0.9637267979073253,
+"window_buyers": 279.0348276800993
+},
+"call": "buyer_cap",
+"result": 252
+},
+{
+"args": {
+"buyer": 39,
+"liquidity": 38
+},
+"call": "both_caps",
+"result": 38
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6264,
+"price": 323551,
+"relists": 4,
+"units": 5
+},
+"call": "full_post",
+"result": 1511811.25
+},
+{
+"args": {
+"deposit_24h": 6264,
+"fallback": 307418.9608589789,
+"margin": 0.26460912006689946,
+"max_relists": 3,
+"price": 323551,
+"units": 5
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 21.03924359883715,
+"share": 0.75758836600408,
+"window_buyers": 86.61289259347411
+},
+"call": "buyer_cap",
+"result": 44
+},
+{
+"args": {
+"buyer": 100,
+"liquidity": 112
+},
+"call": "both_caps",
+"result": 100
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3995,
+"price": 13295,
+"relists": 0,
+"units": 51
+},
+"call": "full_post",
+"result": 644142.75
+},
+{
+"args": {
+"deposit_24h": 3995,
+"fallback": 10757.660615284145,
+"margin": 0.29863595488165023,
+"max_relists": 3,
+"price": 13295,
+"units": 51
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 15.936886554064088,
+"share": 0.8485765007700239,
+"window_buyers": 209.88000423323422
+},
+"call": "buyer_cap",
+"result": 162
+},
+{
+"args": {
+"buyer": 28,
+"liquidity": 93
+},
+"call": "both_caps",
+"result": 28
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 7768,
+"price": 191682,
+"relists": 5,
+"units": 162
+},
+"call": "full_post",
+"result": 29461019.799999997
+},
+{
+"args": {
+"deposit_24h": 7768,
+"fallback": 16811.807203148906,
+"margin": 0.04460688020487702,
+"max_relists": 2,
+"price": 191682,
+"units": 162
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.5105458786136137,
+"window_buyers": 232.08912898090293
+},
+"call": "buyer_cap",
+"result": 118
+},
+{
+"args": {
+"buyer": 92,
+"liquidity": 147
+},
+"call": "both_caps",
+"result": 92
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 8956,
+"price": 393480,
+"relists": 0,
+"units": 2
+},
+"call": "full_post",
+"result": 747612.0
+},
+{
+"args": {
+"deposit_24h": 8956,
+"fallback": 73315.89222618219,
+"margin": 0.351909810661725,
+"max_relists": 2,
+"price": 393480,
+"units": 2
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.2936501673332912,
+"window_buyers": 211.63878771360805
+},
+"call": "buyer_cap",
+"result": 62
+},
+{
+"args": {
+"buyer": 65,
+"liquidity": 122
+},
+"call": "both_caps",
+"result": 65
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6203,
+"price": 97188,
+"relists": 0,
+"units": 180
+},
+"call": "full_post",
+"result": 16619148.0
+},
+{
+"args": {
+"deposit_24h": 6203,
+"fallback": 48208.08888328247,
+"margin": 0.14172477796607352,
+"max_relists": 4,
+"price": 97188,
+"units": 180
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 45.111378958847126,
+"share": 0.26090010635176997,
+"window_buyers": 102.91266318741509
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 12,
+"liquidity": 7
+},
+"call": "both_caps",
+"result": 7
+},
+{
+"args": {
+"first_hours": 30,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+30,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6430,
+"price": 94410,
+"relists": 3,
+"units": 137
+},
+"call": "full_post",
+"result": 12268171.5
+},
+{
+"args": {
+"deposit_24h": 6430,
+"fallback": 41220.69004430636,
+"margin": 0.19980528246903245,
+"max_relists": 2,
+"price": 94410,
+"units": 137
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 0,
+"share": 0.48967681094856486,
+"window_buyers": 309.004069618105
+},
+"call": "buyer_cap",
+"result": 151
+},
+{
+"args": {
+"buyer": 149,
+"liquidity": 168
+},
+"call": "both_caps",
+"result": 149
+},
+{
+"args": {
+"first_hours": 2,
+"max_relists": 3
+},
+"call": "ladder",
+"result": [
+[
+2,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+]
+]
+},
+{
+"args": {
+"deposit_24h": 1494,
+"price": 454787,
+"relists": 3,
+"units": 21
+},
+"call": "full_post",
+"result": 9068518.65
+},
+{
+"args": {
+"deposit_24h": 1494,
+"fallback": 397501.5037897964,
+"margin": 0.3758004287093596,
+"max_relists": 3,
+"price": 454787,
+"units": 21
+},
+"call": "relist_gate",
+"result": false
+},
+{
+"args": {
+"below": 0,
+"share": 0.792433331728056,
+"window_buyers": 233.8581691457165
+},
+"call": "buyer_cap",
+"result": 185
+},
+{
+"args": {
+"buyer": 137,
+"liquidity": 200
+},
+"call": "both_caps",
+"result": 137
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 0
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+]
+]
+},
+{
+"args": {
+"deposit_24h": 3853,
+"price": 158809,
+"relists": 2,
+"units": 40
+},
+"call": "full_post",
+"result": 6027036.0
+},
+{
+"args": {
+"deposit_24h": 3853,
+"fallback": 25340.884859424572,
+"margin": 0.23532404719232985,
+"max_relists": 0,
+"price": 158809,
+"units": 40
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 44.46743493667326,
+"share": 0.5243540828017025,
+"window_buyers": 141.73756655760056
+},
+"call": "buyer_cap",
+"result": 29
+},
+{
+"args": {
+"buyer": 42,
+"liquidity": 82
+},
+"call": "both_caps",
+"result": 42
+},
+{
+"args": {
+"first_hours": 24,
+"max_relists": 4
+},
+"call": "ladder",
+"result": [
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+],
+[
+96,
+3
+],
+[
+120,
+4
+]
+]
+},
+{
+"args": {
+"deposit_24h": 4655,
+"price": 101315,
+"relists": 3,
+"units": 110
+},
+"call": "full_post",
+"result": 10573452.5
+},
+{
+"args": {
+"deposit_24h": 4655,
+"fallback": 55106.21066397691,
+"margin": 0.2533192728268601,
+"max_relists": 4,
+"price": 101315,
+"units": 110
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 40.422144086656004,
+"share": 0.43400174489072985,
+"window_buyers": 335.41538729823026
+},
+"call": "buyer_cap",
+"result": 105
+},
+{
+"args": {
+"buyer": 165,
+"liquidity": 126
+},
+"call": "both_caps",
+"result": 126
+},
+{
+"args": {
+"first_hours": 12,
+"max_relists": 2
+},
+"call": "ladder",
+"result": [
+[
+12,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+],
+[
+72,
+2
+]
+]
+},
+{
+"args": {
+"deposit_24h": 5990,
+"price": 415448,
+"relists": 1,
+"units": 137
+},
+"call": "full_post",
+"result": 54064567.199999996
+},
+{
+"args": {
+"deposit_24h": 5990,
+"fallback": 221184.40248338008,
+"margin": 0.16601030280448442,
+"max_relists": 2,
+"price": 415448,
+"units": 137
+},
+"call": "relist_gate",
+"result": true
+},
+{
+"args": {
+"below": 58,
+"share": 0.13627519956488027,
+"window_buyers": 44.27828065668602
+},
+"call": "buyer_cap",
+"result": 0
+},
+{
+"args": {
+"buyer": 5,
+"liquidity": 93
+},
+"call": "both_caps",
+"result": 5
+},
+{
+"args": {
+"first_hours": 8,
+"max_relists": 1
+},
+"call": "ladder",
+"result": [
+[
+8,
+0
+],
+[
+24,
+0
+],
+[
+48,
+1
+]
+]
+},
+{
+"args": {
+"deposit_24h": 6846,
+"price": 407804,
+"relists": 5,
+"units": 6
+},
+"call": "full_post",
+"result": 2290252.8
+},
+{
+"args": {
+"deposit_24h": 6846,
+"fallback": 379909.84290563385,
+"margin": 0.06767870433439421,
+"max_relists": 1,
+"price": 407804,
+"units": 6
+},
+"call": "relist_gate",
+"result": false
+}
+],
+"seed": 20261205
+}

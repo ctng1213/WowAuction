@@ -89,7 +89,7 @@ def action_text(row: tuple) -> str:
         row: (action_id, char_id, kind, key, qty, price, slot_ms, expected_net, parent_id, window_end_ms, status,
             chance 0-1 or None, peak_ms or None, source "vendor" | "ah" | None[, duration_h or None[, to_char[,
             paid copper or None[, limit_price, buy_timing "w" | "g", cheap_times, cheap_wait_h, stock_uses,
-            net_target copper]]]]).
+            net_target copper[, relists, value_kind "full" | None]]]]]).
 
     Returns:
         "id;kind;key;qty;price;atMs;net;parentId;windowEndMs;status;chance;peakMs;source;durationH;toChar;paid",
@@ -97,7 +97,8 @@ def action_text(row: tuple) -> str:
         toChar a mail's recipient and empty otherwise (C22, EX16), paid the copper net takes off for the units and
         empty for 0 (EX22); with the six timing values, six more fields (EX30): limitPrice;timing;reached;waitH;
         stockUses;netTarget, reached and waitH only on a buy that waits (a give-up shows no evidence), each empty when
-        it does not apply.
+        it does not apply; then, only on an action with relists or valued in full, two more (EX29): relists, empty
+        for 0, and valueKind, "f" when the money is the full value (SPEC §3.3.2) and empty for expected.
     """
     action_id, _, kind, key, qty, price, slot_ms, net, parent, window_end, status, chance, peak, source = row[:14]
     duration = row[14] if len(row) > 14 else None
@@ -111,6 +112,8 @@ def action_text(row: tuple) -> str:
         limit, timing, times, wait_h, stock_uses, net_target = row[17:23]
         waits = timing == "w"
         fields += [limit, timing, times if waits else None, wait_h if waits else None, stock_uses, net_target]
+    if len(row) > 23 and (row[23] or row[24] == "full"):          # an expected post without relists: as before
+        fields += [row[23] or None, "f" if row[24] == "full" else None]
     return ";".join(_field(v) for v in fields)
 
 

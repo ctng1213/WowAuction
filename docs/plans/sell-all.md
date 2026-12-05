@@ -1,6 +1,6 @@
 # Sell-all sizing: plan (2026-12-05)
 
-Status: **M1 built (81f1838), M2 built (487f138), spec merge + M3 built (8aa9d55), M4 built (the sell plan behind post_value), M5 built (flips, buys for later, crafts, disenchant values, missed peaks, positions and the pages read post_value)**; next M6–M8. **Standing approval (the user, 2026-12-05)** for this batch's milestone commits on the branch; outward steps (push, PR, cloud deploy, pre-release) still wait for the user.
+Status: **M1 built (81f1838), M2 built (487f138), spec merge + M3 built (8aa9d55), M4 built (the sell plan behind post_value), M5 built (flips, buys for later, crafts, disenchant values, missed peaks, positions and the pages read post_value), M6 built (the addon's twin, export 14, schema 37)**; next M7–M8. **Standing approval (the user, 2026-12-05)** for this batch's milestone commits on the branch; outward steps (push, PR, cloud deploy, pre-release) still wait for the user.
 
 ## 0. The objective
 
@@ -90,6 +90,7 @@ Decided during execution (Opus, recorded for the wrap-up):
 - **E16 (M5), the document stays as it is (S3); the desktop values it at its entry points.** `intel.contract.valued` replaces each item's `sell_value` by `unit_value` (post price × 0.95, a falling item's expected value kept) for the plan run, the pages, the position pass and the hourly status pass; under "expected" it returns the document's items untouched.
 - **E17 (M5), the Craft page counts the buyer room like the plan.** A product's crafts are `min(buyer cap, liquidity cap)` less what you hold or list (`pages._buyer_room`: others' units at or under the post price plus yours count as below it); with no sales rate, 1 (decision 5). Its value is the full value; no relists (P6).
 - **E18 (M5), alongside the timed-buys batch (PR #189, `docs/plans/timed-buys.md`; the order the user set 2026-12-05):** M1's measured-undercut scenario is **D128**, not D120 (main's D120 is Forget character, #187). IDs the timed-buys batch holds and this batch never uses: TB1–TB14, PI26, PI27, S31, BZ77, BZ78, FM96, CD43–CD49, EX30, D124–D127, A126–A128, UI35; main has FM97 (#188). A migration here takes 37 (timed buys took 36) and appends action columns after `net_target` in both `actions` and `plan_new`. TB4 takes `EXPORT_VERSION` 13, so **M6 takes 14** and appends `relists;valueKind` after timed buys' action fields (limitPrice;timing;reached;waitH;stockUses;netTarget). **M6 and M7 wait until TB4 has merged**, then rebase on it (expect mechanical conflicts in `engine/plan.py` PlanAction, `recommend/plan.py` plan_rows and `recommend/store.py` stage_plan) and regenerate the goldens and the whole-plan snapshot on top of it.
+- **E19 (M6), what M6 found.** (a) C4 was wrong for the export: `export_plan` reads the stored `actions`, not the run's plan, so `relists` and `value_kind` are columns of database schema 37 in `actions` and `plan_new` (S32; LESSONS 2026-12-05); a row carries the two fields only when it has a relist or is valued in full, so every other row keeps its 22 fields. (b) The `B` row exports the buyer room `floor(buyer_share × B + 10⁻⁹)` per start hour, not the buyers: smaller, and for whole units below `floor(x − n) = floor(x) − n`, so the addon's cap equals the desktop's exactly; rows are for the shortlist only, from `generatedAt`'s hour, inside the checksum. (c) The addon values by the file's rule (`Options.UnitValue`, as `contract.unit_value`: hold values, disenchant mats, Reselect's sale delta) and sizes only where it has a room (`Options.FullRoom`); a priced item with a known rate and no row this hour keeps the expected rule for that post. (d) `Engine/Portfolio.lua` needed no change: the candidates' values are exported by the desktop, which already reads `post_value` (M5). (e) C5: an addon refuses a file of another `EXPORT_VERSION` with FM34's or FM35's line, so an export-14 file never meets an export-13 addon's decoder; FM95 covers the fields' absence within 14 (a hand-edited or partial file). (f) Merged main (timed buys TB4) into the branch instead of rebasing, so no commit was rewritten.
 
 **The user's answers after M4's runs (2026-12-05):**
 
@@ -226,7 +227,7 @@ Files: `addon/AHProfit/Engine/Sizing.lua`, `tests/addon/Engine/Sizing_spec.lua`,
 
 Scenarios, new:
 
-- **EX29** `EXPORT_VERSION` 13: the header's `postValue`; each item row's buyers-per-window string (24 start hours, at the post price) and falling flag; plan actions ending in `relists;valueKind`.
+- **EX29** `EXPORT_VERSION` 14 (E18): the header's `postValue`; each item row's buyers-per-window string (24 start hours, at the post price) and falling flag; plan actions ending in `relists;valueKind`.
 - **A122** the live reprice sizes by the exported buyers less `Live.Ahead`.
 - **A123** `CraftCap` and Reselect under full value.
 - **A124** a falling item keeps `ExpectedPost`.
@@ -242,7 +243,7 @@ Scenarios, new:
 | Regenerate the property and Lua fixtures | Sonnet · mechanical |
 
 - **Verify:** `tools/verify.ps1 -Bench`. The snapshot moves as EX29 predicts (version, the new fields, `postValue = "expected"`); reviewed. Report the market file's size against 3 MB.
-- **Commit:** `Sell-all M6: the addon's sizing twin and export 13 (EX29, A122–A124, FM95)`
+- **Commit:** `Sell-all M6: the addon's sizing twin and export 14 (EX29, A122–A124, FM95, S32)`
 
 ### M7. Turn it on: the numbers and the words
 
@@ -281,7 +282,7 @@ Scenarios:
 
 - **The intelligence document: no change** (`INTEL_SCHEMA_VERSION` stays 19). `sell_value` stays `E_post` per unit and `chance` stays the reference stack's. An installed desktop that lags `main` keeps reading the cloud's document with the meanings it knows. The rule for this batch: never change what an existing document field means; a later need adds a field under schema 20 through `ADDED_IN`.
 - **M2 changes the document's numbers, not its shape.** Until the desktop is updated its own `plan.post_chance` uses the old tail while the cloud's chances use the new one: a difference in chances, no break.
-- **`EXPORT_VERSION` 12 → 13, once, in M6**, on both sides in one commit. The app installs its addon at every start (SPEC §3.7.7), so a release carries both halves. An older addon shows FM35's message until then.
+- **`EXPORT_VERSION` 13 → 14, once, in M6** (timed buys took 13, E18), on both sides in one commit. The app installs its addon at every start (SPEC §3.7.7), so a release carries both halves. An older addon shows FM35's message until then.
 - **The file states its mode** (`postValue`). The addon follows the file, so an addon from M6 against a file built in expected mode stays consistent with the dashboard.
 - **Do not deploy an addon from `main` onto the installed release** between M6 and the pre-release: test on the installed release's tag.
 - **`sellValue` in the market file keeps its meaning** (expected). The addon computes full value with `Fees.SaleNet`.

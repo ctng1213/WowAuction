@@ -1,5 +1,11 @@
-"""Tests for ahsync/engine/sizing.py: full value and sizing (SPEC §3.3.2, SZ1-SZ10, PI24, PI25)."""
+"""Tests for ahsync/engine/sizing.py: full value and sizing (SPEC §3.3.2, SZ1-SZ10, PI24, PI25).
+
+The ported functions' scenarios are shared with addon/AHProfit/Engine/Sizing.lua (tests/scenarios/sizing.json, M6).
+"""
 from __future__ import annotations
+
+import json
+from pathlib import Path
 
 import pytest
 
@@ -13,6 +19,34 @@ FLAT = sp.FLAT_HOW
 EIGHT = range(0, 8)                                   # posting now: 8 whole hours
 SOLD_CURVE = (60, 80, 90, 100, 120, 150, 200)         # P28's curve
 SIZING_SEED = 20261205
+ROOT = Path(__file__).resolve().parents[3]
+SHARED = json.loads((ROOT / "tests" / "scenarios" / "sizing.json").read_text(encoding="utf-8"))
+
+
+def run(call: str, args: dict) -> object:
+    """Run one shared scenario's or LP1 case's call, a ladder as [hours, relists] pairs (as JSON holds it).
+
+    Args:
+        call: The sizing function's name.
+        args: Its keyword arguments.
+
+    Returns:
+        What the engine returns.
+    """
+    result = getattr(sz, call)(**args)
+    return [[r.hours, r.relists] for r in result] if call == "ladder" else result
+
+
+@pytest.mark.parametrize("s", SHARED, ids=lambda s: f"{s['id']} {s['name']}")
+def test_shared_sizing_scenarios(s):
+    assert run(s["call"], s["args"]) == s["expect"], s["why"]
+
+
+def test_LP1_committed_property_cases_match_python():
+    import tools.gen_properties as gen
+    path = ROOT / "tests" / "properties" / "sizing.json"
+    seed, fresh = gen.build()["sizing"]
+    assert json.loads(path.read_text(encoding="utf-8")) == json.loads(json.dumps({"seed": seed, "cases": fresh})),         "tests/properties/sizing.json is stale: run python tools/gen_properties.py"
 
 
 def mover(direction: str, state: str) -> Mover:
