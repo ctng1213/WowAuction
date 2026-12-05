@@ -172,7 +172,7 @@ flowchart TD
   Export -->|/reload| Addon[Addon: Movers tab, tooltip line,<br/>login notice · UI/MoversView.lua · planned AM2–AM3]
 ```
 
-**Timed mat buys (SPEC §3.4B When mats are bought, §3.4F.10; `docs/plans/timed-buys.md`; TB1 built, TB2–TB4 planned): the buy advice's path.** One pure rule, three new fields on the summary contract, six columns on the plan's actions. The plan stays stateless: every full refresh decides again.
+**Timed mat buys (SPEC §3.4B When mats are bought, §3.4F.10; `docs/plans/timed-buys.md`; TB1–TB4 built): the buy advice's path.** One pure rule, three new fields on the summary contract, six columns on the plan's actions. The plan stays stateless: every full refresh decides again.
 
 ```mermaid
 flowchart TD
@@ -181,9 +181,9 @@ flowchart TD
   Doc -->|CloudFront, the existing poll| IntelLocal[(intel store)]
   IntelLocal --> Plan[craft_plan.chain_actions + buy_timing.advise<br/>buy now, give up or wait; split buys; net_target;<br/>built TB2 · cooldown stock uses<br/>(stock_plan, kept held mats) built TB3]
   Plan --> Actions[(actions: limit_price, buy_timing, cheap_times,<br/>cheap_wait_h, stock_uses, net_target<br/>database schema 36 · built TB2)]
-  Actions --> Pages[Do next, Week, the Craft page:<br/>buy advice lines, the second profit · planned TB4]
-  Actions --> Export[export/plan_lua.py<br/>six trailing action fields · planned TB4]
-  Export -->|/reload| Addon[Addon: Craft tab, Portfolio row,<br/>Shopping list · planned TB4]
+  Actions --> Pages[Do next, Week, the Craft page:<br/>plan_chains.advice_line, target_cells · built TB4]
+  Actions --> Export[export/plan_lua.py<br/>six trailing action fields, export 13 · built TB4]
+  Export -->|/reload| Addon[Addon: Craft tab, Portfolio row,<br/>Shopping list · UI/BuyAdvice.lua · built TB4]
 ```
 
 ## 3. Player data flow: the game to positions, history and rates
@@ -459,3 +459,4 @@ Nothing is rebuilt at promotion: friends get exactly the files the user tested. 
 - 2026-12-04: Sudden movers in the addon, spec merge (SPEC §3.5 The movers, §4.3 Movers; `docs/plans/addon-movers.md`, AM1–AM4 planned): §2's movers path gains two planned nodes: the export copies the staged page's 50g rows into `MarketIntelligence.lua` (`MV`, `EXPORT_VERSION` 12), and the addon draws them in a Movers tab, a tooltip line and a login notice. A contract change on the market file; no new table, source, page or endpoint.
 - 2026-12-05: Sudden movers in the addon AM1 built: `movers_view.stage` makes the addon's row strings (`addon_row`) beside the page; `export/addon_files.mover_rows` copies them into `MarketIntelligence.lua`'s `MV` (`EXPORT_VERSION` 12, inside the checksum); `Core/Market.lua` decodes both lists once when first asked (`Market.Movers`, `Market.MoverOf`), skipping a row it can't read (FM94). Nothing draws them yet (AM2–AM3).
 - 2026-12-05: Timed mat buys spec merge (SPEC §3.4B When mats are bought, §3.4F.10; `docs/plans/timed-buys.md`, TB1–TB4 planned): §2 gains the buy advice's path as planned nodes: `engine/buy_timing.py` (`cheap_facts` in the analysis, `decide` in the plan), summary schema 20's `cheap_seen_ms`, `cheap_times7` and `cheap_wait_h`, six `actions` columns (database schema 36) and six trailing fields on the plan file's action rows.
+- 2026-12-05: Timed mat buys TB4 built: the plan file's action rows end in the six timing fields (`EXPORT_VERSION` 13); `plan_chains.advice_line`, `wait_when` and `target_cells` write the buy lines and the second profit for Do next, Week and the Craft page; the addon's `UI/BuyAdvice.lua` writes them from the live scan's price (`WindowLines.NowPrice`) for the Craft tab, the Portfolio row and the Shopping list. No new component or table.

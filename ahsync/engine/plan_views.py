@@ -18,7 +18,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from ahsync.engine.plan_chains import (LEFT_OUT, Arriving, ViewAction, by_chain, carrier_of, chain_id, chain_lines,
-                                       clock, folded, role, row_money, short_name)
+                                       clock, folded, role, row_money, short_name, target_cells)
 from ahsync.engine.views import MarketActivity, market_activity, money, risk, round_half_up, signed_money
 from ahsync.engine.sell_record import Record
 
@@ -188,17 +188,20 @@ def _row(a: ViewAction, c: Cells, look: ItemLook, total_gold: int, offset_ms: in
 
     Returns:
         Row dict with display cells, the chain's lines and numeric sort keys; a craft row's Each and Total are its
-        chain's mat gold per craft and in all, its risk the chain's gold at risk (plan_chains.row_money, D62).
+        chain's mat gold per craft and in all, its risk the chain's gold at risk (plan_chains.row_money, D62); a craft
+        whose mats wait has its second profit and hover ("net_target", "net_hover"), else both None (D124).
     """
     each, total, spend = row_money(a, c.chain)
     risk_text, amber = risk(spend, total_gold)
     m = _activity(look, c.p)
     day, hour = clock(a.at_ms, offset_ms)
     net = c.net
+    target, hover = target_cells(net, a.net_target)       # a craft whose mats wait (D124)
     return {
         "id": a.action_id, "action": a.kind, "item": look.name, "quality": look.quality, "qty": a.qty,
         "each": each, "total": total, "lines": list(c.lines),
-        "net": "—" if net is None else signed_money(net), "net_class": "pos" if (net or 0) > 0 else "neg" if (net or 0) < 0 else "",
+        "net": "—" if net is None else signed_money(net), "net_target": target, "net_hover": hover,
+        "net_class": "pos" if (net or 0) > 0 else "neg" if (net or 0) < 0 else "",
         "chance": m.chance, "chance_note": m.chance_note, "confidence": m.confidence, "dot": m.dot, "sales": m.sales,
         "supply": m.supply, "days": m.days, "risk": risk_text, "risk_amber": amber,
         "character": short_name(a.char_id), "day": day, "time": hour, "status": a.status, "note": c.note,

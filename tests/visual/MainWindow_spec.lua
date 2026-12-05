@@ -120,6 +120,34 @@ describe("MainWindow layout", function()
     assert_eq({ ui.rows[1].cells.craft.mats:GetText(), ui.rows[2].note:GetText() }, { "—", "use 6 owned Copper Bar" })
   end)
 
+  it("UI35 the Craft tab with a waiting buy, its profit at the target and a cooldown's stock lines", function()
+    Stubs.Reset()
+    local names = { [4304] = "Thick Leather", [14341] = "Rune Thread", [15564] = "Thick Armor Kit",
+                    [12363] = "Arcane Crystal", [12359] = "Thorium Bar", [12360] = "Arcanite Bar" }
+    for key, name in pairs(names) do Stubs.ITEM_NAMES[key] = name end
+    UIWorld.Market({ [4304] = UIWorld.Item(13500, 86, 40), [15564] = UIWorld.Item(400000, 80, 6),
+                     [12363] = UIWorld.Item(330000, 80, 10), [12359] = UIWorld.Item(10000, 80, 30),
+                     [12360] = UIWorld.Item(450000, 80, 4) }, NOW)
+    UIWorld.Plan({
+      { id = "b", kind = "buy", key = 4304, qty = 20, price = 13500, at = NOW, net = 0, limit = 12000, timing = "w",
+        reached = 6, waitH = 5 },
+      { id = "v", kind = "buy", key = 14341, qty = 2, price = 5000, at = NOW, net = 0, parent = "b", vendor = true },
+      { id = "c", kind = "craft", key = 15564, qty = 1, at = NOW + 60000, net = 21000, parent = "b", netTarget = 51000 },
+      { id = "p", kind = "post", key = 15564, qty = 1, price = 400000, at = NOW + 120000, net = 21000, parent = "b", chance = 90 },
+      { id = "x1", kind = "buy", key = 12363, qty = 1, price = 330000, at = NOW, net = 0 },
+      { id = "x2", kind = "buy", key = 12359, qty = 1, price = 10000, at = NOW, net = 0, parent = "x1" },
+      { id = "x3", kind = "buy", key = 12363, qty = 3, price = 330000, at = NOW, net = 0, parent = "x1", stockUses = 3 },
+      { id = "x4", kind = "buy", key = 12359, qty = 3, price = 10000, at = NOW, net = 0, parent = "x1", stockUses = 3 },
+      { id = "x5", kind = "craft", key = 12360, qty = 1, at = NOW + 60000, net = 110000, parent = "x1" } })
+    Stubs.Login()
+    Stubs.Slash("/ahp")
+    AHProfit.MainWindow.ShowTab("craft")
+    local ui = AHProfit.MainWindow.Frames()
+    ui.frame:SetSize(560, 360)
+    Layout.Golden("UI35_timed_buys", ui.frame)
+    for key in pairs(names) do Stubs.ITEM_NAMES[key] = nil end
+  end)
+
   it("UI14 a note starts where the Item column starts: under the item on Craft, after the badge on Portfolio", function()
     local note, item = NoteAndItem(CraftWindow(), "craft")
     assert_eq({ note, item }, { item, item }, "Craft: the first column")

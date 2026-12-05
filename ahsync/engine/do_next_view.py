@@ -24,7 +24,7 @@ from ahsync.engine.allocation import PortfolioPlan
 from ahsync.engine.eligibility import reason_code
 from ahsync.engine.market_lines import delta_span, line_parts, window_text
 from ahsync.engine.plan import slot_price
-from ahsync.engine.plan_chains import short_name
+from ahsync.engine.plan_chains import short_name, target_cells, wait_when
 from ahsync.engine.portfolio import accounting
 from ahsync.engine.portfolio_view import (ACTION_OF, OppRow, PortfolioInputs, _Ctx, excluded_order, opportunity_rows,
                                           portfolio_view, reason_detail, risk_percent, sale_text, opp_cells,
@@ -129,6 +129,25 @@ def _span(plan: PortfolioPlan, opp: str) -> list[int]:
         if o == opp:
             return list(range(first, end))
     return []
+
+
+def _timed_fact(plan: PortfolioPlan, span: Sequence[int], ctx: _Ctx) -> dict:
+    """A funded craft's buy advice for Do next (SPEC §3.4D.11, D124): its first waiting mat and its profit at the target.
+
+    Args:
+        plan: The run's plan.
+        span: Its opportunity's action indexes.
+        ctx: The build (item names).
+
+    Returns:
+        {"wait_when": "buy Thick Leather at or under 1g 20s (now 1g 35s)" or None, "net_target": copper or None};
+        "now" is the buy's own price, today's ask when the plan ran (T8).
+    """
+    acts = [plan.actions[i] for i in span]
+    buy = next((a for a in acts if a.kind == "buy" and a.buy_timing == "w" and a.limit_price is not None), None)
+    target = next((a.net_target for a in acts if a.kind == "craft" and a.net_target is not None), None)
+    when = None if buy is None else wait_when(ctx.look(buy.key, str(buy.key)).name, buy.limit_price, buy.price)
+    return {"wait_when": when, "net_target": target}
 
 
 def _funded_fact(r: OppRow, ctx: _Ctx, waiting: str | None) -> dict:
@@ -383,7 +402,7 @@ def stage(inp: DoNextInputs) -> dict:
     rows: list[dict] = []
     for r in funded:                                 # only a plan has funded rows
         span = _span(plan, r.opp)
-        rows.append(_funded_fact(r, ctx, _waits_for(plan, span, r, ctx)))
+        rows.append({**_funded_fact(r, ctx, _waits_for(plan, span, r, ctx)), **_timed_fact(plan, span, ctx)})
         rows += _mail_facts(plan, r, span, ctx)
     positions, waiting, reconcile = _position_facts(ctx)
     strip = _strip(ctx)
@@ -455,7 +474,8 @@ def _funded_row(f: dict, now_ms: int, offset_ms: int, t: dict | None, lead: int)
         lead: post_lead_hours.
 
     Returns:
-        The Row: a buy whose hour is still to come is timed, ready at that hour, with what its units cost now.
+        The Row: a buy whose hour is still to come is timed, ready at that hour, with what its units cost now; a craft
+        whose mat waits for its target keeps its place and reads the wait as its When (D124).
     """
     ready, timed, start = f["ready_ms"], None, None
     if f["buy_ms"] is not None and f["buy_ms"] > now_ms:
@@ -465,9 +485,9 @@ def _funded_row(f: dict, now_ms: int, offset_ms: int, t: dict | None, lead: int)
         start = f"buy {slot}"
     if f["waiting"]:
         start = f"craft when the {f['waiting']} arrives"
+    when = f.get("wait_when") or "sell " + sale_text(f["sale_ms"], now_ms, offset_ms)   # a waiting mat (D124)
     return dn.Row(f["id"], f["char"], f["action"], f["item"], f["key"], f["qty"], f["cost"], f["net"], f["rank_net"],
-                  f["sale_ms"], f["chance"], ready, f["waiting"],
-                  "sell " + sale_text(f["sale_ms"], now_ms, offset_ms), timed=timed,
+                  f["sale_ms"], f["chance"], ready, f["waiting"], when, timed=timed,
                   path=_path(start, f["sale_ms"], t, now_ms, offset_ms, lead), stock=f["stock"])
 
 
@@ -598,13 +618,16 @@ def row_cells(p: dn.Placed, f: dict, t: dict | None, now_ms: int, offset_ms: int
     Returns:
         The cells: badge, item, qty, character, cost, net, the chance cells, When, its extra line, a Later row's
         path, the plan note and the Details columns (Strategy, Each, Sales/day, Supply, Risk), Skip's action id,
-        the best-times hover and the values the assistant sorts by (net, cost, chance; None sorts last).
+        the best-times hover and the values the assistant sorts by (net, cost, chance; None sorts last); a craft whose
+        mats wait adds its second profit and hover ("net_target", "net_hover"; None otherwise, D124).
     """
     r = p.row
     net = None if p.net is None else round_half_up(p.net)
+    target, hover = target_cells(p.net, f.get("net_target"))       # D124: never sorted or totalled
     cells = f.get("cells") or {**NO_CELLS, "strategy": "Position" if r.position else "Mail"}
     return {**cells, "action": r.action, "item": r.item, "quality": f["quality"], "qty": r.qty,
             "character": short_name(r.char_id), "cost": money(p.cost), "net": "—" if net is None else signed_money(net),
+            "net_target": target, "net_hover": hover,
             "net_class": "" if not net else "pos" if net > 0 else "neg", "when": p.when, "why": p.why,
             "path": None if p.now else r.path, "note": plan_note(p, f, now_ms, offset_ms), "skip": f.get("skip") or "",
             "best": best_times(r, t, now_ms, offset_ms, max_trend_total),

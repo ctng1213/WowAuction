@@ -568,8 +568,8 @@ const VIEWS = {
     note: `<b>Craft</b>: the recipes the character you're playing knows that pay right now (SPEC §4.3, A27). AHSync's planned crafts come first (source <b>Plan</b>, A63): one row per chain for its final product, with every mat buy and intermediate craft, so each CRAFT buy on the AH panel's Shopping list is under one of them (Shopping totals an item's buys across chains, A65). The addon's own options follow. Each is costed on its own against what you carry (less what you keep for yourself); the Portfolio tab's Today section shares the mats out, best craft first. <b>Source</b>: <b>Owned</b> (all from your bags), <b>AH</b> (all bought) or <b>Mixed</b>. <b>Mats</b> = gold for the mats to buy at the AH's current prices, "—" when you own them all. Profit counts owned mats at their hold value; crafts stop where one more would lose money. The dashboard's Craft page adds who knows it, crafted reagents (chains) and cooldowns across characters.`,
     html: () => `<table>${head([['Product'], ['Source'], ['×', 1], ['Mats', 1], ['Profit', 1], ...PAIR, ['Risk', 1]])}
       ${cr('Bronze Bar', 1, 'Plan', 44, 11132, 3868, 'buy 22 Copper Ore on the AH · 50s 82c<br>buy 22 Tin Ore on the AH · 60s 50c<br>craft 22 Copper Bar first<br>craft 22 Tin Bar first<br>post Sun 23:56, for the 19:00 peak')}
-      ${cr('Thick Armor Kit', 1, 'Plan', 4, 280000, 21000, 'buy 20 Thick Leather at or under 1g 20s (now 1g 35s) · reached 6 times in the last 7 days, usually within 5 h<br>buy 2 Rune Thread from a vendor · 1g<br>(planned TB4, A126; a scan at or under 1g 20s reads as a normal buy, A127)', 51000, "Profit if the waiting mats are bought at their target price. Today's prices give +2g 10s.")}
-      ${cr('Transmute: Arcanite', 3, 'Plan', 1, 340000, 110000, 'buy 1 Arcane Crystal on the AH · 33g<br>buy 1 Thorium Bar on the AH · 1g<br>also buy 3 Arcane Crystal for the next 3 uses · 99g<br>also buy 3 Thorium Bar for the next 3 uses · 3g<br>(planned TB3–TB4: stock carries no profit)')}
+      ${cr('Thick Armor Kit', 1, 'Plan', 4, 280000, 21000, 'buy 20 Thick Leather at or under 1g 20s (now 1g 35s)<br>&nbsp;&nbsp;reached 6 times in the last 7 days, usually within 5 h<br>buy 2 Rune Thread from a vendor · 1g<br>(built TB4, A126, UI35; a scan at or under 1g 20s reads as a normal buy, A127)', 51000, "Profit if the waiting mats are bought at their target price. Today's prices give +2g 10s.")}
+      ${cr('Transmute: Arcanite', 3, 'Plan', 1, 340000, 110000, 'buy 1 Arcane Crystal on the AH · 33g<br>buy 1 Thorium Bar on the AH · 1g<br>also buy 3 Arcane Crystal for the next 3 uses · 99g<br>also buy 3 Thorium Bar for the next 3 uses · 3g<br>(built TB3–TB4: stock carries no profit)')}
       ${cr('Copper Rod', 1, 'Mixed', 3, 2000, 5600, 'use 4 owned Copper Bar<br>buy 2 Copper Bar on the AH · 20s')}
       ${cr('Heavy Grinding Stone', 1, 'Owned', 4, null, 134, 'use 8 owned Heavy Stone')}
       ${cr('Linen Belt', 1, 'Mixed', 2, 150, 28, 'use 10 owned Linen Cloth<br>buy 2 Coarse Thread from a vendor · 20c')}
@@ -632,12 +632,13 @@ function pfWeekRow([a, n, q, qty, plan, e, sale, cash, status]) {
 function de(n, ilvl, buy, mats, ev, profit, live) {
   return `<tr class="row"><td>${item(n, 2, 120)}</td><td class="num">${ilvl}</td><td class="num">${money(buy)}</td><td class="muted">${mats}</td><td class="num">${money(ev)}</td><td class="num">${net(profit)}</td>${pair(n)}<td class="num">${risk(buy)}</td><td class="${live === '✓' ? 'pos' : 'muted'}">${live}</td></tr>`;
 }
-// target: the profit if the waiting mats are bought at their target price (planned TB4, A126), a second line under the profit.
+// target: the profit if the waiting mats are bought at their target price (built TB4, A126, UI35): the row's first
+// note line, with its hover; the list's note lines never wrap at 560 px, so the evidence is a note line of its own.
 function cr(n, q, src, crafts, mats, profit, note, target, targetHover) {
   const srcColor = src.startsWith('Owned') ? 'pos' : src.startsWith('AH') ? 'amber' : '';
-  const atTarget = target === undefined ? '' : `<br><span class="muted" title="${targetHover}">${money(target, true)} at the target</span>`;
-  return `<tr class="row"><td>${item(n, q, 150)}</td><td class="${srcColor}">${src}</td><td class="num">×${crafts}</td><td class="num">${money(mats)}</td><td class="num">${net(profit)}${atTarget}</td>${pair(n)}<td class="num">${risk(mats || 0)}</td></tr>`
-    + (note ? `<tr class="record"><td colspan="8">${note}</td></tr>` : '');
+  const atTarget = target === undefined ? '' : `<span title="${targetHover}">${money(target, true)} at the target</span><br>`;
+  return `<tr class="row"><td>${item(n, q, 150)}</td><td class="${srcColor}">${src}</td><td class="num">×${crafts}</td><td class="num">${money(mats)}</td><td class="num">${net(profit)}</td>${pair(n)}<td class="num">${risk(mats || 0)}</td></tr>`
+    + (note || atTarget ? `<tr class="record"><td colspan="8">${atTarget}${note}</td></tr>` : '');
 }
 function fl(n, q, qty, buy, sell, slot, profit, note) {
   return `<tr class="row"><td>${item(n, q, 140)}</td><td class="num">×${qty}</td><td class="num">${money(buy)}</td><td class="num">${money(sell)}</td><td class="muted">${slot}</td><td class="num">${net(profit)}</td>${pair(n).split('</td>')[0]}</td><td class="num">${risk(buy * qty)}</td></tr>`

@@ -29,7 +29,8 @@ AHPanel.COLUMNS = {
            { "Est. profit", 172, 64, "RIGHT", "postNet" }, { "Chance", 238, 46, "RIGHT", "chance" } },
 }
 AHPanel.ICONS = { found = "Interface\\RaidFrame\\ReadyCheck-Ready", gone = "Interface\\RaidFrame\\ReadyCheck-NotReady",
-                  checking = "Interface\\RaidFrame\\ReadyCheck-Waiting" }
+                  checking = "Interface\\RaidFrame\\ReadyCheck-Waiting",
+                  waiting = "Interface\\RaidFrame\\ReadyCheck-Waiting" }     -- a buy waiting for its target (A126)
 local FLAT = "Interface\\Buttons\\WHITE8X8"
 local GOLD, MUTED, BORDER = { 1, 0.82, 0 }, { 0.56, 0.54, 0.49 }, { 0.42, 0.35, 0.2 }
 local WHITE = { 1, 1, 1 }
@@ -54,7 +55,9 @@ AHPanel.BAR_WIDTH = 280             -- the Full scan bar, px (A43)
 local function LookOf(key)
   local saved = (DB.Get() or {}).itemNames
   local name, quality = Adapter.ItemInfo(VM.BaseItemId(key))
-  return VM.Look(key, Market.Item(key), saved and saved[key], name, quality)
+  local look = VM.Look(key, Market.Item(key), saved and saved[key], name, quality)
+  look.now = AHProfit.WindowLines.NowPrice(key)                 -- what a waiting buy compares with its target (A127)
+  return look
 end
 
 --- Live levels for an item, or nil when nothing newer than the market file has been seen.
@@ -67,19 +70,22 @@ end
 
 --- What to shop for: this character's planned buys, then disenchant targets your enchanter can do.
 ---@param charId string
----@return table[]  { key, qty (still to buy), price, why ("craft" | "flip" | "de" | nil) }
+---@return table[]  { key, qty (still to buy), price, why ("craft" | "flip" | "de" | nil), wait (a buy waiting for its
+---                  target: its own row, A126) }
 local function Targets(charId)
   local out, seen = {}, {}
   local actions = Plan.CharacterActions(charId)
   for _, a in ipairs(actions) do
     -- a.qty is already less what your confirmed purchases since the plan bought (A39, FM18)
     if a.kind == "buy" and a.price and not a.vendor then                         -- vendor buys: not the AH (A32)
-      local row = seen[a.key]
+      local id = a.timing == "w" and ("w" .. a.key) or a.key                     -- the waiting part of a split buy
+      local row = seen[id]
       if row then                                                                -- every planned buy of it (A65)
         row.qty, row.price = row.qty + a.qty, math.min(row.price, a.price)
       else
-        row = { key = a.key, qty = a.qty, price = a.price, why = VM.BuyReason(a, actions) }
-        out[#out + 1], seen[a.key] = row, row
+        row = { key = a.key, qty = a.qty, price = a.price, why = VM.BuyReason(a, actions),
+                wait = a.timing == "w" and a or nil }
+        out[#out + 1], seen[id] = row, row
       end
     end
   end

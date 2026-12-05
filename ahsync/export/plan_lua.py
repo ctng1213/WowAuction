@@ -4,7 +4,7 @@
       schemaVersion, exportVersion, generatedAt, checksum, basedOnUntil,
       ingestedUntil = { [charId] = ms },     -- the addon deletes that character's rows at or before it
       actions = { [charId] = { "id;kind;key;qty;price;atMs;net;parentId;windowEndMs;status;chance;peakMs;source;
-                               durationH;toChar;paid", ... } },
+                               durationH;toChar;paid;limitPrice;timing;reached;waitH;stockUses;netTarget", ... } },
       rules = { [key] = "rule,setAtMs" },    -- "none" is a clear and travels too (SPEC §3.4.2)
       portfolio, gold, reserved, positions   -- the portfolio snapshot (export/portfolio_lua.py, EX18)
     }
@@ -13,7 +13,9 @@ Only open actions (pending, late) are exported, in time order; an empty field is
 unavailable. Net is the planned expected net in copper, rounded half up; chance is the
 planned chance to sell in whole percent and peakMs the hour a post is for (posts;
 empty otherwise); toChar is a mail's recipient (C22, EXPORT_VERSION 2); paid is what net takes off for the
-units, copper, empty for 0 (EX22, EXPORT_VERSION 7). The checksum
+units, copper, empty for 0 (EX22, EXPORT_VERSION 7); the last six are timed buys (SPEC §3.4B, EX30, EXPORT_VERSION
+13): a waiting buy's target copper, "w" it waits or "g" the plan gave up, the counted returns and their median
+hours (a waiting buy only), the uses a cooldown's stock buy is for, and a craft's net at the target. The checksum
 is "<strings>:<their total length>" over every action, rule, portfolio, gold, reserved (its digits) and
 position string, like MarketIntelligence.lua's; the length is in UTF-8 bytes, as Lua's # counts them (a position's
 next action may hold "·", M14). It is account-specific: every account on the machine shares
@@ -86,13 +88,16 @@ def action_text(row: tuple) -> str:
     Args:
         row: (action_id, char_id, kind, key, qty, price, slot_ms, expected_net, parent_id, window_end_ms, status,
             chance 0-1 or None, peak_ms or None, source "vendor" | "ah" | None[, duration_h or None[, to_char[,
-            paid copper or None]]]).
+            paid copper or None[, limit_price, buy_timing "w" | "g", cheap_times, cheap_wait_h, stock_uses,
+            net_target copper]]]]).
 
     Returns:
         "id;kind;key;qty;price;atMs;net;parentId;windowEndMs;status;chance;peakMs;source;durationH;toChar;paid",
         source "v" for a vendor buy and empty otherwise (EX7), durationH a post's auction duration in hours (EX9),
         toChar a mail's recipient and empty otherwise (C22, EX16), paid the copper net takes off for the units and
-        empty for 0 (EX22).
+        empty for 0 (EX22); with the six timing values, six more fields (EX30): limitPrice;timing;reached;waitH;
+        stockUses;netTarget, reached and waitH only on a buy that waits (a give-up shows no evidence), each empty when
+        it does not apply.
     """
     action_id, _, kind, key, qty, price, slot_ms, net, parent, window_end, status, chance, peak, source = row[:14]
     duration = row[14] if len(row) > 14 else None
@@ -100,9 +105,13 @@ def action_text(row: tuple) -> str:
     paid = row[16] if len(row) > 16 and row[16] else None
     net_copper = None if net is None else round_half_up(net)
     percent = None if chance is None else round_half_up(chance * 100)
-    return ";".join(_field(v) for v in (action_id, kind, key, qty, price, slot_ms, net_copper, parent, window_end, status,
-                                        percent, peak, "v" if source == "vendor" else None, duration, to_char,
-                                        paid))
+    fields = [action_id, kind, key, qty, price, slot_ms, net_copper, parent, window_end, status, percent, peak,
+              "v" if source == "vendor" else None, duration, to_char, paid]
+    if len(row) > 17:
+        limit, timing, times, wait_h, stock_uses, net_target = row[17:23]
+        waits = timing == "w"
+        fields += [limit, timing, times if waits else None, wait_h if waits else None, stock_uses, net_target]
+    return ";".join(_field(v) for v in fields)
 
 
 def plan_lua(actions: Sequence[tuple], rules: Sequence[tuple[int, str, int]], ingested_until: Mapping[str, int],
