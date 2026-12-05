@@ -186,7 +186,7 @@ def _product_net(stats: ItemIntel | None, recipe: RecipeRow, items: dict[int, It
             else:
                 supply = Supply(stats.sold_per_day, stats.listed_per_day, stats.book or None, stats.cur, stats.cur_qty)
                 p, _ = sellprob.posting_chance(supply, stats.post_price, units, now_ms, market_settings(cfg),
-                                               sales_pattern(stats), None, price_acceptance(stats))
+                                               sales_pattern(stats), stats.undercut_share, price_acceptance(stats))   # D120
                 duration = fees.shortest_duration_covering(cfg.sell_window_hours)
                 cache[n] = sellprob.expected_post(p, units, stats.post_price, float(vendor_sell),
                                                   fees.deposit_copper(vendor_sell, units, duration))

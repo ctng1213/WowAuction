@@ -92,6 +92,16 @@ def test_D45_crafts_stop_at_what_the_market_takes_less_what_you_have_and_within_
     assert (page["rows"], page["footer"]) == ([], "0 recipes worth crafting · 1 not shown: 1 over your risk limit")
 
 
+def test_D120_the_craft_page_values_the_product_with_its_measured_undercut_share(state):
+    cfg = Config(markets=(M,))
+    busy = replace(STATS[ROD], listed_per_day=180.0)                      # 3 listed for every one sold
+    [rod] = craft_page(state, ["Amaya-G", "Brugan-G"], {**STATS, ROD: replace(busy, undercut_share=0.0)}, ITEMS,
+                       500_000, NOW, cfg)["rows"]
+    assert (rod["chance"], rod["value_each"], rod["profit"]) == ("100%", "38s 1c", "+18s 1c")   # 40s 1c less 5%; less 20s
+    page = craft_page(state, ["Amaya-G", "Brugan-G"], {**STATS, ROD: busy}, ITEMS, 500_000, NOW, cfg)
+    assert (page["rows"], page["footer"]) == ([], "0 recipes worth crafting · 1 not shown: 1 doesn't pay now")
+
+
 def test_D46_only_recipes_worth_crafting_are_rows_and_the_footer_says_why_the_rest_are_not():
     from ahsync.engine.views import craft_footer
     assert craft_footer(1, {"pay": 1, "mats": 1, "risk": 1, "held": 1}) == (
