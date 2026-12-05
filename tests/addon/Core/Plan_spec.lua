@@ -103,6 +103,15 @@ describe("Plan", function()
                 Plan.DecodeAction("p;post;2589;20;55;1;0;;;pending;93;;;24").to }, { "Amaya-Grommash", nil, nil })
   end)
 
+  it("EX29 a post decodes its relists and whether its net is the full value; an older row is expected", function()
+    local Plan = LoginWithRows()
+    local relist = Plan.DecodeAction("p;post;8173;3;4000;1;11340;;;pending;100;;;24;;;;;;;;;1;f")
+    local full = Plan.DecodeAction("p;post;8173;3;4000;1;11400;;;pending;100;;;8;;;;;;;;;;f")
+    local older = Plan.DecodeAction("p;post;8173;3;4000;1;6000;;;pending;50;;;24;;;;;;;;")      -- FM95: 22 fields
+    assert_eq({ relist.relists, relist.valueKind, full.relists, full.valueKind, older.relists, older.valueKind },
+              { 1, "full", 0, "full", 0, "expected" })
+  end)
+
   it("EX22 a post decodes with what its net takes off; an empty field and an older 15-field string give 0", function()
     local Plan = LoginWithRows()
     assert_eq({ Plan.DecodeAction("h;post;4234;10;60;1;35;;;pending;70;;;24;;400").paid,
@@ -116,7 +125,8 @@ describe("Plan", function()
     local actions = Plan.Actions(A)
     assert_eq(actions[1], { id = "m:1:0", kind = "post", key = 2589, qty = 20, price = 55, at = T + 5 * HOUR, net = 1046,
                             windowEnd = T + 10 * HOUR, status = "pending", chance = 93, peak = T + 13 * HOUR, vendor = false,
-                            paid = 0, planQty = 20, chainCraft = false, chainBuyPaid = 0 })   -- DL3's chain notes
+                            paid = 0, relists = 0, valueKind = "expected", planQty = 20, chainCraft = false,
+                            chainBuyPaid = 0 })   -- DL3's chain notes; FM95: an older row reads as expected
     assert_eq({ actions[2].kind, actions[2].price, actions[2].parent, actions[2].status }, { "hold", nil, "m:1:0", "late" })
     assert_eq(Plan.Actions(B), {})
     assert_eq({ Plan.Rule(2589) }, { "no_buy", T })
@@ -150,7 +160,7 @@ describe("Plan", function()
   end)
 
   it("FM35 a plan from a newer AHSync says to deploy the addon", function()
-    local Plan = LoginWithRows(function(plan) plan.exportVersion = 14 end)
+    local Plan = LoginWithRows(function(plan) plan.exportVersion = 15 end)
     assert_eq({ Plan.Actions(A), #AHProfitDB.scans }, { {}, 3 })
     assert_eq(Plan.Problem(), "This addon is older than AHSync's files: run tools/deploy.py, then /reload")
   end)

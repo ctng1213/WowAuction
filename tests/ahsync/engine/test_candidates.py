@@ -247,3 +247,31 @@ def test_DN5_a_timed_buys_batches_are_priced_on_todays_book_cheapest_first():
     gear = [(900, 1, 0), (950, 2, 0), (1000, 1, 0)]                  # gear is bought by the whole auction (R30)
     assert book_cost(gear, 0, 2, commodity=False) == 900 + 2 * 950    # the second auction is taken whole
     assert book_cost(gear, 1, 1, commodity=False) == 2 * 950 and book_cost(gear, 4, 1, commodity=False) is None
+
+
+def test_R42_a_buy_for_later_under_full_value_buys_only_what_the_windows_buyers_take():
+    how = [1.0] * 168
+    how[WED * 24 + 21], how[SUN * 24 + 19], how[19] = 0.8, 1.3, 1.3
+    essence = facts(ESSENCE, 1000, how=tuple(how), ref_stack=4,
+                    windows=(PlanWindow(17, 3, 19, 6), PlanWindow(SUN * 24 + 19, 3, SUN * 24 + 19, 3)),
+                    buy_windows=(PlanWindow(WED * 24 + 20, 3, WED * 24 + 21, 4),), supply_now=40, post_price=None)
+    w = empty_world(facts={ESSENCE: essence})
+    expected = opportunity(universe(w), f"buy_later:{ESSENCE}:")
+    assert len(expected.batches) == 5                                  # the liquidity cap: half of 40 listed, 20 units
+    full = opportunity(universe(w, run=replace(RUN, s=replace(S, post_value="full"))), f"buy_later:{ESSENCE}:")
+    # The Sunday post covers 11 h of flat sales: 60 a day is 27.5 buyers, half of them 13 units: 3 stacks of 4.
+    assert [b.candidate.expected_net for b in full.batches] == [1740.0] * 3          # 4 × 13 s × 0.95 − 32 s
+    buy, post = full.realize(3)
+    assert (buy.qty, post.qty, post.price, post.value_kind, post.relists) == (12, 12, 1300, "full", 0)
+
+
+def test_PF33_the_portfolio_ranks_by_full_profit_and_a_falling_item_by_its_expected_profit(monkeypatch):
+    monkeypatch.setattr(plan, "post_chance", lambda *args, **kwargs: 0.5)        # a 50% chance, hand-checkable
+    w = WeekInputs((Lot("Amaya-G", BAR, 1), Lot("Amaya-G", LINEN, 1)),
+                   {BAR: facts(BAR, 1000), LINEN: facts(LINEN, 1000, trend7=-2.0)},
+                   CraftWorld((), {}, craft.Market({}, {}, {}, {}), {}))
+    u = universe(w, run=replace(RUN, s=replace(S, post_value="full")))
+    bar, linen = opportunity(u, f"sell_stock:{BAR}:"), opportunity(u, f"sell_stock:{LINEN}:")
+    assert bar.batches[0].candidate.expected_net == 950.0              # 10 s × 0.95, the chance aside
+    assert linen.batches[0].candidate.expected_net == 495.0            # falling: 0.5 × 9 s 50 c + 0.5 × (50 c − 10 c)
+    assert (bar.realize(1)[0].value_kind, linen.realize(1)[0].value_kind) == ("full", "expected")

@@ -9,6 +9,7 @@ import pytest
 
 from ahsync.engine import plan, sellprob
 from ahsync.engine.plan import Lot, PlanSettings, PlanWindow, SellFacts
+from ahsync.engine.risers import Mover
 from ahsync.engine.sell_record import Record
 from tests.support.gen import cases
 
@@ -308,3 +309,100 @@ def test_P34_a_planned_post_keeps_the_midpoints_since_the_tie_rule_is_posting_no
                                                    (sellprob.Competitor(45, 6.0, 3),), sellprob.demand_spread(acc)))
     assert plan.post_chance(tied, 45, 1, hours, 0, S) == pytest.approx(leave)     # the tied stack leaves at 5 h
 
+
+
+FULL = replace(S, post_value="full")
+
+
+def flat_linen(**changes) -> SellFacts:
+    """Linen with a flat price pattern at 45c, so posting now and Saturday price the same (sell-all M4)."""
+    return linen(level=45, how=tuple([1.0] * 168), **changes)
+
+
+def test_R36_a_stack_split_to_the_room_left():
+    # 72 a day: posting now's 8 h bring 24 buyers (12), Saturday's 11 h (10:00-21:00) 33 (16); others list 25, so
+    # the supply cap is 12 in each and a 24 h auction could take no more than 8 h's 12 (no ladder).
+    f = flat_linen(sold_per_day=72.0, supply_now=25, ref_stack=5)       # stacks of 5: the floor is 5
+    assert [plan.full_room(f, o, 0.0, NOW, FULL) for o in plan.post_options(f, NOW, FULL)] == [12, 12]
+    posts = plan.sell_plan([Lot("A", LINEN, 20)], {LINEN: f}, NOW, FULL)
+    assert [(a.at_ms, a.qty, a.value_kind, a.expected) for a in posts] == [
+        (NOW, 12, "full", pytest.approx(513.0)), (at(SAT, 10), 8, "full", pytest.approx(342.0))]   # 12 × 45 × 0.95
+    assert plan.post_options(replace(f, supply_now=None), NOW, FULL)[0].cap == 5         # its stack floor: a ceiling
+    empty = flat_linen(sold_per_day=12.0, supply_now=0)                                 # nothing listed by others
+    assert [(a.kind, a.qty) for a in plan.sell_plan([Lot("A", LINEN, 20)], {LINEN: empty}, NOW, FULL)] == [
+        ("hold", 14), ("post", 6)]                     # one 24 h auction of 6 (12 buyers ÷ 2): the buyers decide
+    [sale] = plan.sell_plan([Lot("A", LINEN, 20)], {LINEN: replace(f, vendor_sell=43)}, NOW, FULL)
+    assert (sale.kind, sale.qty) == ("vendor", 20)                       # 45 × 0.95 = 42.75 a unit ≤ the vendor's 43
+
+
+def test_R37_the_choice_under_full_value_needs_a_2_percent_gain():
+    opts = two_options(6)                                                  # trusted: no R26 uplift
+    assert plan.choose_option(opts, [(0, 950.0, 0.0), (1, 959.5, 0.0)], FULL, None, FULL.min_window_gain)[0] == 0
+    assert plan.choose_option(opts, [(0, 950.0, 0.0), (1, 978.5, 0.0)], FULL, None, FULL.min_window_gain)[0] == 1
+    assert plan.choose_option(opts, [(0, 950.0, 0.0), (1, 959.5, 0.0)], S)[0] == 1     # expected mode: no floor
+    windows = opts[1:] + [replace(opts[1], at_ms=at(SAT, 12))]
+    assert plan.choose_option(windows, [(0, 978.5, 0.0), (1, 978.5, 0.0)], FULL, None, 0.02)[0] == 0   # tie: earlier
+
+
+def slow(**changes) -> SellFacts:
+    """SZ5's item: 1.5 sold a day at 5000c, flat, no book, vendor 1000c, supply unknown."""
+    return replace(SellFacts(GLOVES, level=5000, trend7=0.0, closes_30d=720, post_price=5000, sold_per_day=1.5,
+                             listed_per_day=1.0, ref_stack=1, how=tuple([1.0] * 168), sales_how=tuple([1.0] * 168),
+                             windows=(), book=(), cur=None, cur_qty=None, vendor_sell=1000), **changes)
+
+
+def test_R38_a_slow_held_item_gets_a_24_h_post_with_a_relist():
+    f = slow()
+    [post] = plan.sell_plan([Lot("A", GLOVES, 1)], {GLOVES: f}, NOW, FULL)
+    assert (post.kind, post.qty, post.duration_h, post.relists, post.value_kind) == ("post", 1, 24, 1, "full")
+    assert post.expected == pytest.approx(4150) and post.net == pytest.approx(4150)    # 4750 − 1 × 600 (SZ7)
+    h0 = NOW // HOUR
+    assert post.p == pytest.approx(plan.post_chance(f, 5000, 1, range(h0, h0 + 24), 0, FULL))   # the 24 h post's
+    [held] = plan.sell_plan([Lot("A", GLOVES, 1)], {GLOVES: slow(post_price=2000, level=2000)}, NOW, FULL)
+    assert held.kind == "hold"                       # the gate: 1900 − 1200 − 1000 < 190 (SZ6); 1900 > 1000 holds
+    [expected] = plan.sell_plan([Lot("A", GLOVES, 1)], {GLOVES: f}, NOW, S)
+    assert (expected.duration_h, expected.relists, expected.value_kind) == (8, 0, "expected")
+
+
+def test_R38_a_24_h_post_fills_every_window_it_is_still_listed_in():
+    f = slow(windows=(window(SAT, 17, 4, 18), window(SUN, 17, 4, 18)))     # Saturday's post time is 19.5 h away
+    opts, ledger = plan.post_options(f, NOW, FULL), {}
+    [post] = plan.stack_choices([Lot("A", GLOVES, 1)], f, opts, FULL, ledger, now_ms=NOW)
+    assert (post.option, post.duration_h, post.relists) == (0, 24, 1)
+    assert ledger == {(GLOVES, None): 1, (GLOVES, at(SAT, 17)): 1, (GLOVES, at(SUN, 17)): 0}   # Sunday is past 24 h
+
+
+def test_R38_no_relist_post_when_no_rung_or_room_or_value():
+    def kinds(g: SellFacts) -> list[str]:
+        return [a.kind for a in plan.sell_plan([Lot("A", GLOVES, 1)], {GLOVES: g}, NOW, FULL)]
+    assert kinds(slow(sold_per_day=0.6)) == ["hold"]                     # 1.8 buyers at 72 h: no rung (SZ5)
+    assert kinds(slow(post_price=None)) == ["vendor"]                    # no posting-now option to relist from
+    assert kinds(slow(sold_per_day=2.0, post_price=1000, level=1000)) == ["vendor"]   # 24 h: 950 ≤ vendor 1000
+    actions = plan.sell_plan([Lot("A", GLOVES, 3)], {GLOVES: slow(sold_per_day=6.0)}, NOW, FULL)
+    assert [(a.kind, a.qty, a.duration_h) for a in actions] == [("hold", 2, None), ("post", 1, 8)]   # 8 h sized 1,
+    # 24 h sizes 3 but the stack floor (1) caps it: no second auction on top (SD15 seed 2, 2026-12-05)
+    wide = plan.sell_plan([Lot("A", GLOVES, 3)], {GLOVES: slow(sold_per_day=6.0, supply_now=100)}, NOW, FULL)
+    assert [(a.kind, a.qty, a.duration_h, a.relists) for a in wide] == [("post", 3, 24, 0)]   # one 24 h auction of 3
+    assert wide[0].expected == pytest.approx(3 * 5000 * 0.95)    # instead of 8 h's 1 (the user, 2026-12-05)
+
+
+def test_R39_unknown_sales_post_1_and_a_not_selling_item_is_not_planned():
+    unknown = flat_linen(sold_per_day=None)
+    actions = plan.sell_plan([Lot("A", LINEN, 10)], {LINEN: unknown}, NOW, FULL)
+    assert [(a.kind, a.qty, a.duration_h) for a in actions] == [("hold", 9, None), ("post", 1, 24)]   # kind order
+    assert actions[1].expected == pytest.approx(42.75) and actions[1].value_kind == "full"
+    dead = flat_linen(sold_per_day=0.0118, not_selling=True)                 # the volume prior's rate (V41)
+    assert plan.sell_plan([Lot("A", LINEN, 10)], {LINEN: dead}, NOW, FULL) == []
+    assert plan.sell_plan([Lot("A", LINEN, 10)], {LINEN: dead}, NOW, S) != []    # expected mode plans it as before
+    [sale] = plan.sell_plan([Lot("A", LINEN, 10)], {LINEN: replace(unknown, vendor_sell=43)}, NOW, FULL)
+    assert (sale.kind, sale.qty) == ("vendor", 10)                       # 42.75 after the cut ≤ the vendor's 43
+
+
+def test_R40_a_falling_item_keeps_the_liquidity_cap_and_expected_value():
+    falling = linen(sold_per_day=200.0, trend7=-2.0)
+    assert plan.sell_plan([Lot("A", LINEN, 30)], {LINEN: falling}, NOW, FULL) == \
+        plan.sell_plan([Lot("A", LINEN, 30)], {LINEN: falling}, NOW, S)
+    assert all(a.value_kind == "expected" for a in plan.sell_plan([Lot("A", LINEN, 30)], {LINEN: falling}, NOW, FULL))
+    faller = Mover("down", 100, 80, 80, 3, "falling", None, None, ())
+    assert not plan.sized_by_buyers(linen(movers=(faller,)), FULL)
+    assert plan.sized_by_buyers(linen(), FULL) and not plan.sized_by_buyers(linen(), S)

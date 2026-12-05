@@ -152,6 +152,22 @@ describe("Reselect", function()
     assert_eq(R.Reprice(flip, { graph = false }).net, 800, "no graph: the exported values")
   end)
 
+  it("A123 under the file's full value a sale now is repriced in full; A124 a falling item keeps E_post", function()
+    World.Boot(Stubs)
+    local R, SellProb, Fees = AHProfit.Reselect, AHProfit.Engine.SellProb, AHProfit.Engine.Fees
+    AHProfit.Market.PostValue = function() return "full" end
+    local item = { postPrice = 1000, chance = 0.5, level = 1000, low = 900, high = 1200, closes30 = 100 }
+    local live = { graph = true, base = {}, routes = {}, saleOf = function() return { item = item, vendor = 10, nowMs = World.NOW } end,
+                   levelsOf = function() return { { price = 900, units = 5 } } end }
+    local post = { id = "sell_stock:1:A-R:-/-/now:1", strategy = "sell_stock", char = "A-R", key = 1, qty = 5, inputs = {},
+                   gold = 0, net = 3000 }
+    assert_eq(R.Reprice(post, live).net, 3000 + 5 * 899 * 0.95 - 5 * 1000 * 0.95, "undercut to 8s 99c: −4s 79c 75")
+    item.falling = true
+    local deposit = Fees.DepositCopper(10, 5, Fees.ShortestDurationCovering(8))
+    assert_eq(R.Reprice(post, live).net, 3000 + SellProb.ExpectedPost(0.5, 5, 899, 10, deposit)
+                                         - SellProb.ExpectedPost(0.5, 5, 1000, 10, deposit), "falling: as before")
+  end)
+
   it("a learned recipe's craft option becomes a candidate valued at posting now; nothing that loses money", function()
     World.Boot(Stubs)
     local R = AHProfit.Reselect

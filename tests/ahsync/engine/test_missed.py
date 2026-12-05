@@ -128,3 +128,16 @@ def test_T14_a_post_whose_post_time_passed_is_late_while_its_window_hasnt_ended(
 
 def test_T15_the_same_post_is_missed_once_its_window_ends():
     assert missed.status_now("post", at(TUE, 12), at(TUE, 23), at(WED, 0)) == "missed"
+
+
+def test_M9_a_missed_peak_under_full_value_moves_at_its_full_value(chances):
+    chances[WED] = 0.88
+    f = raid_nights(wed=1.1510, thu=1.0)                           # Wednesday's 11 s 51 c, as M1
+    r = missed.replan_missed(ANCHOR, at(TUE, 23), 1, f, at(TUE, 23) + 30 * 60_000, WEEK_END,
+                             replace(S, post_value="full"), 0.5, 0.10)
+    assert (r.kind, r.window[0], r.p) == ("post", at(WED, 20), 0.88)   # P' still shown beside it
+    assert r.net == pytest.approx(1151 * 0.95)                        # 10 s 93 c, not M1's 9 s 62 c
+    crowded = raid_nights(wed=1.1510, thu=1.0, sold_per_day=1.0)      # 1 a day: no buyer room for the unit
+    r = missed.replan_missed(ANCHOR, at(TUE, 23), 1, crowded, at(TUE, 23) + 30 * 60_000, WEEK_END,
+                             replace(S, post_value="full"), 0.5, 0.10)
+    assert [t.failed for t in r.tried][:1] == ["unlikely to sell"]

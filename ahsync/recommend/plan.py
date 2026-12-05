@@ -22,6 +22,7 @@ from ahsync.engine.prices import MIN_HOURLY_CLOSES
 from ahsync.engine.sell_record import Record, ResolvedPost, sell_record
 from ahsync.engine.views import round_half_up
 from ahsync.engine.week import WeekInputs
+from ahsync.engine.sizing import falling, not_selling
 from ahsync.history.reads import ItemInfo
 from ahsync.intel.contract import ItemIntel, others_supply, price_level, published_level, published_profile
 from ahsync.recommend.cooldown_catalog import catalog_by_spell
@@ -113,7 +114,8 @@ def sell_facts(i: ItemIntel, info: ItemInfo | None, de: tuple[float, str] | None
         own: Your auctions of it listed now, (units, end ms or None), as own_listed returns them (R31).
 
     Returns:
-        The SellFacts; cost basis 0 until tracking records it (M6b). Others' supply is the listed supply less your
+        The SellFacts, with its movers and whether it is not selling (sizing.not_selling, P8); cost basis 0 until
+        tracking records it (M6b). Others' supply is the listed supply less your
         own units (a book names no seller, so it counts yours), never below 0; the 30-day median, when nothing is
         listed now, is taken as it is.
     """
@@ -127,7 +129,8 @@ def sell_facts(i: ItemIntel, info: ItemInfo | None, de: tuple[float, str] | None
         supply, _pattern(i.supply_how, i.supply_weeks, ()),
         bool(info and info.item_class in GEAR_CLASSES), i.conf, record, priced.low, priced.high,
         tuple(PlanWindow(w.start_slot, w.hours, w.best_slot, w.weeks) for w in i.buy_windows), i.closes_30d,
-        i.undercut_share, bool(i.commodity), own, priced.curve, published_profile(i))
+        i.undercut_share, bool(i.commodity), own, priced.curve, published_profile(i), i.movers,
+        not_selling(i.sold_units7, i.unseen_per_day, i.volume_kind, i.expired_share))
 
 
 def window_candidate(i: ItemIntel, min_flip_margin: float, max_trend_total: float = 0.15) -> bool:
@@ -196,7 +199,8 @@ def flip_offers(stats: dict[int, ItemIntel], items: dict[int, ItemInfo], vendor_
         cfg: Config (min_flip_margin, sell_window_hours).
 
     Returns:
-        Item key -> "expected per unit,window price,best slot" for flip candidates, by key; none for an item with
+        Item key -> "value per unit (full under post_value "full" unless the item is falling, SPEC §3.3.2),window
+        price,best slot" for flip candidates, by key; none for an item with
         fewer than MIN_HOURLY_CLOSES hourly closes in 30 days, which has no later window to sell in (R28, R29).
     """
     out = {}
@@ -214,7 +218,8 @@ def flip_offers(stats: dict[int, ItemIntel], items: dict[int, ItemInfo], vendor_
         priced = published_level(i)
         expected, price = flip_offer(priced.level, how[best], i.trend7, max(0.0, days), i.chance, float(vendor_sell),
                                      fees.deposit_copper(vendor_sell, i.ref_stack, duration), i.ref_stack,
-                                     cfg.max_trend_total, priced.low, priced.high)
+                                     cfg.max_trend_total, priced.low, priced.high,
+                                     cfg.post_value == "full" and not falling(i.trend7, i.movers, cfg.falling_trend_pct))
         if expected > 0:
             out[key] = f"{round_half_up(expected)},{price},{best}"
     return out
@@ -325,7 +330,8 @@ def plan_rows(actions: list[PlanAction], market: str, now_ms: int,
             None for your stock's rest.
 
     Returns:
-        Rows in `actions` column order, cand_id then paid (copper, half up; None for 0, EX22) last.
+        Rows in `actions` column order: ..., cand_id, paid (copper, half up; None for 0, EX22), the six timed-buy
+        columns (SPEC §3.4B), then relists (None for 0) and value_kind ('full', or None for expected; S32).
     """
     rows, first_of_chain = [], {}
     week = week_start_ms(now_ms)
@@ -340,5 +346,6 @@ def plan_rows(actions: list[PlanAction], market: str, now_ms: int,
                      a.peak_ms, a.source, a.duration_h if a.kind == "post" else None, a.to_char,
                      cand_ids[n] if n < len(cand_ids) else None, round_half_up(a.paid) if a.paid else None,
                      a.limit_price, a.buy_timing, a.cheap_times, a.cheap_wait_h, a.stock_uses,
-                     None if a.net_target is None else round_half_up(a.net_target)))
+                     None if a.net_target is None else round_half_up(a.net_target),
+                     a.relists or None, a.value_kind if a.value_kind == "full" else None))       # S32
     return rows

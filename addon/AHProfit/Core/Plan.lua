@@ -80,14 +80,16 @@ end
 
 --- Split one action string (EX3).
 ---@param text string  "id;kind;key;qty;price;atMs;net;parentId;windowEndMs;status;chance;peakMs;source;durationH;toChar;paid;
----                    limitPrice;timing;reached;waitH;stockUses;netTarget"
+---                    limitPrice;timing;reached;waitH;stockUses;netTarget;relists;valueKind"
 ---@return table       Fields by name; numbers as numbers, empty fields nil; vendor = true for a vendor buy (EX7);
 ---                    duration in hours for a post (EX9), nil from an older 13-field string; to = a mail's
 ---                    recipient (C22, EX16); paid = copper net takes off for the units, 0 when empty or from an
 ---                    older 15-field string (EX22); the timed-buy fields (EX30, SPEC §3.4B): limit = a waiting buy's
 ---                    target copper, timing = "w" waits or "g" gave up, reached = returns in 7 days, waitH = their
 ---                    median hours, stockUses = the uses a stock buy is for, netTarget = a craft's net at the target;
----                    each nil when empty or from an older 16-field string (A128)
+---                    each nil when empty or from an older 16-field string (A128); relists = a post's planned 24 h
+---                    relists, 0 when empty; valueKind = "full" when its net is the full value (SPEC §3.3.2), else
+---                    "expected", also from an older 22-field string (EX29, FM95)
 function Plan.DecodeAction(text)
   local f, i = {}, 0
   for field in (text .. ";"):gmatch("([^;]*);") do
@@ -99,7 +101,8 @@ function Plan.DecodeAction(text)
            status = f[10], chance = tonumber(f[11]), peak = tonumber(f[12]), vendor = f[13] == "v",
            duration = tonumber(f[14]), to = Optional(f[15] or ""), paid = tonumber(f[16] or "") or 0,
            limit = tonumber(f[17] or ""), timing = Optional(f[18] or ""), reached = tonumber(f[19] or ""),
-           waitH = tonumber(f[20] or ""), stockUses = tonumber(f[21] or ""), netTarget = tonumber(f[22] or "") }
+           waitH = tonumber(f[20] or ""), stockUses = tonumber(f[21] or ""), netTarget = tonumber(f[22] or ""),
+           relists = tonumber(f[23] or "") or 0, valueKind = f[24] == "f" and "full" or "expected" }
 end
 
 --- A recipe's product, from the recipes the addon has seen.

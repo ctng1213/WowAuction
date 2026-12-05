@@ -270,7 +270,8 @@ CREATE TABLE IF NOT EXISTS actions(
     to_char TEXT,                         -- mail: the recipient; char_id is the sender (C22)
     cand_id TEXT,                         -- the funded candidate whose opportunity made it; NULL for your stock's rest (M14)
     paid INTEGER,                         -- what expected_net takes off for the units in copper; NULL = 0 (EX22)
-    limit_price INTEGER, buy_timing TEXT, cheap_times INTEGER, cheap_wait_h INTEGER, stock_uses INTEGER, net_target INTEGER
+    limit_price INTEGER, buy_timing TEXT, cheap_times INTEGER, cheap_wait_h INTEGER, stock_uses INTEGER, net_target INTEGER,
+    relists INTEGER, value_kind TEXT
 );
 
 -- Staging twin of actions for the atomic swap after a full refresh (§3.1.1, §5.2).
@@ -280,7 +281,8 @@ CREATE TABLE IF NOT EXISTS plan_new(
     parent_id TEXT, window_start_ms INTEGER, window_end_ms INTEGER, anchor_net REAL, anchor_window_ms INTEGER,
     replaces_id TEXT, week_start_ms INTEGER, peak_ms INTEGER, source TEXT, duration_h INTEGER, to_char TEXT,
     cand_id TEXT, paid INTEGER,
-    limit_price INTEGER, buy_timing TEXT, cheap_times INTEGER, cheap_wait_h INTEGER, stock_uses INTEGER, net_target INTEGER
+    limit_price INTEGER, buy_timing TEXT, cheap_times INTEGER, cheap_wait_h INTEGER, stock_uses INTEGER, net_target INTEGER,
+    relists INTEGER, value_kind TEXT
 );
 
 -- Unfunded portfolio candidates and the reason they were left out (SPEC §3.4D.6), swapped in with the plan.

@@ -5,7 +5,8 @@ needs an item (SPEC §5.1 lazy decode):
 
     I[key] = "cur,curQty,curAgeMin,med7,med30,p10,p90,trend10,sold10,listed10,supply,conf,
               seasonality,postPrice,refStack,sellValue,volumeUnknown,chance1000,typicalSupply,suspect,closes30,
-              med14,salesDays,supply7,supply14,sellChance1000,st7,st14,st30,stHow,commodity,level,low,high;sellWindows;buyWindows"
+              med14,salesDays,supply7,supply14,sellChance1000,st7,st14,st30,stHow,commodity,level,low,high,dataWeeks,
+              falling;sellWindows;buyWindows"
     (trailing empty fields are left out: a missing field is unavailable, as an empty one)
     C[key] = the sell-probability curve, one character per point (SPEC §3.1.1)
 
@@ -39,27 +40,35 @@ needs an item (SPEC §5.1 lazy decode):
   export/portfolio_lua.py (EX17, EX18, EXPORT_VERSION 4).
 - The checksum is "<item, curve, D, K and G strings>:<their total length>": cheap for the addon to check
   at login, and a truncated or mixed-up file fails it.
+- Sell-all M6 (EXPORT_VERSION 14; SPEC §3.3.2 Full value, EX29): the header's postValue says how the plan values a
+  post ("expected" or "full"), and the addon follows it. falling is 1 for an item whose posts keep the expected rule
+  (sizing.falling), empty otherwise. B[key], for the shortlist, is the buyer room of posting now at the item's post
+  price for the 24 start hours from generatedAt's hour, comma-separated: floor(buyer_share × B + 10⁻⁹) units, the
+  buyer cap with nothing below (sizing.buyer_cap), so the addon's cap is that less the units at or under its price
+  (equal to the desktop's for whole units below); left out for an item without a sales rate or a post price. Inside
+  the checksum.
 - exportVersion (EX14) is outside the checksum: the build of the format, shared with PortfolioPlan.lua.
 """
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 
-from ahsync.engine import capacity, profile
+from dataclasses import dataclass, replace
+
+from ahsync.engine import capacity, profile, sellprob, sizing
 from ahsync.engine.graph import Graph
 from ahsync.export.portfolio_lua import graph_strings
 from ahsync.engine.sellprob import CURVE_AHEAD, CURVE_AHEAD_TOOLTIP
 from ahsync.engine.views import round_half_up
-from dataclasses import replace
 
 from ahsync.engine.capacity import slot_of
 from ahsync.intel.contract import (IntelWindow, ItemIntel, MarketIntelligence, age_now_ms, ages_reference_ms,
-                                   published_level)
+                                   price_acceptance, published_level)
 
 MARKET_SCHEMA_VERSION = 1      # the addon refuses any other (FM17)
 # Bumped on ANY change to either addon file's format, additive or not, so an addon and an AHSync of
 # different builds say which side is stale (SPEC §3.5, FM34, FM35). Equals AHProfit.EXPORT_VERSION (Core/Market.lua).
-EXPORT_VERSION = 13             # 13: plan actions end in limitPrice;timing;reached;waitH;stockUses;netTarget (timed buys TB4, EX30); 12: the movers' MV table (SPEC §3.5 The movers, EX28); 11: K lines end in oppNet;costNow, the portfolio string in minProfit, positions in their kind, I lines in dataWeeks (Do next M1, M3; EX26); 10: the CD rows' third field is Profit / day, not Per week (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
+EXPORT_VERSION = 14             # 14: the header's postValue, I lines in falling, the B rows, plan actions in relists;valueKind (sell-all M6, EX29); 13: plan actions end in limitPrice;timing;reached;waitH;stockUses;netTarget (timed buys TB4, EX30); 12: the movers' MV table (SPEC §3.5 The movers, EX28); 11: K lines end in oppNet;costNow, the portfolio string in minProfit, positions in their kind, I lines in dataWeeks (Do next M1, M3; EX26); 10: the CD rows' third field is Profit / day, not Per week (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
                                 # paid (EX22); 6: the tooltip's market lines: sell-through, supply 7/14, Sell Chance Now, windows' percentages, coverage30 (M33b);
                                 # 5: market items end in salesDays (EX21); 4: K, G and the portfolio snapshot (EX17, EX18); 3: closes30 (TT23, PP4); 2: a mail's
                                 # recipient (EX16)
@@ -71,6 +80,15 @@ STALE_PRICE_MS = 7 * 86_400_000   # older prices are left out unless shortlisted
 CHUNK = 2000                   # items per generated function: each has its own constant table (A3)
 TOOLTIP_COLUMNS = tuple(CURVE_AHEAD.index(a) for a in CURVE_AHEAD_TOOLTIP)
 EMPTY_GRAPH = Graph((), (), (), (), ())      # a market without known recipes or disenchantable items
+
+
+@dataclass(frozen=True)
+class PostSizing:
+    """How the plan values and sizes a post, as the file tells the addon (SPEC §3.3.2 Full value, EX29)."""
+
+    post_value: str = "expected"       # config post_value: "expected" or "full"
+    buyer_share: float = 0.5           # config buyer_share
+    falling_trend_pct: float = -1.0    # config falling_trend_pct, % a day
 
 
 def lua_string(text: str) -> str:
@@ -160,12 +178,13 @@ def data_weeks(s: ItemIntel) -> int | None:
     return max(int(n) for n in profile.expand(s.how_weeks)) if s.how_weeks else None
 
 
-def item_text(s: ItemIntel, full: bool = True) -> str:
+def item_text(s: ItemIntel, full: bool = True, falling_trend_pct: float = PostSizing.falling_trend_pct) -> str:
     """One item's string (module docstring, EX2).
 
     Args:
         s: The item's intelligence.
         full: Whether the item is on the shortlist; a tooltip-only item keeps one window of each kind (EX19).
+        falling_trend_pct: Config falling_trend_pct, for the falling flag (sizing.falling, EX29).
 
     Returns:
         "numbers;sellWindows;buyWindows".
@@ -185,7 +204,8 @@ def item_text(s: ItemIntel, full: bool = True) -> str:
               *(_milli(r) for r in s.sell_through), "" if s.sell_through_how == "---" else s.sell_through_how,
               "" if s.commodity is None else ("1" if s.commodity else "0"),           # M33b, TT37-TT39
               _num(priced.level), _num(priced.low), _num(priced.high),               # SP2c, EX25
-              _num(data_weeks(s))]                                                     # Do next M3, EX26
+              _num(data_weeks(s)),                                                    # Do next M3, EX26
+              "1" if sizing.falling(s.trend7, s.movers, falling_trend_pct) else ""]    # sell-all M6, EX29
     return f"{','.join(fields).rstrip(',')};{windows_text(s.sell_windows[:top])};{windows_text(s.buy_windows[:top])}"
 
 
@@ -220,17 +240,19 @@ def wanted(key: int, s: ItemIntel, shortlist: set[int]) -> bool:
     return recent or key in shortlist
 
 
-def exported_items(intel: MarketIntelligence, shortlist: set[int]) -> list[tuple[int, str, str]]:
+def exported_items(intel: MarketIntelligence, shortlist: set[int],
+                   falling_trend_pct: float = PostSizing.falling_trend_pct) -> list[tuple[int, str, str]]:
     """The items a market exports: everything with a price seen in the last 7 days, plus the shortlist (EX2, EX5).
 
     Args:
         intel: The market's intelligence.
         shortlist: Item keys that keep the full curve and are exported even without a (recent) price.
+        falling_trend_pct: Config falling_trend_pct (EX29).
 
     Returns:
         (key, item string, curve string) by key.
     """
-    return [(key, item_text(s, key in shortlist), trim_curve(s.curve, key in shortlist))
+    return [(key, item_text(s, key in shortlist, falling_trend_pct), trim_curve(s.curve, key in shortlist))
             for key, s in sorted(intel.items.items()) if wanted(key, s, shortlist)]
 
 
@@ -277,6 +299,46 @@ def how_row(how: str, first_hour: int) -> str:
         n = max(0, min(HOW_BASE * HOW_BASE - 1, n))
         out.append(chr(35 + n // HOW_BASE) + chr(35 + n % HOW_BASE))
     return "".join(out)
+
+
+def buyer_row(s: ItemIntel, first_hour: int, window_hours: int, share: float) -> str:
+    """An item's buyer room of posting now for the 24 start hours from an hour (SPEC §3.3.2 Full value, EX29).
+
+    Args:
+        s: The item's intelligence.
+        first_hour: generatedAt's clock hour, the row's first start.
+        window_hours: sell_window_hours, the posting-now window.
+        share: Config buyer_share.
+
+    Returns:
+        24 comma-separated whole units, each sizing.buyer_cap of the window's buyers at the post price with nothing
+        below; "" without a sales rate or a post price.
+    """
+    if s.sold_per_day is None or s.post_price is None:
+        return ""
+    how = tuple(profile.unpack(s.sales_how, s.sales_weeks).values) if s.sales_how else sellprob.FLAT_HOW
+    acc = price_acceptance(s)
+    return ",".join(str(sizing.buyer_cap(sizing.buyers(s.sold_per_day, range(h, h + window_hours), how, s.post_price,
+                                                       acc), 0.0, share))
+                    for h in range(first_hour, first_hour + HOW_HOURS))
+
+
+def buyer_rows(intel: MarketIntelligence, keys: set[int], first_hour: int, window_hours: int,
+               share: float) -> list[tuple[int, str]]:
+    """The shortlist's B rows (EX29).
+
+    Args:
+        intel: The market's intelligence.
+        keys: Shortlisted, exported item keys.
+        first_hour: generatedAt's clock hour.
+        window_hours: sell_window_hours.
+        share: Config buyer_share.
+
+    Returns:
+        (key, row) for items with a row, by key.
+    """
+    rows = ((key, buyer_row(intel.items[key], first_hour, window_hours, share)) for key in sorted(keys))
+    return [(key, row) for key, row in rows if row]
 
 
 def _how_rows(intel: MarketIntelligence, keys: set[int], first_hour: int) -> str:
@@ -326,8 +388,8 @@ def checksum(markets: Iterable[list[tuple[int, str, str]]], des: Iterable[Mappin
     Args:
         markets: Each market's exported items.
         des: Each market's exported D strings (only those of exported items).
-        extra: Every K, R and U string, each market's G.DE and G.order (portfolio_strings), its CD strings and its MV
-            row strings (movers_strings); empty ones are not counted.
+        extra: Every K, R and U string, each market's G.DE and G.order (portfolio_strings), its CD strings, its MV
+            row strings (movers_strings) and its B rows (EX29); empty ones are not counted.
 
     Returns:
         "<number of strings>:<their total length>".
@@ -440,7 +502,7 @@ def market_lua(intels: Sequence[MarketIntelligence], shortlists: Mapping[str, se
                candidates: Mapping[str, Sequence[str]] | None = None, graphs: Mapping[str, Graph] | None = None,
                coverage30: Mapping[str, int] | None = None,
                cooldowns: Mapping[str, tuple[int | None, Mapping[str, str]]] | None = None,
-               movers: Mapping[str, dict | None] | None = None) -> str:
+               movers: Mapping[str, dict | None] | None = None, sizing_rule: PostSizing = PostSizing()) -> str:
     """The whole MarketIntelligence.lua (SPEC §3.5, EX2).
 
     Args:
@@ -460,12 +522,15 @@ def market_lua(intels: Sequence[MarketIntelligence], shortlists: Mapping[str, se
             EX23); an empty CD table when absent.
         movers: Market -> addon_files.mover_rows (SPEC §3.5 The movers, EX28); `MV = { carried = false }` when
             absent or None.
+        sizing_rule: post_value, buyer_share and falling_trend_pct: the header's postValue, the falling flags and
+            the B rows (EX29).
 
     Returns:
         Lua source defining the global AHProfitMarket.
     """
     intels = [aged_at(intel, generated_ms) for intel in intels]
-    blocks = [exported_items(intel, shortlists.get(intel.market, set())) for intel in intels]
+    blocks = [exported_items(intel, shortlists.get(intel.market, set()), sizing_rule.falling_trend_pct)
+              for intel in intels]
     des = [{key: (disenchantable or {})[key] for key, _, _ in items if key in (disenchantable or {})} for items in blocks]
     lines = ["-- MarketIntelligence.lua: generated by AHSync (SPEC §3.5). Do not edit; it is replaced on every refresh."]
     entries, extra = [], []
@@ -480,13 +545,17 @@ def market_lua(intels: Sequence[MarketIntelligence], shortlists: Mapping[str, se
                            if key in exported)
         rows = _supply_rows(intel, shortlists.get(intel.market, set()) & exported, window_hours)
         hows = _how_rows(intel, shortlists.get(intel.market, set()) & exported, generated_ms // HOUR_MS)
+        rooms = buyer_rows(intel, shortlists.get(intel.market, set()) & exported, generated_ms // HOUR_MS,
+                           window_hours, sizing_rule.buyer_share)
+        extra += [row for _, row in rooms]
+        room_text = ", ".join(f"[{key}] = {lua_string(row)}" for key, row in rooms)
         cd_version, cd_rows = (cooldowns or {}).get(intel.market, (None, {}))
         cd = ", ".join([f"v = {cd_version}"] * (cd_version is not None) +
                        [f"[{spell}] = {lua_string(cd_rows[spell])}" for spell in sorted(cd_rows, key=int)])
         extra += [cd_rows[spell] for spell in sorted(cd_rows, key=int)]
         entries.append(f"  [{lua_string(intel.market)}] = {{ observationsUntil = {until}, "
                        f"curveHour = {intel.built_ms // HOUR_MS}, I = I{n}, C = C{n}, D = D{n}, F = {{ {offers} }}, "
-                       f"S = {{ {rows} }}, H = {{ {hows} }}, K = K{n}, G = G{n}, "
+                       f"S = {{ {rows} }}, H = {{ {hows} }}, B = {{ {room_text} }}, K = K{n}, G = G{n}, "
                        f"coverage30 = {(coverage30 or {}).get(intel.market, 0)}, "
                        f"CD = {{ {cd} }}, MV = {movers_entry((movers or {}).get(intel.market))} }},")
         extra += movers_strings((movers or {}).get(intel.market))
@@ -494,6 +563,7 @@ def market_lua(intels: Sequence[MarketIntelligence], shortlists: Mapping[str, se
     vendors = ", ".join(f"[{key}] = {price}" for key, price in sorted((vendor or {}).items()))
     lines += ["AHProfitMarket = {", f"  schemaVersion = {MARKET_SCHEMA_VERSION},",
               f"  exportVersion = {EXPORT_VERSION},", f"  generatedAt = {generated_ms},",
+              f"  postValue = {lua_string(sizing_rule.post_value)},",
               f"  checksum = {lua_string(checksum(blocks, des, extra))},", f"  charMarkets = {{ {chars} }},", f"  vendor = {{ {vendors} }},", "  markets = {",
               *entries, "  },", "}", ""]
     return "\n".join(lines)

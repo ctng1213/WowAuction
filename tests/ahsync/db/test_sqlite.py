@@ -254,7 +254,10 @@ def test_V38_book_rows_move_to_integer_scan_ids_and_read_the_same(tmp_path):
 
 
 TIMING_COLUMNS = ("limit_price", "buy_timing", "cheap_times", "cheap_wait_h", "stock_uses", "net_target")
-BEFORE_36 = "".join(f"ALTER TABLE {table} DROP COLUMN {c}; " for table in ("actions", "plan_new") for c in TIMING_COLUMNS)
+SIZING_COLUMNS = ("relists", "value_kind")
+BEFORE_37 = "".join(f"ALTER TABLE {table} DROP COLUMN {c}; " for table in ("actions", "plan_new") for c in SIZING_COLUMNS)
+BEFORE_36 = BEFORE_37 + "".join(f"ALTER TABLE {table} DROP COLUMN {c}; " for table in ("actions", "plan_new")
+                                for c in TIMING_COLUMNS)
 
 
 def test_schema_22_adds_positions_and_each_actions_candidate_and_keeps_the_plan(tmp_path):
@@ -426,7 +429,7 @@ def test_S31_schema_36_adds_the_timing_columns_to_both_plan_tables_and_keeps_the
         ("a1", 20, None, None, None, None, None, None)]
     for table in ("actions", "plan_new"):                              # SELECT * swaps them: one column order
         names = [row[1] for row in migrated.conn.execute(f"PRAGMA table_info({table})")]
-        assert names[-6:] == list(TIMING_COLUMNS), table
+        assert names[-8:-2] == list(TIMING_COLUMNS), table
     wait = PlanAction("buy", "B-R", 4304, 20, 13500, T0, None, None, None, None, 0.0, 0.0, chain="craft:1",
                       limit_price=12000, buy_timing="w", cheap_times=3, cheap_wait_h=12)
     craft = PlanAction("craft", "B-R", 8173, 1, None, T0 + 60_000, None, None, None, None, 9000.0, 500.0,
@@ -438,4 +441,31 @@ def test_S31_schema_36_adds_the_timing_columns_to_both_plan_tables_and_keeps_the
     assert migrated.conn.execute(f"SELECT kind, {', '.join(TIMING_COLUMNS)} FROM actions WHERE char_id = 'B-R' "
                                  "ORDER BY slot_ms").fetchall() == [
         ("buy", 12000, "w", 3, 12, None, None), ("craft", None, None, None, None, None, 30500)]
+    migrated.close()
+
+
+def test_S32_schema_37_adds_relists_and_the_value_kind_to_both_plan_tables_and_keeps_the_open_actions(tmp_path):
+    db = Database.open(tmp_path / "v36.db", T0, None)                  # a schema-36 database: no sizing columns
+    db.conn.executescript(BEFORE_37 + "INSERT INTO actions(action_id, kind, status, qty, price, limit_price) "
+                          "VALUES ('a1', 'post', 'pending', 5, 900, NULL);")
+    db.set_meta("schema_version", "36")
+    db.close()
+    migrated = Database.open(tmp_path / "v36.db", T0, None)
+    assert migrated.get_meta("schema_version") == str(db_module.SCHEMA_VERSION)
+    assert migrated.conn.execute("SELECT action_id, qty, relists, value_kind FROM actions").fetchall() == [
+        ("a1", 5, None, None)]
+    for table in ("actions", "plan_new"):                              # SELECT * swaps them: one column order
+        names = [row[1] for row in migrated.conn.execute(f"PRAGMA table_info({table})")]
+        assert names[-8:] == [*TIMING_COLUMNS, *SIZING_COLUMNS], table
+    relist = PlanAction("post", "B-R", 8173, 3, 4000, T0, None, None, None, 1.0, 11_340.0, 11_340.0, 24,
+                        relists=1, value_kind="full")
+    plain = PlanAction("post", "B-R", 2589, 20, 61, T0 + 60_000, None, None, None, 0.8, 900.0, 900.0, 8)
+    with migrated.transaction():
+        migrated.conn.execute("INSERT INTO characters(id, market, gold) VALUES ('B-R', ?, 0)", (MARKET,))
+        migrated.stage_plan(plan_rows([relist, plain], MARKET, T0))
+    migrated.publish_refresh([MARKET], with_intel=False)              # the staged plan swaps in: same column order
+    assert migrated.conn.execute("SELECT key, relists, value_kind FROM actions WHERE char_id = 'B-R' "
+                                 "ORDER BY slot_ms").fetchall() == [(8173, 1, "full"), (2589, None, None)]
+    rows = migrated.addon_actions(["B-R"])
+    assert [r[-2:] for r in rows] == [(1, "full"), (None, None)]
     migrated.close()

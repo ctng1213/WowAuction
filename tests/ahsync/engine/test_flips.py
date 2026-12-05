@@ -179,6 +179,8 @@ def test_EX11_a_market_wide_flip_offer_for_one_reference_stack():
     expected, price = flips.flip_offer(49, 1.25, 0.0, 2, 0.9, 10.0, 10, 20, 0.15)
     assert price == 61                                              # floor(49 × 1.25 + 0.5)
     assert abs(expected - 53.105) < 1e-9                            # 0.9 × 61 × 0.95 + 0.1 × (10 − 10 ÷ 20)
+    full, price = flips.flip_offer(49, 1.25, 0.0, 2, 0.9, 10.0, 10, 20, 0.15, full=True)
+    assert (price, full) == (61, 61 * 0.95)                       # R41: full value, the chance aside
 
 
 SHARED = json.loads((Path(__file__).resolve().parents[3] / "tests" / "scenarios" / "prices.json").read_text(encoding="utf-8"))
@@ -283,3 +285,16 @@ def test_R25_no_flip_when_the_later_window_does_not_clear_the_margin():
     assert flip(close, s) == []                                                       # 20 × 53 × 0.95 = 1007 < 1.2 × 900
     cheap = replace(close, book=((10, 20, 4, 1), (50, 20, 1, 5)), cur=10)
     assert [a.price for a in flip(cheap, s)] == [10, 53]                              # the same window pays from 10c
+
+
+def test_R41_a_flip_under_full_value_buys_only_what_the_windows_buyers_take():
+    s = replace(S, default_undercut_share=0.0, post_value="full")
+    sat = dict(windows=(PlanWindow(SAT * 24 + 17, 4, SAT * 24 + 18, 6),), book=((10, 20, 4, 1), (50, 20, 1, 5)),
+               high=75, how=tuple(1.5 if h == SAT * 24 + 18 else 1.0 for h in range(168)))
+    # The Saturday post covers 11 h of flat sales: 120 a day is 55 buyers, half of them 27 units, room for the 20 bought
+    # (the 50 c auctions are short: gone by then). Valued in full: 20 × 72 × 0.95 = 13 s 68 c, no relists (P6).
+    buy, post = flip(dumped_linen(sold_per_day=120.0, **sat), s)
+    assert (buy.qty, buy.price, post.qty, post.price, post.expected) == (20, 10, 20, 72, 1368.0)
+    assert (buy.value_kind, post.value_kind, post.relists) == ("full", "full", 0)
+    # 54 a day: 24.75 buyers, half of them 12 units, under the 20-unit auction, which is never split: no flip.
+    assert flip(dumped_linen(**sat), s) == []

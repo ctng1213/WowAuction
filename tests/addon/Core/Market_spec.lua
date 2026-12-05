@@ -6,7 +6,8 @@ local Stubs = require("wow_stubs")
 
 local EX2 = "tests/addon/generated/market/ex2.lua"
 local BIG = "tests/addon/generated/market/big.lua"
-local EX17 = "tests/addon/generated/market/ex17.lua"     -- the mockup world's K and G (tests/support/mockup_export.py)
+local EX17 = "tests/addon/generated/market/ex17.lua"
+local EX29 = "tests/addon/generated/market/ex29.lua"     -- the EX2 market under post_value "full" (sell-all M6)     -- the mockup world's K and G (tests/support/mockup_export.py)
 
 --- Log in with a MarketIntelligence.lua loaded (or none), as WoW loads AHProfit_Data.
 ---@param path string|nil  A generated file, or nil for none
@@ -50,6 +51,29 @@ describe("Market", function()
     Market = Boot(EX2, function(file) for _, m in pairs(file.markets) do m.observationsUntil = nil end end)
     assert_eq(Market.DataMs(), Market.Times())
     assert_eq(Boot(nil).DataMs(), nil)
+  end)
+
+  it("EX29 the file says how posts are valued, which items fall and the shortlist's buyer room for each hour", function()
+    local Market = Boot(EX29)
+    assert_eq({ Market.Problem(), Market.PostValue() }, { nil, "full" })        -- the B row is inside the checksum
+    local linen, falling = Market.Item(2589), Market.Item(2996)
+    local generated = AHProfitMarket.generatedAt
+    assert_eq({ linen.falling, falling.falling }, { false, true })               -- 0.4 and −1.2 % a day
+    -- 48 sold a day: 16 buyers in 8 h, half of them 8 units, for each of the 24 hours from the file's hour.
+    assert_eq({ Market.BuyerRoom(linen, generated), Market.BuyerRoom(linen, generated + 23 * 3600000 + 1),
+                Market.BuyerRoom(linen, generated + 24 * 3600000), Market.BuyerRoom(linen, generated - 1),
+                Market.BuyerRoom(falling, generated), Market.BuyerRoom(linen, nil) }, { 8, 8 })
+    assert_eq(Boot(EX2).PostValue(), "expected")
+  end)
+
+  it("FM95 a market file from before the sizing fields reads as expected, with no falling item and no buyer room", function()
+    local Market = Boot(EX2, function(file)
+      file.postValue = nil
+      for _, m in pairs(file.markets) do m.B = nil end
+    end)
+    local linen = Market.Item(2589)
+    assert_eq({ Market.Problem(), Market.PostValue(), linen.falling, Market.BuyerRoom(linen, 0) },
+              { nil, "expected", false, nil })
   end)
 
   it("EX25 an item carries its level and bounds, and a shortlisted item's H row gives how for this hour", function()
@@ -137,7 +161,7 @@ describe("Market", function()
   end)
 
   it("FM35 a file from a newer AHSync says to deploy the addon", function()
-    local Market = Boot(EX2, function(file) file.exportVersion = 14 end)
+    local Market = Boot(EX2, function(file) file.exportVersion = 15 end)
     assert_eq({ Market.Problem(), Market.Item(2589) }, { "This addon is older than AHSync's files: run tools/deploy.py, then /reload", nil })
   end)
 

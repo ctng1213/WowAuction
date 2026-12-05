@@ -39,7 +39,7 @@ def test_EX2_the_file_holds_compact_item_strings_curves_and_a_checked_header():
     strings = len("45,20,60,49,49,40,60,4,480,480,93,86,72,45,20,42,0,900,,0,,,7,,,,,,,,,49,40,49,7;138:4:139:1120:7;") + 3 + len(",,,,,,,0,,,,6,,,1,,1,250,,0;;")
     assert f'checksum = "3:{strings}"' in text and "schemaVersion = 1," in text and f"generatedAt = {BUILT}," in text
     assert f'charMarkets = {{ ["Amaya-Grommash"] = "{M}" }}' in text
-    assert f'["{M}"] = {{ observationsUntil = {BUILT - HOUR}, curveHour = {BUILT // HOUR}, I = I1, C = C1, D = D1, F = {{  }}, S = {{  }}, H = {{  }}, K = K1, G = G1, coverage30 = 0, CD = {{  }}, MV = {{ carried = false }} }},' in text
+    assert f'["{M}"] = {{ observationsUntil = {BUILT - HOUR}, curveHour = {BUILT // HOUR}, I = I1, C = C1, D = D1, F = {{  }}, S = {{  }}, H = {{  }}, B = {{  }}, K = K1, G = G1, coverage30 = 0, CD = {{  }}, MV = {{ carried = false }} }},' in text
 
 
 def test_AR6_the_shortlist_keeps_the_full_curve_and_others_get_the_0_5_20_columns_unchanged():
@@ -185,7 +185,7 @@ def test_the_tooltips_market_lines_travel_after_sales_days():
     assert gear[26] == "" and gear[30] == "0"                                    # no rates; not a commodity
     assert item_text(replace(LINEN_INTEL, med7=None, med30=None, p10_30=None)).split(";")[0].endswith(",7")   # no level: trailing empties left out
     text = market_lua.market_lua([intel(item)], {}, {}, BUILT, coverage30={M: 33})
-    assert "coverage30 = 33, CD = {  }, MV = { carried = false } }," in text and "exportVersion = 13," in text
+    assert "coverage30 = 33, CD = {  }, MV = { carried = false } }," in text and "exportVersion = 14," in text
 
 
 def test_EX23_the_cooldowns_money_is_a_cd_table_inside_the_checksum():
@@ -194,7 +194,7 @@ def test_EX23_the_cooldowns_money_is_a_cd_table_inside_the_checksum():
     text = market_lua.market_lua([empty], {M: set()}, {}, BUILT, cooldowns={M: (1, {"17564": "30000;;",
                                                                          "17187": "292000;135500;67750"})})
     assert 'CD = { v = 1, [17187] = "292000;135500;67750", [17564] = "30000;;" }, MV = { carried = false } },' in text
-    assert "exportVersion = 13," in text
+    assert "exportVersion = 14," in text
     count, length = (int(n) for n in re.search(r'checksum = "(\d+):(\d+)"', plain).groups())
     assert f'checksum = "{count + 2}:{length + 19 + 7}"' in text
 
@@ -218,12 +218,12 @@ def test_EX25_each_item_carries_its_level_and_bounds_and_the_shortlist_its_next_
     assert how_row(rod.how, generated // HOUR) == "" and how_row("1000*168", generated // HOUR) == ""   # flat: no row
     assert how_row("8500*168", 0) == "~~" * 24                                 # clamped to 8463 = 91 × 92 + 91
     text = market_lua.market_lua([intel(sold, rod)], {M: {LINEN, OTHER}}, {}, generated)
-    assert f'H = {{ [{LINEN}] = "{row}" }}, K = K1' in text and f"H = {{ [{OTHER}]" not in text
-    assert "H = {  }, K = K1" in market_lua.market_lua([intel(sold, rod)], {M: set()}, {}, generated)   # tooltip-only
+    assert f'H = {{ [{LINEN}] = "{row}" }}, B = ' in text and f"H = {{ [{OTHER}]" not in text
+    assert "H = {  }, B = {  }, K = K1" in market_lua.market_lua([intel(sold, rod)], {M: set()}, {}, generated)   # tooltip-only
     flat = market_lua.market_lua([intel(replace(sold, how=""), rod)], {M: {LINEN, OTHER}}, {}, generated)
-    assert "H = {  }, K = K1" in flat                                             # H is outside the checksum, as S
-    assert re.search(r'checksum = "(\d+):(\d+)"', text).groups() == re.search(r'checksum = "(\d+):(\d+)"', flat).groups()
-    assert "exportVersion = 13," in text
+    assert "H = {  }, B = " in flat                                             # H is outside the checksum, as S
+    assert re.search(r'checksum = "(\d+):', text).group(1) == re.search(r'checksum = "(\d+):', flat).group(1)   # B counts
+    assert "exportVersion = 14," in text
 
 
 def test_EX26_each_item_ends_in_its_weeks_of_data():
@@ -244,7 +244,7 @@ def test_EX28_the_movers_are_an_mv_table_inside_the_checksum():
     text = market_lua.market_lua([empty], {M: set()}, {}, BUILT, movers={M: rows})
     assert (f'MV = {{ carried = true, through = 20789, built = 1796288400000, upShort = "", downShort = "", '
             f'up = {{ "{up}" }}, down = {{ "{down}" }} }} }},') in text
-    assert "exportVersion = 13," in text
+    assert "exportVersion = 14," in text
     count, length = (int(n) for n in re.search(r'checksum = "(\d+):(\d+)"', plain).groups())
     assert f'checksum = "{count + 2}:{length + len(up) + len(down)}"' in text
     short = {**rows, "up": [], "down": [], "upShort": 'Needs 9 days; "quoted"'}
@@ -252,3 +252,25 @@ def test_EX28_the_movers_are_an_mv_table_inside_the_checksum():
         market_lua.market_lua([empty], {M: set()}, {}, BUILT, movers={M: short})
     assert "MV = { carried = false, through" in market_lua.market_lua(
         [empty], {M: set()}, {}, BUILT, movers={M: {**short, "carried": False}})
+
+
+def test_EX29_the_file_says_how_posts_are_valued_which_items_fall_and_the_shortlists_buyer_room():
+    from ahsync.engine.risers import DOWN, Mover
+    falling = replace(LINEN_INTEL, key=OTHER, trend7=-1.2)                       # −1.2 % a day ≤ −1.0
+    faller = replace(LINEN_INTEL, key=4306, movers=(Mover(DOWN, 100, 80, 80, 3, "falling", None, None, ()),))
+    assert market_lua.item_text(LINEN_INTEL).split(";")[0].endswith(",49,40,49,7")   # 0.4 % a day: no flag
+    assert market_lua.item_text(falling, falling_trend_pct=-1.0).split(";")[0].endswith(",49,40,49,7,1")
+    assert market_lua.item_text(faller).split(";")[0].endswith(",49,40,49,7,1")       # a current faller (§3.3.7)
+    rule = market_lua.PostSizing("full", 0.5, -1.0)
+    text = market_lua.market_lua([intel(LINEN_INTEL, falling, EMPTY)], {M: {LINEN, SHORT}}, {}, BUILT,
+                                 sizing_rule=rule)
+    assert 'postValue = "full",' in text
+    # 48 sold a day, flat, no sold curve: 48 ÷ 24 × 8 = 16 buyers in each 8 h window; half of them 8 units.
+    assert market_lua.buyer_row(LINEN_INTEL, BUILT // HOUR, 8, 0.5) == ",".join(["8"] * 24)
+    assert f'B = {{ [{LINEN}] = "{",".join(["8"] * 24)}" }}' in text                # SHORT: no sales rate, no row
+    assert market_lua.buyer_row(replace(LINEN_INTEL, post_price=None), 0, 8, 0.5) == ""
+    plain = market_lua.market_lua([intel(LINEN_INTEL, falling, EMPTY)], {M: {LINEN, SHORT}}, {}, BUILT)
+    assert 'postValue = "expected",' in plain                                      # the default until M7
+    count = lambda t: int(re.search(r'checksum = "(\d+):', t).group(1))           # noqa: E731
+    assert count(text) == count(market_lua.market_lua([intel(LINEN_INTEL, falling, EMPTY)], {M: set()}, {}, BUILT,
+                                                      sizing_rule=rule)) + 2       # the B row, and SHORT (no price) exported only when shortlisted

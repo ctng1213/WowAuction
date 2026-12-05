@@ -410,14 +410,32 @@ def share_at_or_above(price: int, curve: Sequence[int]) -> float:
     return 1 - below / 100
 
 
+def with_tail(curve: Sequence[int]) -> list[int]:
+    """A sold curve whose top is where its last tenth ends at the 75th–90th band's density (SPEC §3.3.2, P35).
+
+    The curve's 100th is the single highest sale, so reading the last tenth up to it counts one outlier as a tenth of
+    the buyers (on the 2026-12-02 history a(2 × level) read 0.19 where 0.011 of the units sold). The top becomes
+    the 90th plus two thirds of the 75th–90th gap (the last tenth as dense as the 15 points before it), half up to
+    copper, never above the 100th; with the 75th and 90th equal it is the 90th.
+
+    Args:
+        curve: Copper at CURVE_SHARES, ascending.
+
+    Returns:
+        The same points with the 100th replaced by min(100th, 90th + round((90th − 75th) × 2 ÷ 3)).
+    """
+    c75, c90 = curve[CURVE_SHARES.index(75)], curve[CURVE_SHARES.index(90)]
+    return [*curve[:-1], min(curve[-1], c90 + math.floor((c90 - c75) * 2 / 3 + 0.5))]
+
+
 def acceptance(price: int, level: int | None, curve: Sequence[int] | None, how: float) -> float:
     """a(p): the share of an hour's buyers who would pay a price (SPEC §3.3.2 Price acceptance, P28).
 
     1 at or under the hour's level; above it, the share of the sold curve's units at or above the price ÷ the
     share at or above the hour's level, never more than 1 (the user, 2026-11-22: the continuous form), and 0 from
-    the curve's 100th. The level and the curve are scaled by the hour's pattern as a forecast is (prices.forecast:
-    half up to copper). An item without a level or a curve accepts every price: its recommended prices never
-    exceed its level.
+    the curve's tail top (with_tail, P35). The level and the curve are scaled by the hour's pattern as a forecast is
+    (prices.forecast: half up to copper), and the tail is placed on the scaled points. An item without a level or a
+    curve accepts every price: its recommended prices never exceed its level.
 
     Args:
         price: The post's unit price, copper.
@@ -433,7 +451,7 @@ def acceptance(price: int, level: int | None, curve: Sequence[int] | None, how: 
     hour_level = math.floor(level * how + 0.5)
     if price <= hour_level:
         return 1.0
-    scaled = [math.floor(c * how + 0.5) for c in curve]
+    scaled = with_tail([math.floor(c * how + 0.5) for c in curve])                 # P35
     at_level = share_at_or_above(hour_level, scaled)
     if at_level <= 0:
         return 0.0

@@ -25,7 +25,7 @@ from ahsync.engine.graph import Graph, build, graph_recipe
 from ahsync.engine.plan_views import record_line
 from ahsync.engine.updates import chat_notice
 from ahsync.engine.portfolio import candidate_from_json, candidate_opp_net
-from ahsync.export.market_lua import EXPORT_VERSION, item_count, market_lua, wanted
+from ahsync.export.market_lua import EXPORT_VERSION, PostSizing, item_count, market_lua, wanted
 from ahsync.export.plan_lua import PortfolioFields, plan_lua
 from ahsync.export.portfolio_lua import candidate_text, portfolio_text, position_text, trim_candidates
 from ahsync.intel.contract import MarketIntelligence
@@ -237,7 +237,8 @@ def export_market(db: Database, cfg: Config, now_ms: int, sleep: Callable[[float
             MarketIntelligence.lua's text.
         """
         return market_lua(intels, shortlists, char_markets, now_ms, de, vendor, flips, cfg.sell_window_hours, kept,
-                          graphs, covered, cooldowns, movers)
+                          graphs, covered, cooldowns, movers,
+                          PostSizing(cfg.post_value, cfg.buyer_share, cfg.falling_trend_pct))          # EX29
     text, kept = fit_market(build_text, rows, MAX_MARKET_BYTES)
     _trim_status(db, rows, kept, MAX_MARKET_BYTES, now_ms)
     ok = _write(db, folder / MARKET_FILE, text, MAX_MARKET_BYTES, now_ms, sleep, replace)

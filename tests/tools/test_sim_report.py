@@ -46,3 +46,12 @@ def test_an_sd_row_prints_its_lines_with_their_marks(tmp_path, monkeypatch):
     text = rep.decision_report(["SD31"], [1], tmp_path)
     assert "| SD31 | 1 | buys | 0 | 0 | met |" in text and "| SD31 | 1 | offers | 2 | 0 | **missed** |" in text
     assert "| SD31 | 1 | sales | — | ≥ 1 | not exercised |" in text      # the world never tested it
+
+
+def test_post_value_sets_the_simulated_markets_money_rule(tmp_path, monkeypatch):
+    from sim import trader
+    monkeypatch.setattr(trader, "CONFIG_OVERRIDES", {})
+    monkeypatch.setattr(rep, "decision_report", lambda rows, seeds, folder: "# Decision quality")
+    assert rep.main(["decision", "--rows", "SD5", "--post-value", "full", "--out", str(tmp_path / "d.md")]) == 0
+    world = type("W", (), {"market": "forever.pvp.horde.us"})()
+    assert trader.market_config(world).post_value == "full"

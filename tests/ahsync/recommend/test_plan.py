@@ -110,8 +110,8 @@ def test_a_timed_buys_row_carries_its_target_evidence_and_the_crafts_net_at_the_
     craft = PlanAction("craft", "B", ROD, 1, None, NOW + 60_000, None, None, None, None, 4000.0, 1800.0,
                        chain="craft:2663", net_target=2099.5)
     rows = plan.plan_rows([wait, craft], M, NOW)
-    assert rows[0][26:] == (950, "w", 4, 9, None, None)
-    assert rows[1][26:] == (None, None, None, None, None, 2100)   # net at the target, half up (SPEC §3.3)
+    assert rows[0][26:32] == (950, "w", 4, 9, None, None)
+    assert rows[1][26:32] == (None, None, None, None, None, 2100)   # net at the target, half up (SPEC §3.3)
 
 
 

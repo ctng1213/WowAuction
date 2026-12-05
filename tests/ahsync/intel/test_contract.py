@@ -364,3 +364,17 @@ def test_P28_price_acceptance_reads_the_documents_level_curve_and_pattern():
     assert price_acceptance(linen) == Acceptance(100, curve, profile.unpack_values(how), "busy")   # a curve, no profile stored
     older = replace(ITEM, med7=60, med14=90, med30=120, p10_30=50, how="")
     assert price_acceptance(older) == Acceptance(77, None, None, "rare")    # the ask level, no curve: a = 1 everywhere
+
+
+def test_R43_a_disenchants_mats_under_full_value_are_worth_their_post_price_less_the_cut():
+    from dataclasses import replace
+
+    from ahsync.intel.contract import unit_value, valued
+    dust = ItemIntel(10940, 601, 200, 3_600_000, 600, 600, 550, 650, 0.0, 2000.0, 0.0, 2000.0, "ahf", {"ahf": 7}, 600,
+                     20, 0.5, False, 290.0, 80, 200, None, ())     # post price 6 s; E_post ÷ q 2 s 90 c (P 0.5)
+    stats = {10940: dust}
+    assert valued(stats, "expected", -1.0) is stats                     # the document's sell_value, untouched
+    assert valued(stats, "full", -1.0)[10940].sell_value == 570.0     # 600 × 0.95
+    falling = replace(dust, trend7=-2.0)                                # −2% a day, at or under −1%: falling
+    assert unit_value(falling, "full", -1.0) == 290.0                   # keeps E_post ÷ q
+    assert unit_value(replace(dust, post_price=None), "full", -1.0) is None

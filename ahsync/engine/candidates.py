@@ -27,11 +27,12 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
-from ahsync.engine import fees, sellprob
+from ahsync.engine import fees, sellprob, sizing
 from ahsync.engine.capacity import slot_of
 from ahsync.engine.flips import FlipSettings, auctions, build_flip, flip_actions, flip_steps, pays
 from ahsync.engine.plan import (DAY_MS, HOUR_MS, Lot, OptionValue, PlanAction, PlanSettings, PostOption, SellFacts,
-                                alternative, merge_stacks, occurrences, post_chance, post_options, slot_price,
+                                alternative, full_room, merge_stacks, occurrences, post_chance, post_options,
+                                sized_by_buyers, slot_price,
                                 stack_choices, stack_fallback, thin, window_id)
 from ahsync.engine.portfolio import (Candidate, CapacityClaim, OwnedClaim, PortfolioSettings,
                                      candidate_id, route_text, timing_tag)
@@ -286,7 +287,7 @@ def sell_stock(world: PlanWorld, gi: GenInputs, run: Run, u: Universe, ledger: d
     for key in sorted(by_key):
         f = world.post_facts[key]
         opts = post_options(f, run.now_ms, run.s)
-        choices = list(stack_choices(by_key[key], f, opts, run.s, ledger, timed_value(opts, run)))
+        choices = list(stack_choices(by_key[key], f, opts, run.s, ledger, timed_value(opts, run), run.now_ms))
         for lot in sorted(by_key[key], key=lambda lot: lot.char_id):
             u.add_resource(f"own:{lot.char_id}:{key}", lot.qty + (kept or {}).get((lot.char_id, key), 0),
                            gi.names.get(key, str(key)))       # the whole lot: kept units stay claimable
@@ -548,16 +549,21 @@ def _later_batches(f: SellFacts, o: PostOption, price: int, ahead: float, run: R
         most: The most stacks to size; None for all that pay.
 
     Returns:
-        One entry per reference stack; none when even a sale of every unit couldn't pay min_flip_margin.
+        One entry per reference stack; none when even a sale of every unit couldn't pay min_flip_margin. Sized by
+        buyers (plan.sized_by_buyers, SPEC §3.3.2 Full value, R42) each stack also needs buyer room in the window and
+        is valued in full, never with a relist (P6).
     """
     out, used = [], ahead
     alt = alternative(f)[1]
+    full = sized_by_buyers(f, run.s)
     if max(o.price * (1 - fees.AH_CUT), alt) < (1 + run.fs.min_flip_margin) * price:
         return out                                  # can't pay even if everything sells (no simulation needed)
     while used + f.ref_stack <= o.cap and (most is None or len(out) < most):
+        if full and full_room(f, o, used, run.now_ms, run.s) < f.ref_stack:
+            break
         p = post_chance(f, o.price, f.ref_stack, o.hours, used, run.s)
-        e = sellprob.expected_post(p, f.ref_stack, o.price, alt,
-                                   fees.deposit_copper(f.vendor_sell, f.ref_stack, o.duration_h))
+        e = sizing.full_post(f.ref_stack, o.price, 0, 0) if full else sellprob.expected_post(
+            p, f.ref_stack, o.price, alt, fees.deposit_copper(f.vendor_sell, f.ref_stack, o.duration_h))
         if e / f.ref_stack <= alt or not pays(e, price * f.ref_stack, run.fs.min_flip_margin):
             break
         out.append((f.ref_stack, e, p))
@@ -646,7 +652,8 @@ def _later_opportunity(f: SellFacts, buy_ms: int, choice: tuple, char_id: str, l
         batches.append(Batch(cand, eligibility_of(f.key, n * qty, f, gi, o, untrusted_weeks=weeks),
                              ((cap_rid(f.key, o), qty),)))
     return Opportunity(f"buy_later:{f.key}:{char_id}:{route}", name, tuple(batches),
-                       lambda n: _later_actions(f, o, stacks[:n], price, buy_ms, char_id))
+                       lambda n: _later_actions(f, o, stacks[:n], price, buy_ms, char_id,
+                                                "full" if sized_by_buyers(f, run.s) else "expected"))
 
 
 def book_cost(book: Sequence[tuple[int, int, int]], skip: int, units: int, commodity: bool = True) -> int | None:
@@ -674,7 +681,8 @@ def book_cost(book: Sequence[tuple[int, int, int]], skip: int, units: int, commo
     return None
 
 
-def _later_actions(f: SellFacts, o: PostOption, stacks: list, price: int, buy_ms: int, char_id: str) -> list[PlanAction]:
+def _later_actions(f: SellFacts, o: PostOption, stacks: list, price: int, buy_ms: int, char_id: str,
+                   value_kind: str = "expected") -> list[PlanAction]:
     """A buy for later's actions: the buy in its window and the post for its selling window.
 
     Args:
@@ -684,6 +692,7 @@ def _later_actions(f: SellFacts, o: PostOption, stacks: list, price: int, buy_ms
         price: The expected buy price, copper.
         buy_ms: When to buy.
         char_id: Who buys and posts.
+        value_kind: "full" when the stacks were valued in full (_later_batches), else "expected".
 
     Returns:
         [buy, post] under chain "later:<key>:<buy hour>"; the buy carries the chain's expected profit.
@@ -694,6 +703,7 @@ def _later_actions(f: SellFacts, o: PostOption, stacks: list, price: int, buy_ms
     chain = f"later:{f.key}:{buy_ms // HOUR_MS}"
     start, end, best = o.window
     return [PlanAction("buy", char_id, f.key, units, price, buy_ms, None, None, None, None, expected,
-                       expected - price * units, chain=chain, source="ah", paid=price * units),
+                       expected - price * units, chain=chain, source="ah", paid=price * units, value_kind=value_kind),
             PlanAction("post", char_id, f.key, units, o.price, max(o.at_ms, buy_ms), start, end, best, sold / units,
-                       expected, expected - price * units, o.duration_h, chain, paid=price * units)]
+                       expected, expected - price * units, o.duration_h, chain, paid=price * units,
+                       value_kind=value_kind)]
