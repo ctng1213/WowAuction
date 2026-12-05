@@ -12,6 +12,8 @@ from ahsync.clock import DAY_MS, HOUR_MS
 from ahsync.db import sqlite as db_module
 from ahsync.db.sqlite import BookScan, Database, DatabaseError, backup_files, is_healthy
 from ahsync.collect.catchup import run_catchup
+from ahsync.engine.plan import PlanAction
+from ahsync.recommend.plan import plan_rows
 from tests.support.builders import AhfWorld, copper, item_key, ms
 from tests.support.fake_clock import FakeClock
 from tests.support.fake_transport import DEFAULT_MARKET
@@ -251,9 +253,13 @@ def test_V38_book_rows_move_to_integer_scan_ids_and_read_the_same(tmp_path):
     db.close()
 
 
+TIMING_COLUMNS = ("limit_price", "buy_timing", "cheap_times", "cheap_wait_h", "stock_uses", "net_target")
+BEFORE_36 = "".join(f"ALTER TABLE {table} DROP COLUMN {c}; " for table in ("actions", "plan_new") for c in TIMING_COLUMNS)
+
+
 def test_schema_22_adds_positions_and_each_actions_candidate_and_keeps_the_plan(tmp_path):
     db = Database.open(tmp_path / "v21.db", T0, None)                  # a schema-21 database: before positions (M14)
-    db.conn.executescript("ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; ALTER TABLE items DROP COLUMN vendor_src; DROP TABLE positions; DROP TABLE position_lots; ALTER TABLE actions DROP COLUMN cand_id; "
+    db.conn.executescript(BEFORE_36 + "ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; ALTER TABLE items DROP COLUMN vendor_src; DROP TABLE positions; DROP TABLE position_lots; ALTER TABLE actions DROP COLUMN cand_id; "
                           "ALTER TABLE plan_new DROP COLUMN cand_id; "
                           "INSERT INTO actions(action_id, kind, status) VALUES ('a1', 'buy', 'pending');")
     db.set_meta("schema_version", "21")
@@ -267,7 +273,7 @@ def test_schema_22_adds_positions_and_each_actions_candidate_and_keeps_the_plan(
 
 def test_schema_23_adds_the_gathering_tables_and_keeps_the_events(tmp_path):
     db = Database.open(tmp_path / "v22.db", T0, None)                  # a schema-22 database: before Gathering (M17)
-    db.conn.executescript("ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; ALTER TABLE items DROP COLUMN vendor_src; DROP TABLE gather_events; DROP TABLE farming_sessions; DROP TABLE farming_session_items; "
+    db.conn.executescript(BEFORE_36 + "ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; ALTER TABLE items DROP COLUMN vendor_src; DROP TABLE gather_events; DROP TABLE farming_sessions; DROP TABLE farming_session_items; "
                           "DROP TABLE manual_rates; "
                           "INSERT INTO crafts(event_id, char_id, spell_id, count, at) VALUES ('e1', 'A-R', 1, 1, 5);")
     db.set_meta("schema_version", "22")
@@ -284,7 +290,7 @@ def test_schema_23_adds_the_gathering_tables_and_keeps_the_events(tmp_path):
 def test_schema_24_adds_the_ahledger_and_coverage_tables_and_fills_observed_hours(tmp_path):
     db = Database.open(tmp_path / "v23.db", T0, None)                  # a schema-23 database: before AHledger (M19)
     db.conn.executescript(
-        "ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; ALTER TABLE items DROP COLUMN vendor_src; DROP TABLE ahledger_rows; DROP TABLE source_state; DROP TABLE observed_hours; "
+        BEFORE_36 + "ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; ALTER TABLE items DROP COLUMN vendor_src; DROP TABLE ahledger_rows; DROP TABLE source_state; DROP TABLE observed_hours; "
         "INSERT INTO scans(scan_id, market, src, at, kind, coverage) VALUES "
         "('full', 'm', 'local', 7200000 + 600000, 'full', 1), ('part', 'm', 'local', 10800000, 'partial', 0.4), "
         "('thin', 'm', 'local', 14400000, 'full', 0.9), ('books', 'm', 'ahf', 18000000, 'full', 1); "
@@ -306,7 +312,7 @@ def test_schema_24_adds_the_ahledger_and_coverage_tables_and_fills_observed_hour
 
 def test_schema_26_adds_where_a_vendor_price_came_from_and_keeps_the_items(tmp_path):
     db = Database.open(tmp_path / "v25.db", T0, None)                  # a schema-25 database: before A92's column
-    db.conn.executescript("ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; ALTER TABLE items DROP COLUMN vendor_src; "
+    db.conn.executescript(BEFORE_36 + "ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; ALTER TABLE items DROP COLUMN vendor_src; "
                           "INSERT INTO items(key, item_id, name, vendor_sell) VALUES (3486, 3486, 'Heavy Grinding Stone', 50);")
     db.set_meta("schema_version", "25")
     db.close()
@@ -318,7 +324,7 @@ def test_schema_26_adds_where_a_vendor_price_came_from_and_keeps_the_items(tmp_p
 def test_schema_27_keeps_the_ended_listings_and_adds_cancels_and_lowest_price_endings(tmp_path):
     db = Database.open(tmp_path / "v26.db", T0, None)                  # a schema-26 database: before BZ40 and BZ41
     db.conn.executescript(
-        "ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; "
+        BEFORE_36 + "ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; "
         "DROP TABLE lifetimes_d1; CREATE TABLE lifetimes_d1(market TEXT NOT NULL, key INTEGER NOT NULL, day INTEGER NOT NULL, "
         "src TEXT NOT NULL, ended REAL NOT NULL, expired REAL NOT NULL, matched REAL NOT NULL, "
         "PRIMARY KEY(market, key, day, src)) WITHOUT ROWID; "
@@ -334,7 +340,7 @@ def test_schema_27_keeps_the_ended_listings_and_adds_cancels_and_lowest_price_en
 
 def test_V44_schema_28_adds_the_unseen_estimate_to_daily_volume_and_keeps_the_rows(tmp_path):
     db = Database.open(tmp_path / "v27.db", T0, None)                  # a schema-27 database: before BZ45's display
-    db.conn.executescript("ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; "
+    db.conn.executescript(BEFORE_36 + "ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE volume_d1 DROP COLUMN unseen; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; "
                           "INSERT INTO volume_d1(market, key, day, listed, sold, expired, src) "
                           "VALUES ('m', 2589, 20400, 30, 52, 8, 'blizzard');")
     db.set_meta("schema_version", "27")
@@ -352,7 +358,7 @@ def test_V44_schema_28_adds_the_unseen_estimate_to_daily_volume_and_keeps_the_ro
 
 def test_T25_schema_29_adds_units_sold_and_returned_to_posts_and_keeps_them(tmp_path):
     db = Database.open(tmp_path / "v28.db", T0, None)                  # a schema-28 database: posts counted whole
-    db.conn.executescript("ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; "
+    db.conn.executescript(BEFORE_36 + "ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; ALTER TABLE posts DROP COLUMN sold_units; ALTER TABLE posts DROP COLUMN returned_units; "
                           "INSERT INTO posts(post_id, char_id, key, stack, price, at, outcome) "
                           "VALUES ('p', 'A-R', 4306, 110, 139, 1, NULL);")
     db.set_meta("schema_version", "28")
@@ -366,7 +372,7 @@ def test_T25_schema_29_adds_units_sold_and_returned_to_posts_and_keeps_them(tmp_
 
 def test_EX22_schema_32_adds_what_each_actions_net_takes_off_and_keeps_the_plan(tmp_path):
     db = Database.open(tmp_path / "v31.db", T0, None)                  # a schema-31 database: no paid (EX22)
-    db.conn.executescript("ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; "
+    db.conn.executescript(BEFORE_36 + "ALTER TABLE gap_flows DROP COLUMN clean; ALTER TABLE actions DROP COLUMN paid; ALTER TABLE plan_new DROP COLUMN paid; "
                           "INSERT INTO actions(action_id, kind, status, expected_net) VALUES ('a1', 'post', 'pending', 35);")
     db.set_meta("schema_version", "31")
     db.close()
@@ -379,7 +385,7 @@ def test_EX22_schema_32_adds_what_each_actions_net_takes_off_and_keeps_the_plan(
 
 def test_schema_34_adds_sold_prices_by_hour_and_the_ledgers_clean_units_and_keeps_the_ledger(tmp_path):
     db = Database.open(tmp_path / "v33.db", T0, None)                  # a schema-33 database: no clean, no hours
-    db.conn.executescript("ALTER TABLE gap_flows DROP COLUMN clean; DROP TABLE sold_prices_h1; "
+    db.conn.executescript(BEFORE_36 + "ALTER TABLE gap_flows DROP COLUMN clean; DROP TABLE sold_prices_h1; "
                           "INSERT INTO gap_flows VALUES ('m', 'blizzard', 7, 2589, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, "
                           "'', '50:1.0');")
     db.set_meta("schema_version", "33")
@@ -393,7 +399,7 @@ def test_schema_34_adds_sold_prices_by_hour_and_the_ledgers_clean_units_and_keep
 
 def test_S25_schema_35_drops_the_hourly_time_indexes_and_keeps_every_row(tmp_path):
     db = Database.open(tmp_path / "v34.db", T0, None)                  # a schema-34 database: both indexes present
-    db.conn.executescript("CREATE INDEX candles_h1_market_t ON candles_h1(market, t); "
+    db.conn.executescript(BEFORE_36 + "CREATE INDEX candles_h1_market_t ON candles_h1(market, t); "
                           "CREATE INDEX sales_h1_market_t ON sales_h1(market, t); "
                           "INSERT INTO candles_h1(market, key, t, close, src) VALUES ('m', 2589, 3600000, 100, 'blizzard'); "
                           "INSERT INTO sales_h1(market, key, t, sold_per_hour) VALUES ('m', 2589, 3600000, 1.5);")
@@ -405,4 +411,31 @@ def test_S25_schema_35_drops_the_hourly_time_indexes_and_keeps_every_row(tmp_pat
     assert not indexes & {"candles_h1_market_t", "sales_h1_market_t"} and "candles_d1_market_t" in indexes
     assert migrated.conn.execute("SELECT key, close FROM candles_h1").fetchall() == [(2589, 100)]
     assert migrated.conn.execute("SELECT key, sold_per_hour FROM sales_h1").fetchall() == [(2589, 1.5)]
+    migrated.close()
+
+
+def test_S31_schema_36_adds_the_timing_columns_to_both_plan_tables_and_keeps_the_open_actions(tmp_path):
+    db = Database.open(tmp_path / "v35.db", T0, None)                  # a schema-35 database: no timing columns
+    db.conn.executescript(BEFORE_36 + "INSERT INTO actions(action_id, kind, status, qty, price) "
+                          "VALUES ('a1', 'buy', 'pending', 20, 13500);")
+    db.set_meta("schema_version", "35")
+    db.close()
+    migrated = Database.open(tmp_path / "v35.db", T0, None)
+    assert migrated.get_meta("schema_version") == str(db_module.SCHEMA_VERSION)
+    assert migrated.conn.execute(f"SELECT action_id, qty, {', '.join(TIMING_COLUMNS)} FROM actions").fetchall() == [
+        ("a1", 20, None, None, None, None, None, None)]
+    for table in ("actions", "plan_new"):                              # SELECT * swaps them: one column order
+        names = [row[1] for row in migrated.conn.execute(f"PRAGMA table_info({table})")]
+        assert names[-6:] == list(TIMING_COLUMNS), table
+    wait = PlanAction("buy", "B-R", 4304, 20, 13500, T0, None, None, None, None, 0.0, 0.0, chain="craft:1",
+                      limit_price=12000, buy_timing="w", cheap_times=3, cheap_wait_h=12)
+    craft = PlanAction("craft", "B-R", 8173, 1, None, T0 + 60_000, None, None, None, None, 9000.0, 500.0,
+                       chain="craft:1", net_target=30500.0)
+    with migrated.transaction():
+        migrated.conn.execute("INSERT INTO characters(id, market, gold) VALUES ('B-R', ?, 0)", (MARKET,))
+        migrated.stage_plan(plan_rows([wait, craft], MARKET, T0))
+    migrated.publish_refresh([MARKET], with_intel=False)              # the staged plan swaps in: same column order
+    assert migrated.conn.execute(f"SELECT kind, {', '.join(TIMING_COLUMNS)} FROM actions WHERE char_id = 'B-R' "
+                                 "ORDER BY slot_ms").fetchall() == [
+        ("buy", 12000, "w", 3, 12, None, None), ("craft", None, None, None, None, None, 30500)]
     migrated.close()

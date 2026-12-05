@@ -257,6 +257,10 @@ CREATE TABLE IF NOT EXISTS cost_basis(
     untracked_qty INTEGER NOT NULL DEFAULT 0
 );
 
+-- The last six columns are timed mat buys (SPEC §3.4B, schema 36): a waiting AH buy's target (copper), 'w' waits
+-- or 'g' gave up, the evidence (returns in 7 days, median hours), a stock buy's further uses (TB3), and a craft's
+-- net at the target (copper, half up). NULL when they do not apply. No comma in a comment near the end of the
+-- column list: SQLite's DROP COLUMN cuts back to the last comma, and the migration tests drop these columns.
 CREATE TABLE IF NOT EXISTS actions(
     action_id TEXT PRIMARY KEY, run_at INTEGER, slot_ms INTEGER, char_id TEXT, kind TEXT, key INTEGER,
     qty INTEGER, price INTEGER, expected_net REAL, conf REAL, status TEXT, done_qty INTEGER, done_at INTEGER,
@@ -265,7 +269,8 @@ CREATE TABLE IF NOT EXISTS actions(
     duration_h INTEGER,                   -- posts: the auction duration, hours (EX9)
     to_char TEXT,                         -- mail: the recipient; char_id is the sender (C22)
     cand_id TEXT,                         -- the funded candidate whose opportunity made it; NULL for your stock's rest (M14)
-    paid INTEGER                          -- what expected_net takes off for the units, copper; NULL = 0 (EX22)
+    paid INTEGER,                         -- what expected_net takes off for the units in copper; NULL = 0 (EX22)
+    limit_price INTEGER, buy_timing TEXT, cheap_times INTEGER, cheap_wait_h INTEGER, stock_uses INTEGER, net_target INTEGER
 );
 
 -- Staging twin of actions for the atomic swap after a full refresh (§3.1.1, §5.2).
@@ -274,7 +279,8 @@ CREATE TABLE IF NOT EXISTS plan_new(
     qty INTEGER, price INTEGER, expected_net REAL, conf REAL, status TEXT, done_qty INTEGER, done_at INTEGER,
     parent_id TEXT, window_start_ms INTEGER, window_end_ms INTEGER, anchor_net REAL, anchor_window_ms INTEGER,
     replaces_id TEXT, week_start_ms INTEGER, peak_ms INTEGER, source TEXT, duration_h INTEGER, to_char TEXT,
-    cand_id TEXT, paid INTEGER
+    cand_id TEXT, paid INTEGER,
+    limit_price INTEGER, buy_timing TEXT, cheap_times INTEGER, cheap_wait_h INTEGER, stock_uses INTEGER, net_target INTEGER
 );
 
 -- Unfunded portfolio candidates and the reason they were left out (SPEC §3.4D.6), swapped in with the plan.

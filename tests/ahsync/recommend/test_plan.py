@@ -7,6 +7,7 @@ import pytest
 
 from ahsync.config import Config
 from ahsync.db.sqlite import Database
+from ahsync.engine import buy_timing
 from ahsync.engine.plan import PlanAction, slot_price
 from ahsync.history.reads import ItemInfo
 from ahsync.intel.contract import IntelWindow, ItemIntel
@@ -91,6 +92,26 @@ def test_rows_link_a_chain_to_its_first_step_and_carry_the_plan_week():
     assert [r[13] for r in rows] == [None, f"{M}:{NOW}:0", f"{M}:{NOW}:0"]      # parent: the chain's first step
     assert rows[2][16:18] == (1800.0, NOW + 3 * DAY) and rows[0][19] == MONDAY  # the post's anchor; Monday 00:00
     assert plan.week_start_ms(NOW) == MONDAY
+
+
+def test_a_mats_timing_comes_from_its_cheap_facts_and_a_suspect_price_is_not_cheap_now():
+    timed = replace(STATS[BAR], med7=950, cheap_seen_ms=NOW - 5 * HOUR, cheap_times7=4, cheap_wait_h=9)
+    stats = {BAR: timed, DUST: replace(STATS[DUST], cur_suspect=True, med7=600, cheap_seen_ms=NOW, cheap_times7=2,
+                                       cheap_wait_h=3), ROD: STATS[ROD]}
+    got = plan.mat_timing(stats, {BAR, DUST, ROD, GLOVES})        # ROD: no cheap hour on record; GLOVES: no intel
+    assert sorted(got) == [BAR, DUST]
+    assert got[BAR] == buy_timing.MatTiming(950, buy_timing.CheapFacts(NOW - 5 * HOUR, 4, 9), 1000)
+    assert got[DUST].cheapest is None                             # FM5: a suspect lowest price never counts as cheap
+
+
+def test_a_timed_buys_row_carries_its_target_evidence_and_the_crafts_net_at_the_target():
+    wait = PlanAction("buy", "B", BAR, 2, 1100, NOW, None, None, None, None, 0.0, 0.0, chain="craft:2663",
+                      limit_price=950, buy_timing="w", cheap_times=4, cheap_wait_h=9)
+    craft = PlanAction("craft", "B", ROD, 1, None, NOW + 60_000, None, None, None, None, 4000.0, 1800.0,
+                       chain="craft:2663", net_target=2099.5)
+    rows = plan.plan_rows([wait, craft], M, NOW)
+    assert rows[0][26:] == (950, "w", 4, 9, None, None)
+    assert rows[1][26:] == (None, None, None, None, None, 2100)   # net at the target, half up (SPEC §3.3)
 
 
 

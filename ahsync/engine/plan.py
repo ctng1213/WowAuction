@@ -128,6 +128,13 @@ class PlanAction:
     to_char: str | None = None    # mail: the character it goes to (C22); char_id is the sender
     paid: float = 0.0             # what net takes off for the units, float copper; 0 for an action whose chain's net
                                   # sits on another action (SPEC §3.5 paid, EX22)
+    # Timed mat buys (SPEC §3.4B When mats are bought, TB7-TB14). On a chain's AH buy whose units are not all cheap now:
+    limit_price: int | None = None    # the target, the mat's med7, copper
+    buy_timing: str | None = None     # "w": waits for the target; "g": gave up, buy now at any price
+    cheap_times: int | None = None    # the evidence: dear spells that came back in 7 days, and their median hours
+    cheap_wait_h: int | None = None
+    stock_uses: int | None = None     # a cooldown recipe's stock buy: the further uses it is for (TB3, CD44)
+    net_target: float | None = None   # on a chain's craft with a waiting buy: its net if those units are bought at target
 
 
 @dataclass(frozen=True)

@@ -31,16 +31,17 @@ def test_new_plan_and_kept_history_become_view_actions():
     assert [(v.action_id, v.status, v.in_chain) for v in views] == [
         ("old", "done", True), ("kid", "missed", True), (rows[0][0], "pending", True), (rows[1][0], "pending", True)]
     assert views[1].net == 0.0 and views[3].parent_id == rows[0][0] and views[3].peak_ms == NOW + 2 * DAY + HOUR
-    assert (rows[0][-4], rows[1][-4]) == (None, 24)                  # EX9: the post carries its 24 h duration
-    assert rows[0][-2] is None and rows[0][-1] is None             # no funded candidate given (M14's cand_id); paid 0 (EX22)
+    assert (rows[0][22], rows[1][22]) == (None, 24)                  # EX9: the post carries its 24 h duration
+    assert rows[0][24] is None and rows[0][25] is None             # no funded candidate given (M14's cand_id); paid 0 (EX22)
+    assert rows[0][26:] == (None,) * 6                             # not a timed buy (TB2)
     priced = plan_pages.view_actions(actions, rows, history, ITEMS)
     assert (priced[2].deposit, priced[3].deposit) == (None, 120)     # D62: 20 × 10c × 60% for 24 h, the post's risk
     unknown = plan_pages.view_actions(actions, rows, history, {})
     assert unknown[3].deposit == 1                                   # an item without facts: the 1c minimum (P27)
     mail = [PlanAction("mail", "Brugan-G", LINEN, 6, None, NOW, None, None, None, None, 0.0, 0.0, chain="c",
                        to_char="Amaya-G")]
-    assert plan_rows(mail, M, NOW)[0][-3] == "Amaya-G"               # C22: the recipient is stored
-    assert plan_rows(mail, M, NOW, ["flip:1:A:-/now/now:1"])[0][-2] == "flip:1:A:-/now/now:1"   # M14: its candidate
+    assert plan_rows(mail, M, NOW)[0][23] == "Amaya-G"               # C22: the recipient is stored
+    assert plan_rows(mail, M, NOW, ["flip:1:A:-/now/now:1"])[0][24] == "flip:1:A:-/now/now:1"   # M14: its candidate
     done = [("m", "c", "mail", "Brugan-G", LINEN, 6, None, NOW - HOUR, 0.0, "done", NOW - 50 * 60_000, "Amaya-G")]
     [kept] = plan_pages.view_actions([], [], done)
     assert (kept.to_char, kept.done_at) == ("Amaya-G", NOW - 50 * 60_000)

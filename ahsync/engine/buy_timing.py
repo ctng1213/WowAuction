@@ -34,6 +34,15 @@ NO_FACTS = CheapFacts(None, None, None)
 
 
 @dataclass(frozen=True)
+class MatTiming:
+    """What the plan times one mat by (SPEC §3.4B When mats are bought)."""
+
+    med7: int | None              # the target, copper
+    facts: CheapFacts
+    cheapest: int | None          # the market's cheapest ask before any chain took units, copper
+
+
+@dataclass(frozen=True)
 class BuyAdvice:
     """One mat buy's timing (SPEC §3.4B When mats are bought)."""
 
@@ -93,7 +102,7 @@ def advise(levels: Sequence[tuple[int, int]], need: int, med7: int | None, facts
     """
     if med7 is None or facts.seen_ms is None:
         return BuyAdvice(need, 0, NOW, None)
-    cheap = min(need, sum(units for price, units in levels if price <= med7))
+    cheap = min(need, int(sum(units for price, units in levels if price <= med7)))     # whole units
     if cheap == need:
         return BuyAdvice(need, 0, NOW, None)
     seen_ms = now_ms if market_cheapest is not None and market_cheapest <= med7 else facts.seen_ms
