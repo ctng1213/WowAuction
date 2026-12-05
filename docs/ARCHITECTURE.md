@@ -168,7 +168,7 @@ flowchart TD
   Page --> View[engine/movers_view.py stage<br/>gate, sort, tags, What to do, counts · built MV4]
   View --> Views[(views: movers)]
   Views -->|GET /api/views/movers,<br/>movers_view.render at each request| Dash[Dashboard: Sudden movers<br/>Risers / Fallers · built MV4]
-  Views -->|addon_files.mover_rows:<br/>the 50g rows, addon_row strings| Export[export/market_lua.py<br/>MarketIntelligence.lua MV · planned AM1]
+  Views -->|addon_files.mover_rows:<br/>the 50g rows, addon_row strings| Export[export/market_lua.py<br/>MarketIntelligence.lua MV · built AM1]
   Export -->|/reload| Addon[Addon: Movers tab, tooltip line,<br/>login notice · UI/MoversView.lua · planned AM2–AM3]
 ```
 
@@ -442,3 +442,4 @@ Nothing is rebuilt at promotion: friends get exactly the files the user tested. 
 - 2026-12-04: Sudden movers MV5: documents reconciled, every batch scenario built; no component changes. The cloud's daily analysis published the first schema-19 summary carrying movers (280 risers, 48 fallers through Dec 3).
 - 2026-12-04: Sudden movers MV4 built: `recommend/movers_page` reads the summary's records, the Gathering catalog and the `recipes` table (`state.reads.recipe_professions`) at each re-plan; `engine/movers_view.stage` makes both lists and the per-gate counts into the `movers` view; the server applies the clock at each request (`movers_view.render`: the freshness pill, the stale state), as for Cooldowns; the dashboard's Sudden movers page sits between Flip and Gathering. Read only: no write endpoint (SEC24).
 - 2026-12-04: Sudden movers in the addon, spec merge (SPEC §3.5 The movers, §4.3 Movers; `docs/plans/addon-movers.md`, AM1–AM4 planned): §2's movers path gains two planned nodes: the export copies the staged page's 50g rows into `MarketIntelligence.lua` (`MV`, `EXPORT_VERSION` 12), and the addon draws them in a Movers tab, a tooltip line and a login notice. A contract change on the market file; no new table, source, page or endpoint.
+- 2026-12-05: Sudden movers in the addon AM1 built: `movers_view.stage` makes the addon's row strings (`addon_row`) beside the page; `export/addon_files.mover_rows` copies them into `MarketIntelligence.lua`'s `MV` (`EXPORT_VERSION` 12, inside the checksum); `Core/Market.lua` decodes both lists once when first asked (`Market.Movers`, `Market.MoverOf`), skipping a row it can't read (FM94). Nothing draws them yet (AM2–AM3).

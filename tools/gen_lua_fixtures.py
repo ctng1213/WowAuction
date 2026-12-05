@@ -104,6 +104,7 @@ def generate_market(out_dir: Path = OUT / "market") -> list[Path]:
 
     - ex2.lua: the EX2 market (Linen with a window and a 24 × 3 curve, a shortlisted item without a price).
     - big.lua: 20,000 priced items, every 10th on the shortlist (A3: Lua 5.1's constant limits).
+    - ex2.lua also carries RS25's movers rows (EX28); fm94.lua the same plus four rows the addon refuses (FM94).
 
     Args:
         out_dir: Folder for the files.
@@ -129,11 +130,22 @@ def generate_market(out_dir: Path = OUT / "market") -> list[Path]:
     small = MarketIntelligence(market, built, built - hour, 1, {2589: linen, 6948: empty})
     big = MarketIntelligence(market, built, built - hour, 1,
                              {k: replace(linen, key=k, cur=k % 997 + 1) for k in range(1, 20_001)})
+    movers = {"carried": True, "through": 20789, "built": 1796288400000, "upShort": "", "downShort": "",  # EX28
+              "up": ["13463;1466;3140;3405;132;3405;8;20782;rising;20832;3054;3395;2551;1;c;Herbalism;hold;4",
+                     "7;6000;;9000;50;3405;3;20787;rising;200;120;10;10;0;c;Monster/Alchemy;buy;2"],
+              "down": ["15407;293998;215095;211848;-28;202797;8;20782;falling;1158;34045;182;91;1;c;"
+                       "Leatherworking;use;4"]}
+    bad = {**movers, "up": [*movers["up"], "1;2;3", "9;6000;;9000;50;3405;3;20787;rising;200;120;10;10;0;c;;flip;2",
+                            "x;6000;;9000;50;3405;3;20787;rising;200;120;10;10;0;c;;buy;2",
+                            "8;6000;;9000;50;3405;3;20787;rising;200;120;10;10;0;c;;buy;5"]}
     out_dir.mkdir(parents=True, exist_ok=True)
     files = {"ex2.lua": market_lua([small], {market: {6948}}, {"Amaya-Grommash": market}, built,
                                    vendor={4470: 38, 2320: 10},                        # EX6
                                    cooldowns={market: (1, {"17187": "292000;135500;67750",
-                                                           "17564": "30000;;"})}),     # EX23
+                                                           "17564": "30000;;"})},      # EX23
+                                   movers={market: movers}),
+             "fm94.lua": market_lua([small], {market: {6948}}, {"Amaya-Grommash": market}, built,
+                                    movers={market: bad}),
              "big.lua": market_lua([big], {market: set(range(10, 20_001, 10))}, {}, built)}
     written = []
     for name, text in files.items():

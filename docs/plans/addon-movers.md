@@ -1,6 +1,6 @@
 # Sudden movers in the addon: plan (2026-12-04)
 
-Status: **planned, AM1–AM4.** Nothing is built yet.
+Status: **AM1 built (2026-12-05)**; AM2–AM4 planned. **Standing approval given by the user 2026-12-05** ("start AM1 now").
 
 Design: **approved by the user 2026-12-04.** The mockup is [docs/mockups/addon-movers.html](../mockups/addon-movers.html). The spec merge covers SPEC §3.5 Sudden movers and The movers, §4.3's tab table, tooltip order and Movers, §5's layout, §7 and §8.5, plus ARCHITECTURE §2. The pending scenarios are RS25, EX28, A115–A120, TT53, UI33 and FM94. The previous batch, which built the dashboard page and the rule, is [sudden-movers.md](sudden-movers.md). Its decisions stand, and this plan does not restate them. **The standing approval for this batch is the user's to give** when this plan is committed. Until then, nothing below is executed.
 
@@ -50,6 +50,14 @@ To confirm in the milestone named (Opus appends the outcome here):
 - **P2 (AM3), the glyphs and links in game.** ↑ and ↓ in Forever's font, and an item link built through the Adapter in the `|cnIQ` form. Both are marked `-- UNVERIFIED:` until the user has seen them. The fallbacks are "258/46" and a plain coloured name.
 - **P3 (AM2), the stored holdings.** Confirm that `AHProfitDB.inventory[charId]` (bags, bank, mail) and `ownAuctions` are readable for every character on the account, with each one's market from `charMarkets`. Find the function the Inventory tab or the tooltip's Inventory line already uses, and reuse it rather than writing a second counter.
 - **P4 (AM1), the snapshot.** w1 has 0 days of hourly prices, so `MV` carries both short sentences and no rows. Confirm, and record the diff size.
+
+Taken during AM1 (2026-12-05, Opus):
+
+- **A1, both lists are decoded once, when first asked.** SPEC said a row is decoded only when drawn. The tab's counts at each gate need every row's gate, so the first tab open would decode them all anyway. About 300 short strings decode in well under a millisecond. `Market.Movers` decodes both lists once per checked file and builds the key index that `Market.MoverOf` reads. SPEC §3.5 The movers and §4.3's Cost bullet say so now.
+- **A2, RS25's faller `cur` corrected to 215,095.** That is the existing D118 fixture's price ("21g 51s" in the mockup), not 211,848, the day median I had written in the spec merge.
+- **A3, a movers page staged before AM1 exports `MV = { carried = false }`.** That page carries no `export`. The next re-plan restages it, so this lasts at most one refresh after an upgrade (`mover_rows` returns None).
+- **P4 resolved: the snapshot moved as EX28 predicts** (8 lines). The market file gains `MV` (carried, through 20004, both short sentences for 0 days, no rows), `views.movers` gains its empty `export`, and both addon files' `exportVersion` goes from 11 to 12.
+- **A4, tests that stood for "a newer AHSync"** used export version 12. They now use 13, and the hand-built files in `tests/support/lua/` and four specs say 12, as at each earlier bump.
 
 ## 2. Working rules
 

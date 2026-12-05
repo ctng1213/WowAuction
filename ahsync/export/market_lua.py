@@ -59,7 +59,7 @@ from ahsync.intel.contract import (IntelWindow, ItemIntel, MarketIntelligence, a
 MARKET_SCHEMA_VERSION = 1      # the addon refuses any other (FM17)
 # Bumped on ANY change to either addon file's format, additive or not, so an addon and an AHSync of
 # different builds say which side is stale (SPEC §3.5, FM34, FM35). Equals AHProfit.EXPORT_VERSION (Core/Market.lua).
-EXPORT_VERSION = 11             # 11: K lines end in oppNet;costNow, the portfolio string in minProfit, positions in their kind, I lines in dataWeeks (Do next M1, M3; EX26); 10: the CD rows' third field is Profit / day, not Per week (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
+EXPORT_VERSION = 12             # 12: the movers' MV table (SPEC §3.5 The movers, EX28); 11: K lines end in oppNet;costNow, the portfolio string in minProfit, positions in their kind, I lines in dataWeeks (Do next M1, M3; EX26); 10: the CD rows' third field is Profit / day, not Per week (EX23); 9: the level, its bounds and the H rows (SP2c, EX25); 8: the cooldowns' CD table (SPEC §3.4F, EX23); 7: plan actions end in
                                 # paid (EX22); 6: the tooltip's market lines: sell-through, supply 7/14, Sell Chance Now, windows' percentages, coverage30 (M33b);
                                 # 5: market items end in salesDays (EX21); 4: K, G and the portfolio snapshot (EX17, EX18); 3: closes30 (TT23, PP4); 2: a mail's
                                 # recipient (EX16)
@@ -326,8 +326,8 @@ def checksum(markets: Iterable[list[tuple[int, str, str]]], des: Iterable[Mappin
     Args:
         markets: Each market's exported items.
         des: Each market's exported D strings (only those of exported items).
-        extra: Every K, R and U string, each market's G.DE and G.order (portfolio_strings) and its CD strings;
-            empty ones are not counted.
+        extra: Every K, R and U string, each market's G.DE and G.order (portfolio_strings), its CD strings and its MV
+            row strings (movers_strings); empty ones are not counted.
 
     Returns:
         "<number of strings>:<their total length>".
@@ -345,6 +345,35 @@ def checksum(markets: Iterable[list[tuple[int, str, str]]], des: Iterable[Mappin
             count += 1
             length += len(text)
     return f"{count}:{length}"
+
+
+def movers_entry(rows: Mapping | None) -> str:
+    """One market's MV table (SPEC §3.5 The movers, EX28).
+
+    Args:
+        rows: addon_files.mover_rows' dict, or None before the movers page is staged.
+
+    Returns:
+        The Lua table's source; "{ carried = false }" for None.
+    """
+    if rows is None:
+        return "{ carried = false }"
+    up, down = (", ".join(lua_string(t) for t in rows[side]) for side in ("up", "down"))
+    return (f"{{ carried = {'true' if rows['carried'] else 'false'}, through = {rows['through']}, "
+            f"built = {rows['built']}, upShort = {lua_string(rows['upShort'])}, "
+            f"downShort = {lua_string(rows['downShort'])}, up = {{ {up} }}, down = {{ {down} }} }}")
+
+
+def movers_strings(rows: Mapping | None) -> list[str]:
+    """The MV row strings the checksum counts (EX28): every row of both lists, not the header.
+
+    Args:
+        rows: addon_files.mover_rows' dict, or None.
+
+    Returns:
+        The up rows, then the down rows.
+    """
+    return [] if rows is None else [*rows["up"], *rows["down"]]
 
 
 def portfolio_strings(candidates: Sequence[str], graph: Graph | None) -> list[str]:
@@ -410,7 +439,8 @@ def market_lua(intels: Sequence[MarketIntelligence], shortlists: Mapping[str, se
                flips: Mapping[str, Mapping[int, str]] | None = None, window_hours: int = 8,
                candidates: Mapping[str, Sequence[str]] | None = None, graphs: Mapping[str, Graph] | None = None,
                coverage30: Mapping[str, int] | None = None,
-               cooldowns: Mapping[str, tuple[int | None, Mapping[str, str]]] | None = None) -> str:
+               cooldowns: Mapping[str, tuple[int | None, Mapping[str, str]]] | None = None,
+               movers: Mapping[str, dict | None] | None = None) -> str:
     """The whole MarketIntelligence.lua (SPEC §3.5, EX2).
 
     Args:
@@ -428,6 +458,8 @@ def market_lua(intels: Sequence[MarketIntelligence], shortlists: Mapping[str, se
         coverage30: Market -> hours observed in the last 720 (TT40); 0 when absent.
         cooldowns: Market -> (catalog version, spell -> "mats;net;perDay") from the staged Cooldowns page (SPEC §3.4F.4,
             EX23); an empty CD table when absent.
+        movers: Market -> addon_files.mover_rows (SPEC §3.5 The movers, EX28); `MV = { carried = false }` when
+            absent or None.
 
     Returns:
         Lua source defining the global AHProfitMarket.
@@ -456,7 +488,8 @@ def market_lua(intels: Sequence[MarketIntelligence], shortlists: Mapping[str, se
                        f"curveHour = {intel.built_ms // HOUR_MS}, I = I{n}, C = C{n}, D = D{n}, F = {{ {offers} }}, "
                        f"S = {{ {rows} }}, H = {{ {hows} }}, K = K{n}, G = G{n}, "
                        f"coverage30 = {(coverage30 or {}).get(intel.market, 0)}, "
-                       f"CD = {{ {cd} }} }},")
+                       f"CD = {{ {cd} }}, MV = {movers_entry((movers or {}).get(intel.market))} }},")
+        extra += movers_strings((movers or {}).get(intel.market))
     chars = ", ".join(f"[{lua_string(c)}] = {lua_string(m)}" for c, m in sorted(char_markets.items()))
     vendors = ", ".join(f"[{key}] = {price}" for key, price in sorted((vendor or {}).items()))
     lines += ["AHProfitMarket = {", f"  schemaVersion = {MARKET_SCHEMA_VERSION},",

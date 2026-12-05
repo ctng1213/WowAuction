@@ -33,6 +33,9 @@ CRAFTED = ("Alchemy", "Cooking", "Tailoring", "Leatherworking", "Blacksmithing",
 GATHERING_PROFESSIONS = frozenset({"Herbalism", "Mining", "Skinning", "Fishing"})
 OTHER = "Other"
 TAG_LABELS = {"Monster": "Mob drops"}
+# What to do's phrase -> its id in the addon's row string (SPEC §3.5 The movers); the addon holds the words.
+PHRASE_IDS = {"sell": "sell", "hold, don't add": "hold", "buy to hoard": "buy", "stash yours": "stash",
+              "bouncing back": "bounce", "cheap to use, don't flip": "use", "buy the dip": "dip", "still low": "low"}
 NOT_CARRIED = "This market's summary does not carry movers yet"
 SPARK_W, SPARK_H = 120, 28             # the sparkline's viewBox, as the mockup draws it
 EPOCH = date(1970, 1, 1)               # UTC day 0
@@ -241,6 +244,28 @@ def _cells(r: _Row, through_day: int) -> dict:
     }
 
 
+def addon_row(r: _Row, through_day: int) -> str:
+    """One row as the addon's market file carries it (SPEC §3.5 The movers; RS25, EX28).
+
+    Args:
+        r: The row, over the lowest gate.
+        through_day: The newest complete day the records read (UTC day number).
+
+    Returns:
+        "key;baseline;cur;level;change;extreme;held;firstDay;state;sold;traded;units;unitsBefore;supplyUp;kind;tags;do;
+        gate": money in copper (cur empty when nothing is listed), change the signed whole percent, sold units and
+        traded gold a day half up, units empty when unknown, tags joined by "/", do the phrase's id and gate the
+        number of GATES_GOLD the row is shown at (1 to 4), so the addon compares no money.
+    """
+    f, m = r.facts, r.mover
+    gate = sum(1 for g in GATES_GOLD if r.traded_copper >= g * 10000)
+    fields = (f.key, m.baseline, f.cur, m.level, change_percent(m), m.extreme, m.held_days,
+              through_day - m.held_days + 1, m.state, round_half_up(f.sold_per_day or 0),
+              round_half_up(r.traded_copper / 10000), m.units, m.units_before, int(m.supply_up),
+              "c" if f.commodity else "g", "/".join(f.tags), PHRASE_IDS[advice(m, f.commodity)[1]], gate)
+    return ";".join("" if v is None else str(v) for v in fields)
+
+
 def _shown(facts: Sequence[MoverFacts], direction: str) -> list[_Row]:
     """The rows of one direction over the lowest gate, in the default order (SPEC §3.5 Shown when, Table).
 
@@ -335,7 +360,8 @@ def _direction(facts: Sequence[MoverFacts], direction: str, through_day: int, hi
 
     Returns:
         {"short": the too-little-history text or None, "empty", "rows" (each with "gates", the gates it is
-        shown at, and "sort"), "by_gate": {gate: _gate_block}}. With too little history there are no rows.
+        shown at, and "sort"), "by_gate": {gate: _gate_block}, "export": the rows as addon_row strings}. With
+        too little history there are no rows.
     """
     d, need = DIRECTIONS[direction], NEED_DAYS[direction]
     short = None
@@ -350,7 +376,8 @@ def _direction(facts: Sequence[MoverFacts], direction: str, through_day: int, hi
         out.append({**_cells(r, through_day), "gates": gates, "sort": keys})
     by_gate = {str(g): _gate_block([r for r in rows if r.traded_copper >= g * 10000], d, through)
                for g in GATES_GOLD}
-    return {"short": short, "empty": d.empty, "rows": out, "by_gate": by_gate}
+    return {"short": short, "empty": d.empty, "rows": out, "by_gate": by_gate,
+            "export": [addon_row(r, through_day) for r in rows]}
 
 
 def stage(facts: Sequence[MoverFacts], schema_version: int, built_ms: int, history_days: int,
@@ -366,17 +393,19 @@ def stage(facts: Sequence[MoverFacts], schema_version: int, built_ms: int, histo
 
     Returns:
         {"carried", "not_carried", "built_ms", "through_day", "through", "prices_ms", "gates", "nav" (gate ->
-        "258 ↑ 46 ↓"), "up", "down"}; without movers both sides are empty and the nav has no counts.
+        "258 ↑ 46 ↓"), "up", "down", "export"}: export is the addon's {"up": [...], "down": [...]} row strings
+        (addon_row, SPEC §3.5 The movers); without movers both sides are empty and the nav has no counts.
     """
     through_day = built_ms // DAY_MS - 1
     carried = schema_version >= MOVERS_SCHEMA
     sides = {direction: _direction(facts if carried else (), direction, through_day, history_days)
              for direction in (UP, DOWN)}
+    export = {direction: sides[direction].pop("export") for direction in (UP, DOWN)}
     nav = {str(g): (f"{sides[UP]['by_gate'][str(g)]['count']:,} ↑ {sides[DOWN]['by_gate'][str(g)]['count']:,} ↓"
                     if carried else "") for g in GATES_GOLD}
     return {"carried": carried, "not_carried": NOT_CARRIED, "built_ms": built_ms, "through_day": through_day,
             "through": day_text(through_day, True), "prices_ms": prices_ms, "gates": list(GATES_GOLD), "nav": nav,
-            UP: sides[UP], DOWN: sides[DOWN]}
+            UP: sides[UP], DOWN: sides[DOWN], "export": export}
 
 
 def render(base: Mapping, now_ms: int) -> dict:
