@@ -613,6 +613,40 @@ describe("MainWindow", function()
     assert_eq(Stubs.IsRegistered("GET_ITEM_INFO_RECEIVED"), false)   -- every name is known: stop listening
   end)
 
+  it("A121 a name seen once is kept; an item never answered stops costing redraws after 3", function()
+    Stubs.Reset()
+    UIWorld.Market({ [2589] = UIWorld.Item(45, 86, 48), [2840] = UIWorld.Item(500, 60, 40) }, NOW - UIWorld.HOUR)
+    UIWorld.Plan({ { id = "p", kind = "post", key = 2589, qty = 20, price = 55, at = NOW, net = 1046, chance = 92 },
+                   { id = "c", kind = "post", key = 2840, qty = 6, price = 500, at = NOW, net = 300, chance = 92 } })
+    Stubs.Login()
+    AHProfitDB.itemNames = {}
+    Stubs.world.uncached[2589] = true                      -- never answered
+    local WindowLines, computes = AHProfit.WindowLines, 0
+    local Lines = WindowLines.Lines
+    WindowLines.Lines = function(...) computes = computes + 1; return Lines(...) end
+    Stubs.Slash("/ahp")
+    --- The Now rows' item names, best first.
+    local function Names()
+      local out = {}
+      for _, t in ipairs(UIWorld.DoNextTexts()) do out[#out + 1] = t:match("^%u+ (.-) |") end
+      return out
+    end
+    assert_eq(Names(), { "Item 2589", "Copper Bar" })
+    Stubs.world.uncached[2840] = true                      -- the client drops Copper Bar from its cache
+    computes = 0
+    Stubs.FireEvent("GET_ITEM_INFO_RECEIVED", 9999, true)  -- not an item the window asked for
+    Stubs.Advance(1)
+    assert_eq(computes, 0, "an item the window didn't ask for recomputes nothing")
+    for _ = 1, 5 do
+      Stubs.FireEvent("GET_ITEM_INFO_RECEIVED", 2589, true)
+      Stubs.Advance(1)
+    end
+    assert_eq(computes, 3, "an item still unnamed after 3 redraws is not asked for again")
+    assert_eq(Names(), { "Item 2589", "Copper Bar" }, "a name seen once is kept when the cache drops it")
+    assert_eq(Stubs.IsRegistered("GET_ITEM_INFO_RECEIVED"), false)
+    WindowLines.Lines = Lines
+  end)
+
   it("an error while opening is printed to chat, not raised as a Lua error", function()
     local MainWindow = Boot()
     MainWindow.Toggle = function() error("boom") end

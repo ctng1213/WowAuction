@@ -438,11 +438,16 @@ local function Build()
   Adapter.CloseWithEscape("AHProfitWindow")
 end
 
---- GET_ITEM_INFO_RECEIVED: an item the window asked for has arrived; redraw once, debounced,
---- so the row shows its name instead of "Item <key>". The redraw stops listening when no
---- shown name is missing any more.
-function MainWindow.OnItemInfo()
-  if ui and ui.frame:IsShown() then Events.Debounce("window.names", MainWindow.Refresh) end
+--- GET_ITEM_INFO_RECEIVED: when it is an item the window is waiting for, redraw once, debounced, so the row shows
+--- its name instead of "Item <key>". Other items' events (bags, tooltips, other addons) redraw nothing, and an item
+--- still unnamed after a few redraws stops causing them (A121). The redraw stops listening when none is awaited.
+---@param _ string               The event name
+---@param itemId number|nil      The item that arrived
+---@param success boolean|nil    false when the server has no such item
+function MainWindow.OnItemInfo(_, itemId, success)
+  if ui and ui.frame:IsShown() and WindowLines.NameArrived(itemId, success) then
+    Events.Debounce("window.names", MainWindow.Refresh)
+  end
 end
 
 --- A new bags, bank or mail snapshot was stored: what you carry changed, so the addon's own options
@@ -705,7 +710,7 @@ function MainWindow.Render()
   local gold = VM.TotalGold((DB.Get() or {}).characters)
   if not computed then
     -- Computing is the costly part (the addon's own options); scrolling only re-pages it.
-    WindowLines.missingName = false
+    WindowLines.BeginNames()
     computed = Compute(nowMs, gold)
   end
   RenderChrome(nowMs)
