@@ -375,7 +375,7 @@ def hour_demand(price: int, acc: sp.Acceptance | None, how: float = 1.0) -> floa
 
 def test_P28_price_acceptance_in_the_sell_chance():
     acc = sp.Acceptance(100, SOLD_CURVE)
-    assert [hour_demand(p, acc) for p in (100, 120, 135, 150, 175, 200)] == pytest.approx([10, 5, 3.5, 2, 1, 0])
+    assert [hour_demand(p, acc) for p in (100, 120, 135, 150, 175, 200)] == pytest.approx([10, 5, 3.5, 2, 0, 0])     # 175 c: past the tail's top, 170 c (P35)
     assert hour_demand(132, acc, how=1.10) == pytest.approx(5)          # 132 c is the scaled curve's 75th
     assert hour_demand(500, sp.Acceptance(500, None)) == 10             # no curve: no acceptance
     assert hour_demand(500, None) == 10
@@ -396,16 +396,41 @@ def random_acceptance(rng) -> tuple[int, sp.Acceptance]:
 ACCEPTANCES = cases(ACCEPT_SEED, random_acceptance)
 
 
-def test_PI18_the_acceptance_is_1_at_the_hours_level_falls_with_the_price_and_is_0_from_the_curves_100th():
+def test_PI18_the_acceptance_is_1_at_the_hours_level_falls_with_the_price_and_is_0_from_the_curves_tail_top():
     for i, (price, acc) in enumerate(ACCEPTANCES):
         how = (acc.how or sp.FLAT_HOW)[i % 168]
-        hour_level, top = math.floor(acc.level * how + 0.5), math.floor(acc.curve[-1] * how + 0.5)
+        hour_level = math.floor(acc.level * how + 0.5)
+        top = sp.with_tail([math.floor(c * how + 0.5) for c in acc.curve])[-1]
         a, higher = sp.acceptance(price, acc.level, acc.curve, how), sp.acceptance(price + 1 + i % 40, acc.level, acc.curve, how)
         check(0 <= a <= 1 and higher <= a + 1e-12, i, (price, acc))
         check(sp.acceptance(hour_level, acc.level, acc.curve, how) == 1.0, i, (price, acc))
         check(sp.acceptance(hour_level - 1, acc.level, acc.curve, how) == 1.0, i, (price, acc))
         check(sp.acceptance(max(top, hour_level + 1), acc.level, acc.curve, how) == 0.0, i, (price, acc))
         check(sp.acceptance(price, None, acc.curve, how) == 1.0 and sp.acceptance(price, acc.level, None, how) == 1.0, i, acc)
+
+
+def test_P35_the_curves_tail_ends_where_its_last_tenth_is_as_dense_as_the_75th_to_90th():
+    assert sp.with_tail(SOLD_CURVE) == [60, 80, 90, 100, 120, 150, 170]  # 150 + 2/3 of 30
+    acc = sp.Acceptance(100, SOLD_CURVE)
+    assert [hour_demand(p, acc) for p in (150, 160, 170, 175)] == pytest.approx([2, 1, 0, 0])   # a: 0.2, 0.1, 0, 0
+    assert sp.with_tail((60, 80, 90, 100, 120, 125, 130)) == [60, 80, 90, 100, 120, 125, 128]   # 125 + round(3.33)
+    assert sp.with_tail((60, 80, 90, 100, 150, 150, 900)) == [60, 80, 90, 100, 150, 150, 150]   # 75th = 90th: none above
+    assert sp.with_tail((60, 80, 90, 100, 120, 150, 160)) == [60, 80, 90, 100, 120, 150, 160]   # never above the 100th
+    # how 1.10 scales first: 66, 88, 99, 110, 132, 165, 220, so the top is 165 + 22 = 187 c.
+    assert sp.acceptance(186, 100, SOLD_CURVE, 1.10) > 0 and sp.acceptance(187, 100, SOLD_CURVE, 1.10) == 0
+
+
+def test_PI23_the_tail_never_raises_the_acceptance_and_changes_nothing_up_to_the_90th():
+    for i, (price, acc) in enumerate(ACCEPTANCES):
+        how = (acc.how or sp.FLAT_HOW)[i % 168]
+        hour_level = math.floor(acc.level * how + 0.5)
+        scaled = [math.floor(c * how + 0.5) for c in acc.curve]
+        at_level = sp.share_at_or_above(hour_level, scaled)
+        old = 1.0 if price <= hour_level else 0.0 if at_level <= 0 else min(1.0, sp.share_at_or_above(price, scaled) / at_level)
+        new = sp.acceptance(price, acc.level, acc.curve, how)
+        check(new <= old + 1e-12, i, (price, acc))
+        if price <= scaled[5] or price <= hour_level:            # the 90th, or the level: the tail is not read
+            check(new == old, i, (price, acc))
 
 
 def test_PI19_a_higher_price_never_raises_P_at_fixed_competition():

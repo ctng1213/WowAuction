@@ -78,7 +78,9 @@ def test_SM25_overdispersed_demand_reports_the_demand_cv_and_the_queue_read_with
 def test_the_specs_half_form_equals_P28s_when_the_level_is_the_curves_50th_and_jumps_above_it():
     for price, a in ((100, 1.0), (120, 0.5), (135, 0.35), (150, 0.2), (175, 0.1), (200, 0.0)):
         assert spec_acceptance(price, 100, CURVE, 1.0) == pytest.approx(a)
-        assert spec_acceptance(price, 100, CURVE, 1.0) == pytest.approx(sellprob.acceptance(price, 100, CURVE, 1.0))
+        if price <= 150:                                  # up to the 90th; above it the built form ends at its tail (P35)
+            assert spec_acceptance(price, 100, CURVE, 1.0) == pytest.approx(sellprob.acceptance(price, 100, CURVE, 1.0))
+    assert sellprob.acceptance(175, 100, CURVE, 1.0) == 0.0                 # the tail's top is 170 c
     assert spec_acceptance(120, 120, CURVE, 1.0) == 1.0 and spec_acceptance(121, 120, CURVE, 1.0) < 0.5    # the jump
     assert sellprob.acceptance(121, 120, CURVE, 1.0) > 0.95                                              # continuous
     assert spec_acceptance(132, 100, CURVE, 1.1) == pytest.approx(0.5) and spec_acceptance(500, None, CURVE, 1.0) == 1.0
