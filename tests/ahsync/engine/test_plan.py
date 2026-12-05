@@ -320,15 +320,19 @@ def flat_linen(**changes) -> SellFacts:
 
 
 def test_R36_a_stack_split_to_the_room_left():
-    # 72 a day: posting now's 8 h bring 24 buyers (room 12), Saturday's 11 h (10:00-21:00) 33 (room 16).
-    f = flat_linen(sold_per_day=72.0)
-    assert [plan.full_room(f, o, 0.0, NOW, FULL) for o in plan.post_options(f, NOW, FULL)] == [12, 16]
+    # 72 a day: posting now's 8 h bring 24 buyers (12), Saturday's 11 h (10:00-21:00) 33 (16); others list 25, so
+    # the supply cap is 12 in each and a 24 h auction could take no more than 8 h's 12 (no ladder).
+    f = flat_linen(sold_per_day=72.0, supply_now=25, ref_stack=5)       # stacks of 5: the floor is 5
+    assert [plan.full_room(f, o, 0.0, NOW, FULL) for o in plan.post_options(f, NOW, FULL)] == [12, 12]
     posts = plan.sell_plan([Lot("A", LINEN, 20)], {LINEN: f}, NOW, FULL)
     assert [(a.at_ms, a.qty, a.value_kind, a.expected) for a in posts] == [
         (NOW, 12, "full", pytest.approx(513.0)), (at(SAT, 10), 8, "full", pytest.approx(342.0))]   # 12 × 45 × 0.95
-    assert [o.cap for o in plan.post_options(f, NOW, FULL)] == [46, 46]                # the supply cap keeps no floor
-    assert [o.cap for o in plan.post_options(f, NOW, replace(FULL, post_value="expected"))] == [46, 46]
-    assert plan.post_options(replace(f, supply_now=None), NOW, FULL)[0].cap == plan.NO_LIMIT   # no supply evidence
+    assert plan.post_options(replace(f, supply_now=None), NOW, FULL)[0].cap == 5         # its stack floor: a ceiling
+    empty = flat_linen(sold_per_day=12.0, supply_now=0)                                 # nothing listed by others
+    assert [(a.kind, a.qty) for a in plan.sell_plan([Lot("A", LINEN, 20)], {LINEN: empty}, NOW, FULL)] == [
+        ("hold", 14), ("post", 6)]                     # one 24 h auction of 6 (12 buyers ÷ 2): the buyers decide
+    [sale] = plan.sell_plan([Lot("A", LINEN, 20)], {LINEN: replace(f, vendor_sell=43)}, NOW, FULL)
+    assert (sale.kind, sale.qty) == ("vendor", 20)                       # 45 × 0.95 = 42.75 a unit ≤ the vendor's 43
 
 
 def test_R37_the_choice_under_full_value_needs_a_2_percent_gain():
@@ -372,12 +376,14 @@ def test_R38_no_relist_post_when_no_rung_or_room_or_value():
     def kinds(g: SellFacts) -> list[str]:
         return [a.kind for a in plan.sell_plan([Lot("A", GLOVES, 1)], {GLOVES: g}, NOW, FULL)]
     assert kinds(slow(sold_per_day=0.6)) == ["hold"]                     # 1.8 buyers at 72 h: no rung (SZ5)
-    assert kinds(slow(supply_now=1)) == ["hold"]                         # a rung, but the supply cap is floor(0.5) = 0
     assert kinds(slow(post_price=None)) == ["vendor"]                    # no posting-now option to relist from
     assert kinds(slow(sold_per_day=2.0, post_price=1000, level=1000)) == ["vendor"]   # 24 h: 950 ≤ vendor 1000
     actions = plan.sell_plan([Lot("A", GLOVES, 3)], {GLOVES: slow(sold_per_day=6.0)}, NOW, FULL)
-    assert [(a.kind, a.qty, a.duration_h) for a in actions] == [("hold", 2, None), ("post", 1, 8)]   # 8 h sized 1:
-    # no relist on top of it, so two auctions never go up together (SD15 seed 2, 2026-12-05)
+    assert [(a.kind, a.qty, a.duration_h) for a in actions] == [("hold", 2, None), ("post", 1, 8)]   # 8 h sized 1,
+    # 24 h sizes 3 but the stack floor (1) caps it: no second auction on top (SD15 seed 2, 2026-12-05)
+    wide = plan.sell_plan([Lot("A", GLOVES, 3)], {GLOVES: slow(sold_per_day=6.0, supply_now=100)}, NOW, FULL)
+    assert [(a.kind, a.qty, a.duration_h, a.relists) for a in wide] == [("post", 3, 24, 0)]   # one 24 h auction of 3
+    assert wide[0].expected == pytest.approx(3 * 5000 * 0.95)    # instead of 8 h's 1 (the user, 2026-12-05)
 
 
 def test_R39_unknown_sales_post_1_and_a_not_selling_item_is_not_planned():

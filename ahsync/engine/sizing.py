@@ -63,7 +63,7 @@ def both_caps(buyer: int, liquidity: int) -> int:
 
     Args:
         buyer: buyer_cap's units.
-        liquidity: The liquidity cap of SPEC §3.4, computed without its one-stack floor.
+        liquidity: The liquidity cap of SPEC §3.4, its one-stack floor a ceiling only (the user, 2026-12-05).
 
     Returns:
         min(buyer, liquidity), never below 0.
