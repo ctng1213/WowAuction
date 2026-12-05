@@ -58,6 +58,7 @@ MISSING_RETRY_MS = 7 * DAY_MS           # an id the item search didn't know is a
 LAST_INGESTED = "last_ingested_at_ms"   # meta key: the newest snapshot in history.db (BZ12)
 REBUILDING = "rebuilding_until_ms"      # meta key: a rebuild is under way until the history reaches this (BZ61)
 RETENTION_DAYS = 90                     # history kept in the cloud (SPEC §2.4); the raw stays forever (BZ14)
+HOURLY_DAYS = 45                        # hourly candles and sales, then daily candles to 90 days (SPEC §3.2, S27)
 # A first run or a rebuild replays only this much raw before the newest snapshot: what the retention keeps, plus the
 # oldest kept day's own 24 h and the 36 h its lifetimes read before it (FM76). Older raw would be pruned anyway.
 REBUILD_REPLAY_MS = RETENTION_DAYS * DAY_MS + DAY_MS + LIFETIME_LOOKBACK_MS
@@ -418,7 +419,7 @@ def _finish_history(db: Database, client: BlizzardClient, market: str, store: Sn
         keys = sorted({k for (k,) in db.conn.execute("SELECT DISTINCT key FROM current WHERE market = ?", (market,))})
         fill_catalog(db, client, keys, last)
     with run.profile.stage("prune"):
-        prune(db, last, RETENTION_DAYS, CLOUD_BOOK_DAYS)
+        prune(db, last, RETENTION_DAYS, CLOUD_BOOK_DAYS, HOURLY_DAYS)
         store.prune(market, SRC, last - COMPACT_DAYS * DAY_MS)
     db.set_meta(LAST_INGESTED, str(last))
 
