@@ -31,6 +31,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from ahsync.state.forgotten import FORGOTTEN_PREFIX
+from ahsync.state.importer import INGESTED_UNTIL_PREFIX
 from ahsync.app.refresh import rebuild_gathering, replan_all
 from ahsync.app.status_page import status_page
 from ahsync.clock import Clock
@@ -72,7 +74,7 @@ PAGES = ("portfolio", "today", "week", "on_ah", "disenchant", "craft", "flip", "
          "inventory", "history",
          "rules", "characters", "status")
 GET_PATHS = ("/", "/api/markets", "/api/items", "/api/app")
-POST_PATHS = ("/api/refresh", "/api/skip", "/api/rule", "/api/reserve", "/api/risk_tolerance", "/api/min_profit", "/api/manual_rate",
+POST_PATHS = ("/api/refresh", "/api/skip", "/api/rule", "/api/reserve", "/api/forget_character", "/api/risk_tolerance", "/api/min_profit", "/api/manual_rate",
               "/api/autostart", "/api/update/auto", "/api/update/channel", "/api/update/restart", "/api/mcp")
 MANUAL_RATE_MAX = 10_000                           # SPEC §3.4E.5: a whole number 1-10,000 items per hour
 RISK_CHOICES = (0.1, 0.2, 0.3, 0.4, 0.5)          # SPEC §3.5: the Portfolio page's Risk tolerance dropdown
@@ -403,6 +405,8 @@ class DashboardApp(SettingsEndpoints):
             return self.rule(body)
         if path == "/api/reserve":
             return self.reserve(body)
+        if path == "/api/forget_character":
+            return self.forget_character(body)
         if path == "/api/risk_tolerance":
             return self.risk_tolerance(body)
         if path == "/api/min_profit":
@@ -504,6 +508,38 @@ class DashboardApp(SettingsEndpoints):
         response = self._store_and_replan(lambda now: self.db.upsert_item_rule(key, rule, now, "dashboard"), "a rule")
         log.info("rule %s set on item %s from the dashboard", rule, key)
         return response
+
+    def forget_character(self, body: bytes) -> Response:
+        """Forget a renamed or deleted character, then re-plan and rewrite the plan file (SPEC §3.5, S29, SEC25, D120).
+
+        Args:
+            body: JSON {"char": "<Name-Realm>"}, a character AHSync knows.
+
+        Returns:
+            200 {"set": true}; 400 {"error": "bad_request"} for a bad body or a character AHSync doesn't know;
+            503 when the database is busy.
+        """
+        try:
+            request = json.loads(body.decode("utf-8"))
+        except ValueError:
+            request = None
+        char_id = request.get("char") if isinstance(request, dict) else None
+        if not isinstance(char_id, str) or char_id not in {c for c, *_ in self.db.characters()}:
+            return json_response(400, {"error": "bad_request"})
+
+        def forget(now: int) -> bool:
+            """Delete the character's current state and mark it forgotten.
+
+            Args:
+                now: Now, UTC ms (the forget time).
+
+            Returns:
+                True: a known character is always forgotten.
+            """
+            self.db.forget_character(char_id, now, INGESTED_UNTIL_PREFIX, FORGOTTEN_PREFIX)
+            log.info("character %s forgotten from the dashboard", char_id)
+            return True
+        return self._store_and_replan(forget, "a forgotten character")
 
     def reserve(self, body: bytes) -> Response:
         """Set or clear a character's reserve from the dashboard, then re-plan and rewrite the plan file (SPEC §3.4.3, SEC9).

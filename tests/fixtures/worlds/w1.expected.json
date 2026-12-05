@@ -459,6 +459,8 @@
    "forever.pvp.horde.us": {
     "cards": [
      {
+      "char_id": "Amaya-Grommash",
+      "forget": "Forget Amaya? Its gold, bags, bank, mail, auctions, recipes and cooldowns leave every plan and page for good. Its sales and crafts history stays. If you log in as Amaya again, it comes back.",
       "lines": [
        ["Realm", "Horde · Grommash (pvp)"],
        ["Market", "forever.pvp.horde.us"],
@@ -484,6 +486,8 @@
       "title": "Amaya"
      },
      {
+      "char_id": "Brugan-Grommash",
+      "forget": "Forget Brugan? Its gold, bags, bank, mail, auctions, recipes and cooldowns leave every plan and page for good. Its sales and crafts history stays. If you log in as Brugan again, it comes back.",
       "lines": [
        ["Realm", "Horde · Grommash (pvp)"],
        ["Market", "forever.pvp.horde.us"],

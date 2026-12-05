@@ -42,3 +42,12 @@ def test_D86_every_captured_profession_has_its_bar_the_gathering_ones_tagged():
         ("Alchemy", "225 / 225", 100, False), ("Blacksmithing", "112 / 150", 75, False), ("Mining", "68 / 75", 91, True),
         ("Skinning", "40 / 75", 53, True)]                    # 68 ÷ 75 = 90.7% → 91; 40 ÷ 75 = 53.3% → 53
 
+
+
+def test_D120_each_card_carries_its_id_and_the_forget_confirmation():
+    whoorc = CharacterSheet("Whoorc-", "SHAMAN", 60, "Horde", M, 500_000, None, 2, NOW - 30 * HOUR)
+    [card] = characters_view([whoorc], NOW)["cards"]
+    assert card["char_id"] == "Whoorc-"
+    assert card["forget"] == ("Forget Whoorc? Its gold, bags, bank, mail, auctions, recipes and cooldowns leave every "
+                              "plan and page for good. Its sales and crafts history stays. If you log in as Whoorc "
+                              "again, it comes back.")
