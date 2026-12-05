@@ -12,9 +12,9 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 
-from ahsync.engine import fees, sellprob
-from ahsync.engine.plan import OptionValue, PlanAction, PlanSettings, PostOption, SellFacts, alternative, \
-    choose_option, post_chance, post_options, slot_price, window_id
+from ahsync.engine import fees, sellprob, sizing
+from ahsync.engine.plan import ItemRun, OptionValue, PlanAction, PlanSettings, PostOption, SellFacts, alternative, \
+    choose_option, full_room, post_chance, post_options, sized_by_buyers, slot_price, window_id
 
 
 @dataclass(frozen=True)
@@ -139,32 +139,38 @@ def later_only(opts: list[PostOption], now_ms: int) -> list[PostOption]:
     return [o if o.window is not None and o.window[0] > now_ms else replace(o, cap=0) for o in opts]
 
 
-def _best_window(f: SellFacts, opts: list[PostOption], used: list[float], stage: _Stage, qty: int,
-                 s: PlanSettings, value: OptionValue | None = None) -> tuple[int, float, float] | None:
+def _best_window(run: ItemRun, used: list[float], stage: _Stage, qty: int) -> tuple[int, float, float] | None:
     """The best later window to sell one more auction's units in, within capacity.
 
+    Sized by buyers (plan.sized_by_buyers, SPEC §3.3.2 Full value, R41) a window also needs buyer room for the whole
+    auction (a bought auction is never split) and is valued at its full value, never with a relist (P6).
+
     Args:
-        f: The item, with the bought auctions out of its book.
-        opts: The options, only later windows with room (later_only).
+        run: The item's run: its facts with the bought auctions out of its book, the options (only later windows
+            with room, later_only), settings, now and choose_option's value (the timing premium; None picks by
+            value).
         used: Units already planned per option by anyone (the ledger).
         stage: The flip so far.
         qty: Units of the auction.
-        s: Settings.
-        value: choose_option's value (the timing premium); None picks by expected value.
 
     Returns:
-        (option index, expected value, P) as plan.choose_option picks it (the windows compete among themselves,
-        R26 (d)); None when no option has room.
+        (option index, value, P) as plan.choose_option picks it (the windows compete among themselves, R26 (d)); None
+        when no option has room.
     """
+    f, opts, s = run.f, run.opts, run.s
+    full = sized_by_buyers(f, s)
     scored = []
     for i, o in enumerate(opts):
         mine = sum(slot[0] for (j, _), slot in stage.posts.items() if window_id(opts[j]) == window_id(o))   # R32
-        if used[i] + mine + qty > o.cap:
+        if used[i] + mine + qty > o.cap or (full and full_room(f, o, used[i] + mine, run.now_ms, s) < qty):
             continue
         p = post_chance(f, o.price, qty, o.hours, used[i] + mine, s)
+        if full:
+            scored.append((i, sizing.full_post(qty, o.price, 0, 0), p))
+            continue
         deposit = fees.deposit_copper(f.vendor_sell, qty, o.duration_h)
         scored.append((i, sellprob.expected_post(p, qty, o.price, alternative(f)[1], deposit), p))
-    return choose_option(opts, scored, s, value)
+    return choose_option(opts, scored, s, run.value, s.min_window_gain if full else 0.0)
 
 
 @dataclass(frozen=True)
@@ -215,7 +221,7 @@ def flip_steps(f: SellFacts, now_ms: int, s: PlanSettings, fs: FlipSettings, led
         scored_value = value
         if value is not None and cost_value:
             scored_value = lambda i, e, cost=cost: value(i, e - cost)        # noqa: E731  the auction's profit
-        best = _best_window(left, opts, used, stage, stack, s, scored_value)
+        best = _best_window(ItemRun(left, tuple(opts), s, now_ms, scored_value), used, stage, stack)
         if best is None or best[1] / stack <= alternative(f)[1] or not pays(best[1], cost, fs.min_flip_margin):
             return
         i, e, p = best
@@ -279,19 +285,22 @@ def flip_actions(f: SellFacts, stage: _Stage, char_id: str, now_ms: int, s: Plan
     """
     chain = chain or f"flip:{f.key}"
     opts = post_options(f, now_ms, s)
+    kind = "full" if sized_by_buyers(f, s) else "expected"
     buy = PlanAction("buy", char_id, f.key, stage.units, stage.top_price, now_ms, None, None, None, None,
-                     stage.expected, stage.expected - stage.cost, chain=chain, source="ah", paid=stage.cost)
+                     stage.expected, stage.expected - stage.cost, chain=chain, source="ah", paid=stage.cost,
+                     value_kind=kind)
     posts = []
     for (i, price), (units, expected, sold, cost) in sorted(stage.posts.items()):
         o = opts[i]
         start, end, best = o.window if o.window else (None, None, None)
         posts.append(PlanAction("post", char_id, f.key, units, price, o.at_ms, start, end, best, sold / units,
-                                expected, expected - cost, o.duration_h, chain, paid=cost))
+                                expected, expected - cost, o.duration_h, chain, paid=cost, value_kind=kind))
     return [buy] + sorted(posts, key=lambda a: (a.at_ms, a.price))
 
 
 def flip_offer(level: int, how_best: float, trend7: float, days_ahead: float, p: float, fallback: float, deposit: int,
-               ref: int, max_trend_total: float, low: int | None = None, high: int | None = None) -> tuple[float, int]:
+               ref: int, max_trend_total: float, low: int | None = None, high: int | None = None,
+               full: bool = False) -> tuple[float, int]:
     """What one reference stack bought now could fetch at the item's best window, market-wide (SPEC §4.3, EX11).
 
     Args:
@@ -306,9 +315,12 @@ def flip_offer(level: int, how_best: float, trend7: float, days_ahead: float, p:
         max_trend_total: Config max_trend_total (slot_price's total trend clamp, TT7).
         low: The level's low bound, copper (slot_price's clamp, TT51); None for none.
         high: The level's high bound, copper; None for none.
+        full: Value it in full (post_value "full", SPEC §3.3.2): every unit sells at price × (1 − cut).
 
     Returns:
-        (expected value per unit after fees, float copper; the window's unit price, copper).
+        (value per unit after fees, float copper: expected, or full; the window's unit price, copper).
     """
     price = slot_price(level, how_best, trend7, days_ahead, max_trend_total, low, high)
+    if full:
+        return sizing.full_post(1, price, 0, 0), price
     return sellprob.expected_post(p, ref, price, fallback, deposit) / ref, price

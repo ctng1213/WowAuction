@@ -51,7 +51,7 @@ def test_D53_the_chance_counts_only_the_time_an_auction_has_left():
     assert (_below(booked, 45), _below(booked, 30), _below(s, 45), _below(None, 45)) == ((12, 38, 40), (0, 0, 0), None, None)
 
 
-def test_D120_the_chance_of_the_time_left_uses_the_measured_undercut_share():
+def test_D128_the_chance_of_the_time_left_uses_the_measured_undercut_share():
     from ahsync.engine.sellprob import MarketSettings, Supply
     from ahsync.recommend.on_ah_page import _chance_left
     now, hour = 1_760_000_000_000, 3_600_000

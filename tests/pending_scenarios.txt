@@ -97,4 +97,4 @@ SM23 SM24
 A115 A118-A120 TT53 UI33
 
 # Sell-all sizing (docs/plans/sell-all.md): M3 sizing, M4 sell plan, M5 the rest, M6 addon + export 13, M7 the switch
-R41-R43 C27 M9 PO16 PF33 EX29 A122-A125 FM95 D121-D123 TT54 UI34
+EX29 A122-A125 FM95 D121-D123 TT54 UI34

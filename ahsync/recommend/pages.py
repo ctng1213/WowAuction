@@ -10,7 +10,7 @@ import math
 from collections.abc import Sequence
 
 from ahsync.config import Config, market_settings
-from ahsync.engine import capacity, craft, disenchant, fees, profile, sellprob, views
+from ahsync.engine import capacity, craft, disenchant, fees, profile, sellprob, sizing, views
 from ahsync.engine.cooldowns import CooldownRecipe, with_catalog
 from ahsync.engine.de_table import DE_TABLE
 from ahsync.engine.plan import PlanAction
@@ -153,8 +153,49 @@ def craft_market(state: StateReader, char_ids: list[str], stats: dict[int, ItemI
                                            hold))                                       # R22
 
 
+def full_valued(stats: ItemIntel | None, cfg: Config) -> bool:
+    """Whether a product posted now is sized by buyers and valued in full (SPEC §3.3.2 Full value, C27).
+
+    Args:
+        stats: The product's intelligence, or None.
+        cfg: Config (post_value, falling_trend_pct).
+
+    Returns:
+        True under post_value "full" for a priced item that isn't falling (sizing.falling); else False.
+    """
+    return (cfg.post_value == "full" and stats is not None and stats.post_price is not None
+            and not sizing.falling(stats.trend7, stats.movers, cfg.falling_trend_pct))
+
+
+def _buyer_room(stats: ItemIntel, units: int, mine: int, now_ms: int, cfg: Config) -> int:
+    """Units more of a product the posting-now window's buyers can take at its post price (SPEC §3.3.2, C27).
+
+    Args:
+        stats: The product's intelligence, with a post price.
+        units: Your units of it, held or listed (they sell first).
+        mine: Your units of it listed now (they are in the book too).
+        now_ms: Now; the window is the next sell_window_hours.
+        cfg: Config (buyer_share, the posting-now window).
+
+    Returns:
+        sizing.buyer_cap of the window's buyers, counting others' units at or under the price and yours; 1 when the
+        sales rate is unknown (decision 5).
+    """
+    if stats.sold_per_day is None:
+        return max(0, 1 - units)
+    hours = sellprob.posting_now_window(now_ms, cfg.sell_window_hours)
+    window_buyers = sizing.buyers(stats.sold_per_day, hours, sales_pattern(stats) or sellprob.FLAT_HOW,
+                                  stats.post_price, price_acceptance(stats))
+    book = [(price, float(stack * count), band) for price, stack, band, count in stats.book] or None
+    ahead = sum(c.units for c in sellprob.ahead_of(book, stats.post_price, stats.cur, stats.cur_qty))
+    return sizing.buyer_cap(window_buyers, max(0.0, ahead - mine) + units, cfg.buyer_share)
+
+
 def _product_net(stats: ItemIntel | None, recipe: RecipeRow, items: dict[int, ItemInfo], now_ms: int, cfg: Config):
-    """n -> expected net of n crafts' output posted now; the chance falls as more is posted (SPEC §3.4B).
+    """n -> net of n crafts' output posted now: expected, the chance falling as more is posted, or in full (SPEC §3.4B).
+
+    Valued in full (full_valued, C27) every unit sells at the post price less the cut; _craft_room keeps the crafts
+    within the buyers.
 
     Args:
         stats: The product's stats.
@@ -183,10 +224,12 @@ def _product_net(stats: ItemIntel | None, recipe: RecipeRow, items: dict[int, It
             units = max(1, views.round_half_up(n * avg_yield))
             if stats is None or stats.post_price is None:
                 cache[n] = units * float(vendor_sell)
+            elif full_valued(stats, cfg):
+                cache[n] = sizing.full_post(units, stats.post_price, 0, 0)             # C27; no relists (P6)
             else:
                 supply = Supply(stats.sold_per_day, stats.listed_per_day, stats.book or None, stats.cur, stats.cur_qty)
                 p, _ = sellprob.posting_chance(supply, stats.post_price, units, now_ms, market_settings(cfg),
-                                               sales_pattern(stats), stats.undercut_share, price_acceptance(stats))   # D120
+                                               sales_pattern(stats), stats.undercut_share, price_acceptance(stats))   # D128
                 duration = fees.shortest_duration_covering(cfg.sell_window_hours)
                 cache[n] = sellprob.expected_post(p, units, stats.post_price, float(vendor_sell),
                                                   fees.deposit_copper(vendor_sell, units, duration))
@@ -235,10 +278,14 @@ def _craft_room(r: RecipeRow, stats: dict[int, ItemIntel], have: dict[int, int],
         mine: Item key -> your units listed now (others' supply leaves them out, R33).
 
     Returns:
-        (most crafts, at least 1 while any units are left; "held" when what you have fills the cap, else "").
+        (most crafts, at least 1 while any units are left; "held" when what you have fills the cap, else ""). Valued
+        in full (full_valued, C27) the buyers cap it too: the smaller of the two, the stack floor a ceiling only.
     """
     cap = _mat_caps({r.product}, stats, now_ms, cfg, mine)[r.product]
     units = have.get(r.product, 0)
+    s = stats.get(r.product)
+    if full_valued(s, cfg):
+        cap = units + sizing.both_caps(_buyer_room(s, units, mine.get(r.product, 0), now_ms, cfg), int(cap - units))
     avg_yield = (r.yield_min + r.yield_max) / 2
     if units >= cap:
         return 0, "held"

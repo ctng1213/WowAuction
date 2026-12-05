@@ -22,7 +22,7 @@ from ahsync.engine.prices import MIN_HOURLY_CLOSES
 from ahsync.engine.sell_record import Record, ResolvedPost, sell_record
 from ahsync.engine.views import round_half_up
 from ahsync.engine.week import WeekInputs
-from ahsync.engine.sizing import not_selling
+from ahsync.engine.sizing import falling, not_selling
 from ahsync.history.reads import ItemInfo
 from ahsync.intel.contract import ItemIntel, others_supply, price_level, published_level, published_profile
 from ahsync.recommend.cooldown_catalog import catalog_by_spell
@@ -199,7 +199,8 @@ def flip_offers(stats: dict[int, ItemIntel], items: dict[int, ItemInfo], vendor_
         cfg: Config (min_flip_margin, sell_window_hours).
 
     Returns:
-        Item key -> "expected per unit,window price,best slot" for flip candidates, by key; none for an item with
+        Item key -> "value per unit (full under post_value "full" unless the item is falling, SPEC §3.3.2),window
+        price,best slot" for flip candidates, by key; none for an item with
         fewer than MIN_HOURLY_CLOSES hourly closes in 30 days, which has no later window to sell in (R28, R29).
     """
     out = {}
@@ -217,7 +218,8 @@ def flip_offers(stats: dict[int, ItemIntel], items: dict[int, ItemInfo], vendor_
         priced = published_level(i)
         expected, price = flip_offer(priced.level, how[best], i.trend7, max(0.0, days), i.chance, float(vendor_sell),
                                      fees.deposit_copper(vendor_sell, i.ref_stack, duration), i.ref_stack,
-                                     cfg.max_trend_total, priced.low, priced.high)
+                                     cfg.max_trend_total, priced.low, priced.high,
+                                     cfg.post_value == "full" and not falling(i.trend7, i.movers, cfg.falling_trend_pct))
         if expected > 0:
             out[key] = f"{round_half_up(expected)},{price},{best}"
     return out

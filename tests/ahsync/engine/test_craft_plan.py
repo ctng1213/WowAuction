@@ -333,3 +333,12 @@ def test_C23_a_re_plan_while_the_bars_are_on_their_way_mails_and_buys_nothing_an
     [row] = [r for d in plan_views.week_view(shown, NOW, 0, looks, RICH, other)["days"] for r in d["rows"]
              if r["action"] == "craft"]
     assert not [line for line in row["lines"] if "on its way" in line]
+
+
+def test_C27_a_crafts_sale_under_full_value_takes_only_what_the_buyers_take():
+    from tests.support.portfolio_worlds import NOW, ROD, facts
+    s = replace(PlanSettings(), post_value="full")
+    rod = facts(ROD, 4001, supply_now=100, book=((4500, 1, 4, 100),), cur=4500, cur_qty=100, windows=())
+    opts = plan.post_options(rod, NOW, s)                       # posting now: 8 h, 60 a day is 20 buyers, half 10
+    assert craft_plan.best_sale(rod, opts, {}, 10, s) == (0, 10 * 4001 * 0.95, 1.0)   # 380 s 9 c 50
+    assert craft_plan.best_sale(rod, opts, {}, 11, s) is None   # an 11th rod has no buyer

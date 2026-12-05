@@ -92,7 +92,7 @@ def test_D45_crafts_stop_at_what_the_market_takes_less_what_you_have_and_within_
     assert (page["rows"], page["footer"]) == ([], "0 recipes worth crafting · 1 not shown: 1 over your risk limit")
 
 
-def test_D120_the_craft_page_values_the_product_with_its_measured_undercut_share(state):
+def test_D128_the_craft_page_values_the_product_with_its_measured_undercut_share(state):
     cfg = Config(markets=(M,))
     busy = replace(STATS[ROD], listed_per_day=180.0)                      # 3 listed for every one sold
     [rod] = craft_page(state, ["Amaya-G", "Brugan-G"], {**STATS, ROD: replace(busy, undercut_share=0.0)}, ITEMS,
@@ -205,3 +205,16 @@ def test_CD39_a_cooldown_recipe_is_never_crafted_inside_another_recipes_chain():
     assert [(r.spell, r.cooldown_s, r.cooldown_group) for r in recipes] == [(17561, 86400, "transmute"),
                                                                            (2657, None, None)]   # no enchants
     assert {k: [r.spell for r in rs] for k, rs in intermediates(recipes).items()} == {2840: [2657]}
+
+
+def test_C27_a_craft_to_sell_under_full_value_is_worth_its_price_and_capped_by_the_buyers(state):
+    cfg = Config(markets=(M,), post_value="full")
+    # The rod at 40 s 1 c with 100 others listed above it at 45 s, 60 sold a day: the next 8 h have 20 buyers, half
+    # of them 10 rods. Half of the 100 listed is 50, so the buyers cap the crafts; 100 bars at 10 s make them all.
+    rod = replace(STATS[ROD], book=((4500, 1, 4, 100),), units_on_ah=100, chance=0.3)
+    bars = replace(STATS[BAR], cur_qty=100, units_on_ah=100)
+    [row] = craft_page(state, ["Amaya-G", "Brugan-G"], {**STATS, ROD: rod, BAR: bars}, ITEMS, 500_000, NOW, cfg)["rows"]
+    assert (row["crafts"], row["value_each"]) == (10, "38s 1c")       # 40 s 1 c less 5%, whatever its chance
+    held = craft_page(state, ["Amaya-G", "Brugan-G"], {**STATS, ROD: replace(rod, sold_per_day=None), BAR: bars},
+                      ITEMS, 500_000, NOW, cfg)["rows"]
+    assert [r["crafts"] for r in held] == [1]                         # no sales rate: one, as the plan posts (decision 5)

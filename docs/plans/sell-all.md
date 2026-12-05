@@ -1,6 +1,6 @@
 # Sell-all sizing: plan (2026-12-05)
 
-Status: **M1 built (81f1838), M2 built (487f138), spec merge + M3 built (8aa9d55), M4 built (the sell plan behind post_value)**; next M5–M8. **Standing approval (the user, 2026-12-05)** for this batch's milestone commits on the branch; outward steps (push, PR, cloud deploy, pre-release) still wait for the user.
+Status: **M1 built (81f1838), M2 built (487f138), spec merge + M3 built (8aa9d55), M4 built (the sell plan behind post_value), M5 built (flips, buys for later, crafts, disenchant values, missed peaks, positions and the pages read post_value)**; next M6–M8. **Standing approval (the user, 2026-12-05)** for this batch's milestone commits on the branch; outward steps (push, PR, cloud deploy, pre-release) still wait for the user.
 
 ## 0. The objective
 
@@ -30,7 +30,7 @@ The user, 2026-12-04/05:
 7. **Post price unchanged** (`prices.post_price`). The joint price/quantity rule was rejected after simulation.
 8. **Falling price: today's rule.** Today's supply cap and expected-value profit for those posts (the new rule lost 16% on gear after a 40% drop in the simulator). Such rows are labelled.
 9. **The acceptance curve's tail is fixed first (M2).** `sellprob.acceptance` runs linearly from the sold curve's 90th to its 100th, a single outlier: median a(1.5 × level) 0.20 against 0.054 actual, a(2 ×) 0.19 against 0.011; 79% of 3,353 items over-read by more than 0.05 at 2 × (market-sim, the 2026-12-02 history).
-10. **M1 is done** (81f1838, D120): the Craft page and On the AH pass the measured undercut share.
+10. **M1 is done** (81f1838, D128): the Craft page and On the AH pass the measured undercut share.
 
 **Proposed: each needs the user's OK** (asked in one round; Opus appends the answers here):
 
@@ -86,6 +86,10 @@ Decided during execution (Opus, recorded for the wrap-up):
 - **E12 (M4), R39's status text moves to M7** with the other view rows; M4 builds the plan part (no action).
 - **E13 (M4), SD37's made target is §0's 80%**, not 100%: before a fall is detected full mode runs its own rule.
 - **E14 (M4), superseded by the user's answer below: a relist post only when posting now sized none of the item** (P4's "when the post's own window sizes 0 units", read per item): found by SD15 seed 2, where a 1-unit posting-now part and a 1-unit relist post of the same stock went up together and broke the liquidity rule (two auctions of 1 against others' 3). A 24 h post also counts against every capacity group it is still listed in (`plan.with_post`).
+- **E15 (M5), C4: nothing stored changes.** `Candidate` gains no field (no `CANDIDATE_SCHEMA_VERSION` 4); the actions table stores a `PlanAction`'s columns without `relists` and `value_kind`, so a stored plan reads back without them. The export reads the run's plan in memory (`recommend.portfolio.portfolio_export`), so M6 carries both from there; no migration.
+- **E16 (M5), the document stays as it is (S3); the desktop values it at its entry points.** `intel.contract.valued` replaces each item's `sell_value` by `unit_value` (post price × 0.95, a falling item's expected value kept) for the plan run, the pages, the position pass and the hourly status pass; under "expected" it returns the document's items untouched.
+- **E17 (M5), the Craft page counts the buyer room like the plan.** A product's crafts are `min(buyer cap, liquidity cap)` less what you hold or list (`pages._buyer_room`: others' units at or under the post price plus yours count as below it); with no sales rate, 1 (decision 5). Its value is the full value; no relists (P6).
+- **E18 (M5), alongside the timed-buys batch (PR #189, `docs/plans/timed-buys.md`; the order the user set 2026-12-05):** M1's measured-undercut scenario is **D128**, not D120 (main's D120 is Forget character, #187). IDs the timed-buys batch holds and this batch never uses: TB1–TB14, PI26, PI27, S31, BZ77, BZ78, FM96, CD43–CD49, EX30, D124–D127, A126–A128, UI35; main has FM97 (#188). A migration here takes 37 (timed buys took 36) and appends action columns after `net_target` in both `actions` and `plan_new`. TB4 takes `EXPORT_VERSION` 13, so **M6 takes 14** and appends `relists;valueKind` after timed buys' action fields (limitPrice;timing;reached;waitH;stockUses;netTarget). **M6 and M7 wait until TB4 has merged**, then rebase on it (expect mechanical conflicts in `engine/plan.py` PlanAction, `recommend/plan.py` plan_rows and `recommend/store.py` stage_plan) and regenerate the goldens and the whole-plan snapshot on top of it.
 
 **The user's answers after M4's runs (2026-12-05):**
 

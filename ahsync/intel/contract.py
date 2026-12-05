@@ -13,7 +13,7 @@ import json
 import logging
 from dataclasses import asdict, dataclass, field, fields, replace
 
-from ahsync.engine import lifetime_prices, profile, risers, sales_profile, sellprob
+from ahsync.engine import fees, lifetime_prices, profile, risers, sales_profile, sellprob, sizing
 from ahsync.engine.capacity import slot_of
 
 HOUR_MS = 3_600_000
@@ -216,6 +216,42 @@ def price_level(i: ItemIntel) -> int | None:
         Copper; None when there is neither a level nor a median.
     """
     return published_level(i).level
+
+
+def unit_value(i: ItemIntel, post_value: str, falling_trend_pct: float) -> float | None:
+    """What one unit of an item is worth posted now, by the plan's money rule (SPEC §3.3.2 Full value; sell-all S3).
+
+    The document's `sell_value` stays the expected value of a reference stack posted now; under post_value "full" the
+    desktop values a unit in full instead, its post price after the cut, unless the item is falling (sizing.falling),
+    which keeps the expected value (decision 8).
+
+    Args:
+        i: The item's intelligence.
+        post_value: Config post_value, "expected" or "full".
+        falling_trend_pct: Config falling_trend_pct, % a day.
+
+    Returns:
+        Float copper a unit; None without a post price (full) or a sell value (expected).
+    """
+    if post_value != "full" or sizing.falling(i.trend7, i.movers, falling_trend_pct):
+        return i.sell_value
+    return None if i.post_price is None else i.post_price * (1 - fees.AH_CUT)
+
+
+def valued(items: dict[int, ItemIntel], post_value: str, falling_trend_pct: float) -> dict[int, ItemIntel]:
+    """The items with `sell_value` read by the plan's money rule, for everything that plans or values a post.
+
+    Args:
+        items: Item key -> intelligence, as the document gives it.
+        post_value: Config post_value.
+        falling_trend_pct: Config falling_trend_pct.
+
+    Returns:
+        The same dict under "expected"; under "full" a new one with each item's sell_value from unit_value.
+    """
+    if post_value != "full":
+        return items
+    return {k: replace(i, sell_value=unit_value(i, post_value, falling_trend_pct)) for k, i in items.items()}
 
 
 def published_level(i: ItemIntel) -> lifetime_prices.Level:
