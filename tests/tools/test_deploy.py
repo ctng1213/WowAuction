@@ -103,3 +103,34 @@ def test_the_wow_folder_comes_from_the_flag_a_config_the_usual_folders_then_the_
     forever.mkdir(parents=True)
     assert deploy.wow_path_from_config(None, (), (tmp_path / "missing", forever)) == forever     # the first that exists
     assert deploy.wow_path_from_config(None, (), ()) == Path(deploy.Config().wow_path)
+
+
+def _addon_and_files(tmp_path: Path, addon_version: int, market: str | None, plan: str | None) -> tuple[Path, Path]:
+    """An addon whose Core/Market.lua reads addon_version, and an AHProfit_Data folder holding the given texts."""
+    addon, data = tmp_path / "AHProfit", tmp_path / "AHProfit_Data"
+    (addon / "Core").mkdir(parents=True)
+    data.mkdir()
+    (addon / "Core" / "Market.lua").write_text(
+        f"local AHProfit = AHProfit\nAHProfit.EXPORT_VERSION = {addon_version}           -- 12: the movers\n",
+        encoding="utf-8")
+    for name, text in ((MARKET, market), (PLAN, plan)):
+        if text is not None:
+            (data / name).write_text(text, encoding="utf-8")
+    return addon, data
+
+
+def test_FM97_deploy_refuses_an_addon_that_reads_another_export_format_than_the_installed_files(tmp_path):
+    market = "local I1 = 'x'\nAHProfitMarket = {\n  schemaVersion = 3,\n  exportVersion = 11,\n  markets = {},\n}\n"
+    addon, data = _addon_and_files(tmp_path, 12, market, None)
+    message = deploy.export_mismatch(addon, data)
+    assert message is not None and "format 11" in message and "format 12" in message and "older" in message
+    addon, data = _addon_and_files(tmp_path / "newer", 10, market, None)
+    assert "newer" in deploy.export_mismatch(addon, data)
+
+
+def test_FM97_deploy_goes_ahead_when_the_formats_match_or_only_placeholders_exist(tmp_path):
+    plan = "AHProfitPlan = {\n  schemaVersion = 1, exportVersion = 12, generatedAt = 0,\n}\n"
+    addon, data = _addon_and_files(tmp_path, 12, "AHProfitMarket = { markets = {} }\n", None)
+    assert deploy.export_mismatch(addon, data) is None
+    addon, data = _addon_and_files(tmp_path / "match", 12, None, plan)
+    assert deploy.export_mismatch(addon, data) is None

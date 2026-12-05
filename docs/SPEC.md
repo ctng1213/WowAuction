@@ -1810,6 +1810,8 @@ Some items you hold are for your own use: food, potions, mats for your own gear.
 
    **The dev loop.** New addon code reads files written by the AHSync process that is running, which may still be the old code, so after a change restart AHSync with `python tools/deploy.py --restart`: it copies the addon, asks the running AHSync to stop (it writes `data/ahsync.stop`, which AHSync polls and deletes, FM36), starts a new one detached and waits until both files are rewritten (FM37). Then `/reload` once it says "ready: /reload in game now".
 
+   **The export format guard** (FM97). The addon reads only files in the export format it was built for (`EXPORT_VERSION`, FM34, FM35), and the installed app reinstalls its own bundled addon at every start (§3.7.7). So `tools/deploy.py` refuses, before copying anything, when the generated files already in `AHProfit_Data` carry another `exportVersion` than the checkout's `Core/Market.lua`: deploying would leave the game with no data until a matching AHSync runs. `--force` deploys anyway, for the dev loop above when a source AHSync is about to rewrite the files (`--restart --force`); `--dry-run` prints the refusal and changes nothing. To try a branch's addon in game while the installed app runs, ship it as a pre-release instead.
+
 ### 3.6 Config (`config.toml`)
 
 ```
