@@ -6,6 +6,7 @@ import json
 import sqlite3
 import logging
 import re
+import time
 from dataclasses import dataclass, field
 
 import pytest
@@ -466,6 +467,21 @@ def test_preflight_and_head_get_no_cors_and_keep_the_safety_headers(live):
 def test_an_oversized_body_is_refused(live):
     reply = live_write(live, "/api/skip", {"action_id": "x" * 5000})
     assert reply.status == 413
+
+
+def test_SEC27_a_4_mb_body_always_gets_a_readable_413_and_a_huge_declared_one_is_not_waited_for(live):
+    for _ in range(20):
+        assert send(live, "POST", "/api/skip", {"Content-Type": "application/json"}, b"x" * (4 * 1024 * 1024)).status == 413
+    conn = http.client.HTTPConnection("127.0.0.1", live.port, timeout=5)
+    conn.putrequest("POST", "/api/skip", skip_host=True)
+    conn.putheader("Host", f"127.0.0.1:{live.port}")
+    conn.putheader("Content-Length", str(100 * 1024 * 1024))
+    conn.endheaders()
+    assert conn.getresponse().status == 413                                 # answered before any body arrives
+    conn.close()
+    started = time.monotonic()
+    declared = send(live, "POST", "/api/skip", {"Content-Length": str(1024 * 1024)})      # declared, never sent
+    assert declared.status == 413 and time.monotonic() - started < 3
 
 
 def test_SEC8_rule_is_stored_from_the_dashboard_and_checked_like_every_write(app, db, monkeypatch):

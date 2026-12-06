@@ -135,6 +135,10 @@ def test_protocol_answers_notifications_bad_json_and_unknown_tools(running):
     assert _send(running, body=big)[0] == 413
 
 
+def test_SEC27_a_4_mb_request_always_gets_a_readable_413(running):
+    assert [_send(running, body="x" * (4 * 1024 * 1024))[0] for _ in range(20)] == [413] * 20
+
+
 def test_a_tool_error_or_an_oversized_answer_is_a_result_the_assistant_reads(running, monkeypatch):
     status, _, body = _send(running, body={"jsonrpc": "2.0", "id": 4, "method": "tools/call",
                                            "params": {"name": "get_page", "arguments": {"page": "nope"}}})
