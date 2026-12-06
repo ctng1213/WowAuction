@@ -111,6 +111,20 @@ def test_SEC16_an_inflating_document_another_markets_and_a_redirect_are_refused(
     assert "answered 302" in cloud_intel.poll(db, redirect, ORIGIN, M, 5_000).reason
 
 
+def test_FM100_a_document_nesting_too_deeply_is_refused_as_malformed(world):
+    store, origin, db = world
+    deep = "[" * 100_000 + "]" * 100_000
+    text = to_json(DOC).replace('"items":{}', '"items":{"1":' + deep + "}", 1)
+    body = gzip.compress(text.encode("utf-8"), mtime=0)
+    digest = hashlib.sha256(body).hexdigest()
+    store.put(f"intel/{M}/{digest}.json.gz", body)
+    store.put(f"intel/{M}/latest-{INTEL_SCHEMA_VERSION}.json",
+              json.dumps({"key": f"intel/{M}/{digest}.json.gz", "sha256": digest}).encode())
+    result = cloud_intel.poll(db, origin, ORIGIN, M, 5_000)
+    assert result.state == "failed" and "nests too deeply" in result.reason
+    assert any(r.topic == f"cloud_fetch:{M}" for r in db.statuses())
+
+
 def test_BZ19_offline_leaves_the_last_good_document_and_says_so(world):
     _, origin, db = world
     origin.fail = TransportError("URLError (gaierror)")
