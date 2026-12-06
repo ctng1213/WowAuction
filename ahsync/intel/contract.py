@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, fields, replace
 
 from ahsync.engine import fees, lifetime_prices, profile, risers, sales_profile, sellprob, sizing
@@ -64,7 +66,7 @@ class IntelVersionError(ValueError):
     """Intelligence written by a newer AHSync than this one."""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class IntelWindow:
     """One selling or buying window (SPEC §3.3.4, §3.3.6, W15). Slots are hours of the week, 0 = Mon 00:00 UTC.
 
@@ -88,7 +90,7 @@ class IntelWindow:
     found_share: float | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ItemIntel:
     """One item's market intelligence (SPEC §3.3, §3.3.6). None means unavailable, never 0."""
 
@@ -560,8 +562,181 @@ def _count(value: object, least: int) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= least
 
 
+_DECODER = json.JSONDecoder()
+_SPACE = re.compile(r"[ \t\n\r]*")       # JSON's whitespace
+
+
+def _walk_object(text: str, at: int, member: Callable[[str, int], int]) -> int:
+    """Step through the JSON object at text[at] one member at a time, never decoding it whole (BZ80).
+
+    Args:
+        text: JSON text.
+        at: Index of the object (whitespace before it is skipped).
+        member: Called with each member's key and the index of its value; returns the index just after the value.
+
+    Returns:
+        The index just after the object's closing brace.
+
+    Raises:
+        ValueError: The text at `at` is not a well-formed object (json.JSONDecodeError is one).
+    """
+    at = _SPACE.match(text, at).end()
+    if text[at:at + 1] != "{":
+        raise ValueError(f"expected an object at {at}")
+    at = _SPACE.match(text, at + 1).end()
+    if text[at:at + 1] == "}":
+        return at + 1
+    while True:
+        if text[at:at + 1] != '"':
+            raise ValueError(f"expected a key at {at}")
+        key, at = _DECODER.raw_decode(text, at)
+        at = _SPACE.match(text, at).end()
+        if text[at:at + 1] != ":":
+            raise ValueError(f"expected ':' at {at}")
+        at = _SPACE.match(text, member(key, _SPACE.match(text, at + 1).end())).end()
+        if text[at:at + 1] == "}":
+            return at + 1
+        if text[at:at + 1] != ",":
+            raise ValueError(f"expected ',' or '}}' at {at}")
+        at = _SPACE.match(text, at + 1).end()
+
+
+def _skip_value(text: str, at: int) -> int:
+    """Decode one JSON value and drop it.
+
+    Args:
+        text: JSON text.
+        at: Index of the value.
+
+    Returns:
+        The index just after it.
+    """
+    return _DECODER.raw_decode(text, at)[1]
+
+
+_NOT_AN_OBJECT = "not an object"          # _read_header's items when the (last) `items` is no JSON object
+
+
+def _item_offsets(text: str, at: int) -> tuple[dict[str, int], int]:
+    """Where each item of the items object at text[at] starts, its value decoded and dropped (BZ80).
+
+    Args:
+        text: JSON text.
+        at: Index of the items object.
+
+    Returns:
+        (item key as written -> index of its value, index just after the object). A repeated key keeps its first
+        position and its last value, as json.loads does.
+    """
+    offsets: dict[str, int] = {}
+
+    def member(key: str, value_at: int) -> int:
+        """Note one item's value and step over it.
+
+        Args:
+            key: The item key as written.
+            value_at: Index of its value.
+
+        Returns:
+            The index just after the value.
+        """
+        offsets[key] = value_at
+        return _skip_value(text, value_at)
+
+    return offsets, _walk_object(text, at, member)
+
+
+def _read_header(text: str) -> tuple[dict, dict[str, int] | str | None]:
+    """A document's top-level members except `items`, and where each item starts (BZ80).
+
+    Each item is decoded and dropped here, so the pass costs time, not memory: the items need members that the
+    sorted keys put after them (`schema_version`, `observations_until_ms`). Nothing about `items` is refused
+    here, so a newer schema is still refused as one whatever its items look like.
+
+    Args:
+        text: From to_json.
+
+    Returns:
+        (member name -> value for every member but items; item key -> index of its value, or _NOT_AN_OBJECT when
+        the last `items` is not an object, or None without `items`).
+
+    Raises:
+        ValueError: Malformed JSON, or text after the document.
+    """
+    header: dict = {}
+    items: dict[str, int] | str | None = None
+
+    def member(key: str, at: int) -> int:
+        """Keep a top-level member's value, or note where the items start.
+
+        Args:
+            key: The member's name.
+            at: Index of its value.
+
+        Returns:
+            The index just after the value.
+        """
+        nonlocal items
+        if key != "items":
+            header[key], end = _DECODER.raw_decode(text, at)
+            return end
+        if text[at:at + 1] == "{":
+            items, end = _item_offsets(text, at)
+            return end
+        items = _NOT_AN_OBJECT
+        return _skip_value(text, at)
+
+    end = _walk_object(text, 0, member)
+    if _SPACE.match(text, end).end() != len(text):
+        raise ValueError(f"text after the document at {end}")
+    return header, items
+
+
+def _read_item(key: str, item: object, names: list[str] | None, header: dict) -> ItemIntel:
+    """One item's record from its decoded JSON.
+
+    Args:
+        key: The item key as written (a string).
+        item: Its row of item_fields' values (schema 14 on), or its object (older schemas).
+        names: The document's item_fields; None before schema 14.
+        header: The document's other top-level members (schema_version, built_ms, observations_until_ms).
+
+    Returns:
+        The ItemIntel.
+
+    Raises:
+        ValueError, KeyError, TypeError: When the item is malformed.
+    """
+    if names is not None:                      # schema 14's rows (BZ47); a row of the wrong length is refused
+        if not isinstance(item, list):
+            raise ValueError(f"item {key} is not a row")
+        item = dict(zip(names, item, strict=True))
+    item["book"] = tuple(tuple(row) for row in item["book"])
+    if header["schema_version"] < 3:           # version 2's unpacked profiles are dropped: the next refresh rebuilds them
+        for name in PROFILE_FIELDS:
+            item.pop(name, None)
+    for name in ("sell_windows", "buy_windows"):
+        if name in item:
+            item[name] = tuple(IntelWindow(**w) for w in item[name])
+    if item.get("last_hour") is not None:
+        item["last_hour"] = tuple(item["last_hour"])
+    if "sell_through" in item:
+        item["sell_through"] = tuple(item["sell_through"])
+    if item.get("sold_curve") is not None:
+        item["sold_curve"] = tuple(item["sold_curve"])
+    if "movers" in item:
+        item["movers"] = read_movers(key, item["movers"])
+    if "cheap_seen_ms" in item:
+        item.update(read_cheap(key, item, max(header["built_ms"], header.get("observations_until_ms") or 0)))
+    return ItemIntel(**item)
+
+
 def from_json(text: str) -> MarketIntelligence:
-    """Read intelligence back (AR2).
+    """Read intelligence back (AR2), one item at a time (BZ80).
+
+    A whole document decoded at once is a JSON tree as large again as the records built from it (646 MB at the
+    peak to hold 344 MB, the live document of 2026-12-06), and the process keeps that peak; so the top-level
+    members are read first, then each item is decoded and turned into its record before the next.
 
     Args:
         text: From to_json.
@@ -573,40 +748,21 @@ def from_json(text: str) -> MarketIntelligence:
         IntelVersionError: When it was written with a newer schema version.
         ValueError, KeyError, TypeError: When it is malformed.
     """
-    body = json.loads(text)
-    if body["schema_version"] > INTEL_SCHEMA_VERSION:
-        raise IntelVersionError(f"intelligence from a newer AHSync (schema {body['schema_version']}, "
+    header, offsets = _read_header(text)
+    if header["schema_version"] > INTEL_SCHEMA_VERSION:
+        raise IntelVersionError(f"intelligence from a newer AHSync (schema {header['schema_version']}, "
                                 f"this reads up to {INTEL_SCHEMA_VERSION})")
-    items = {}
-    names = body.get("item_fields")
+    if offsets is None:
+        raise KeyError("items")
+    if not isinstance(offsets, dict):
+        raise ValueError("items must be an object")
+    names = header.get("item_fields")
     if names is not None and not (isinstance(names, list) and all(isinstance(n, str) for n in names)
                                   and len(set(names)) == len(names)):
         raise ValueError("item_fields must be a list of distinct field names")
-    for key, item in body["items"].items():
-        if names is not None:                  # schema 14's rows (BZ47); a row of the wrong length is refused
-            if not isinstance(item, list):
-                raise ValueError(f"item {key} is not a row")
-            item = dict(zip(names, item, strict=True))
-        item["book"] = tuple(tuple(row) for row in item["book"])
-        if body["schema_version"] < 3:         # version 2's unpacked profiles are dropped: the next refresh rebuilds them
-            for name in ("how", "how_weeks", "sales_how", "sales_weeks", "supply_how", "supply_weeks"):
-                item.pop(name, None)
-        for name in ("sell_windows", "buy_windows"):
-            if name in item:
-                item[name] = tuple(IntelWindow(**w) for w in item[name])
-        if item.get("last_hour") is not None:
-            item["last_hour"] = tuple(item["last_hour"])
-        if "sell_through" in item:
-            item["sell_through"] = tuple(item["sell_through"])
-        if item.get("sold_curve") is not None:
-            item["sold_curve"] = tuple(item["sold_curve"])
-        if "movers" in item:
-            item["movers"] = read_movers(key, item["movers"])
-        if "cheap_seen_ms" in item:
-            item.update(read_cheap(key, item, max(body["built_ms"], body.get("observations_until_ms") or 0)))
-        items[int(key)] = ItemIntel(**item)
-    catalog = {int(k): tuple(v) for k, v in body.get("catalog", {}).items()}
-    coverage = tuple(tuple(r) for r in body.get("coverage", ()))
-    return MarketIntelligence(body["market"], body["built_ms"], body["observations_until_ms"],
-                              body["volume_method_version"], items, body["schema_version"], catalog, coverage,
-                              dict(body.get("settings", {})), body.get("ages_at_ms"), body.get("cancel_share"))
+    items = {int(key): _read_item(key, _DECODER.raw_decode(text, at)[0], names, header) for key, at in offsets.items()}
+    catalog = {int(k): tuple(v) for k, v in header.get("catalog", {}).items()}
+    coverage = tuple(tuple(r) for r in header.get("coverage", ()))
+    return MarketIntelligence(header["market"], header["built_ms"], header["observations_until_ms"],
+                              header["volume_method_version"], items, header["schema_version"], catalog, coverage,
+                              dict(header.get("settings", {})), header.get("ages_at_ms"), header.get("cancel_share"))
