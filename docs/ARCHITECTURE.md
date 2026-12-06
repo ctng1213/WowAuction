@@ -169,7 +169,7 @@ flowchart TD
   View --> Views[(views: movers)]
   Views -->|GET /api/views/movers,<br/>movers_view.render at each request| Dash[Dashboard: Sudden movers<br/>Risers / Fallers · built MV4]
   Views -->|addon_files.mover_rows:<br/>the 50g rows, addon_row strings| Export[export/market_lua.py<br/>MarketIntelligence.lua MV · built AM1]
-  Export -->|/reload| Addon[Addon: Movers tab, tooltip line,<br/>login notice · UI/MoversView.lua · planned AM2–AM3]
+  Export -->|/reload| Addon[Addon: Movers tab, tooltip line,<br/>login notice · UI/MoversView.lua, UI/MoversTab.lua · built AM2–AM3]
 ```
 
 **Timed mat buys (SPEC §3.4B When mats are bought, §3.4F.10; `docs/plans/timed-buys.md`; TB1–TB4 built): the buy advice's path.** One pure rule, three new fields on the summary contract, six columns on the plan's actions. The plan stays stateless: every full refresh decides again.
@@ -467,3 +467,4 @@ Nothing is rebuilt at promotion: friends get exactly the files the user tested. 
 - 2026-12-05: Sell-all M7, second commit: a later window's chance queues only the listings still up at its start (`plan.post_chance`'s `after_h`, P36). Sell-all M8: documents reconciled (every planned mark built, the config sample, the plan's risks); the batch is complete. No component, table or contract changes.
 - 2026-12-05: Timed mat buys spec merge (SPEC §3.4B When mats are bought, §3.4F.10; `docs/plans/timed-buys.md`, TB1–TB4 planned): §2 gains the buy advice's path as planned nodes: `engine/buy_timing.py` (`cheap_facts` in the analysis, `decide` in the plan), summary schema 20's `cheap_seen_ms`, `cheap_times7` and `cheap_wait_h`, six `actions` columns (database schema 36) and six trailing fields on the plan file's action rows.
 - 2026-12-05: Timed mat buys TB4 built: the plan file's action rows end in the six timing fields (`EXPORT_VERSION` 13); `plan_chains.advice_line`, `wait_when` and `target_cells` write the buy lines and the second profit for Do next, Week and the Craft page; the addon's `UI/BuyAdvice.lua` writes them from the live scan's price (`WindowLines.NowPrice`) for the Craft tab, the Portfolio row and the Shopping list. No new component or table.
+- 2026-12-05: Sudden movers in the addon AM2–AM3 built: `UI/MoversView.lua` makes every row, count, hover, tooltip and notice line; `UI/MoversTab.lua` draws the Movers tab (bar, rows' sub-lines, hover), runs `/ahp movers` and the login notice (PLAYER_LOGIN, then `Events.RunWhenSafe`); `TooltipView` places the Mover line after Price history. The Adapter gained `ItemLink` and extra lines on `ShowItemTooltip`, and `SearchAH` does nothing while the AH is closed. The Portfolio tab's Details and Min chance moved to the snapshot line (plan C1).

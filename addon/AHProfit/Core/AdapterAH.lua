@@ -14,14 +14,18 @@ function Adapter.AuctionFrame()
   return _G.AuctionHouseFrame or _G.AuctionFrame
 end
 
---- Search the AH for an item name, as typing it in the AH's search box and pressing Search does.
+--- Search the AH for an item name, as typing it in the AH's search box and pressing Search does; nothing while the
+--- AH is closed (its frame stays in memory once opened, and a Movers row's click must not search a hidden AH).
 --- Called from a click, so it runs on a hardware event.
 --- UNVERIFIED: Forever's AuctionHouseFrame.SearchBar mixin (SetSearchText, StartSearch), as on retail.
+--- UNVERIFIED: that AuctionHouseFrame:IsShown() is false while the AH is closed.
+--- UNVERIFIED: that the results show when the AH is on its Sell or Auctions view (retail's StartSearch doesn't switch).
 ---@param name string
 ---@return boolean  true when a search was started
 function Adapter.SearchAH(name)
   local frame = _G.AuctionHouseFrame
-  local bar = frame and frame.SearchBar
+  if not (frame and frame:IsShown()) then return false end
+  local bar = frame.SearchBar
   if bar and bar.SetSearchText and bar.StartSearch then
     bar:SetSearchText(name)
     bar:StartSearch()

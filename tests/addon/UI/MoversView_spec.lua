@@ -214,7 +214,8 @@ describe("MoversView", function()
     local m = Movers({ DREAMFOIL }, { HIDE, CHIMERA })
     local of = { up = m.up.rows[1] }
     assert_eq(vm.MoverTooltipLines(of, m, BUILT + HOUR), { { title = "Riser", change = "+132%", color = "pos",
-      text = "over 14s 66c · held 8 d · hold, don't add", new = false, greyed = false } })
+      text = "over 14s 66c · held 8 d · hold, don't add", new = false, greyed = false, lead = "over 14s 66c · held 8 d",
+      phrase = "hold, don't add", asOf = "" } })
     local chimera = vm.MoverTooltipLines({ down = m.down.rows[2] }, m, BUILT + HOUR)[1]
     assert_eq({ chimera.title, chimera.change, chimera.color, chimera.text, chimera.new },
               { "Faller", "−31%", "neg", "under 9s 78c · new · cheap to use, don't flip", true })
@@ -225,6 +226,17 @@ describe("MoversView", function()
     assert_eq({ late.greyed, late.text }, { true, "over 14s 66c · held 8 d · hold, don't add (as of Wed Dec 2)" })
     local fading = AHProfit.Market.DecodeMover("1;1000;1150;1150;15;1500;10;20780;fading;100;10;5;5;0;c;;sell;1")
     assert_eq({ vm.MoverChange(fading, "up") }, { "+15%", "amber" })
+  end)
+
+  it("the bar steps Kind and Min traded in a cycle, and the label counts both sides at the gate", function()
+    local vm = VM()
+    assert_eq({ vm.MoverNext(vm.MOVER_KINDS, "all"), vm.MoverNext(vm.MOVER_KINDS, "g"), vm.MoverNext(vm.MOVER_GATES, 500),
+                vm.MoverNext(vm.MOVER_GATES, 75) }, { "c", "all", 50, 50 })
+    local m = Movers({ DREAMFOIL, GEAR, SWIFT, IRON, RING }, { HIDE })
+    assert_eq(vm.MoverBar(vm.MoverTab(m, Ctx({ gold = 250, kind = "c" })), "c", 250),
+              { up = "Risers 3", down = "Fallers 1", kind = "Kind: Commodities", gate = "Min traded: 250g / day" })
+    assert_eq({ vm.MoverLabel(m, 500), vm.MoverLabel(nil, 50), vm.MoverLabel({ carried = false }, 50) },
+              { "Movers 2↑ 1↓", "Movers", "Movers" })
   end)
 
   it("FM94 the tab's footer counts the rows that could not be read", function()

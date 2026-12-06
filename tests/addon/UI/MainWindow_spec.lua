@@ -80,11 +80,11 @@ describe("MainWindow", function()
                 "Today = the Now group", coins("now +10s 46c · 1 action") })
   end)
 
-  it("the tab bar reads Portfolio, Disenchant, Craft, Cooldowns, Flip, Inventory, Reservations; /ahp portfolio opens Portfolio", function()
+  it("the tab bar reads Portfolio, Disenchant, Craft, Cooldowns, Flip, Movers, Inventory, Reservations; /ahp portfolio opens Portfolio", function()
     local MainWindow = Boot()
     local labels = {}
     for i, t in ipairs(MainWindow.TABS) do labels[i] = t[2] end
-    assert_eq(labels, { "Portfolio", "Disenchant", "Craft", "Cooldowns", "Flip", "Inventory", "Reservations" })
+    assert_eq(labels, { "Portfolio", "Disenchant", "Craft", "Cooldowns", "Flip", "Movers", "Inventory", "Reservations" })
     Stubs.Slash("/ahp")
     MainWindow.ShowTab("flip")
     Stubs.Slash("/ahp portfolio")

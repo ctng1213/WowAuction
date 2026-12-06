@@ -254,4 +254,53 @@ describe("Tooltip", function()
     local texts = Texts(2589)
     assert_eq({ texts[3], texts[4] }, { "Do: POST Fri 10:53–18:53 | Sells for 10s 45c · 92%", "   20× at 55c · +22% vs now | " })
   end)
+  it("TT53 a mover's line after Price history: risers and fallers, both, neither, a missed run, any gate", function()
+    Stubs.Reset()
+    local MV = UIWorld.MV
+    for key, name in pairs(UIWorld.MV_NAMES) do Stubs.ITEM_NAMES[key] = name end
+    UIWorld.Market({ [13463] = UIWorld.Item(3140, 86, 900), [2565] = UIWorld.Item(567, 86, 900),
+                     [2772] = UIWorld.Item(4000, 86, 200), [2589] = UIWorld.Item(45, 86, 48),
+                     [4306] = UIWorld.Item(70, 80, 60) }, NOW - 2 * HOUR)
+    local linenUp = "2589;30;45;45;50;45;3;20786;rising;48;10;20;20;0;c;Tailoring;stash;1"
+    local linenDown = "2589;60;45;45;-25;45;3;20786;falling;48;10;20;20;0;c;Tailoring;use;1"
+    UIWorld.Movers({ MV.dreamfoil, MV.iron, linenUp }, { MV.chimera, linenDown })
+    Stubs.Login()
+    AHProfitDB.movers = { gate = 500 }
+    local dream, chimera, linen = Texts(13463), Texts(2565), Texts(2589)
+    assert_eq({ dream[4], dream[5], dream[6] }, { "   (7d) — · (14d) — · (30d) —",
+      "Riser  +132% over 14s 66c · held 8 d · hold, don't add", "Market Inventory  90 listed now" }, "after Price history")
+    assert_eq({ chimera[5], chimera[6] }, { "Faller  −31% under 9s 78c · new", "   cheap to use, don't flip" },
+              "past 320 px What to do goes on the line under (TT31)")
+    assert_eq({ linen[8], linen[9], linen[10] }, { "Riser  +50% over 30c · held 3 d · stash yours",
+      "Faller  −25% under 60c · held 3 d", "   cheap to use, don't flip" }, "in both lists: riser first")
+    local plain = Texts(4306)
+    assert_eq(plain[5], "Market Inventory  90 listed now", "in neither list: no line")
+    assert_eq(Texts(2772)[5], "Riser  +30% over 30s · held 5 d · buy to hoard", "a gate-1 riser at the tab's 500g gate")
+    --- The drawn line of an item that starts with a title.
+    ---@param key number
+    ---@param title string
+    ---@param nowMs number
+    ---@return table, string  The line and its drawn left text
+    local function Drawn(key, title, nowMs)
+      for _, l in ipairs(AHProfit.Tooltip.Lines(key, nowMs)) do
+        if l.label == title then return l, (AHProfit.Tooltip.Draw(l)) end
+      end
+    end
+    local _, riser = Drawn(13463, "Riser", NOW)
+    local _, faller = Drawn(2565, "Faller", NOW)
+    assert_eq({ riser:find("|cffffd100Riser|r", 1, true) ~= nil, riser:find("|cff3ddb4f+132%|r", 1, true) ~= nil,
+                faller:find("|cffff493d−31%|r", 1, true) ~= nil, faller:find("|cffffaf2dnew|r", 1, true) ~= nil },
+              { true, true, true, true }, "the title in the price colour, the change green or red, new amber")
+    local late = UIWorld.MV_BUILT + 27 * HOUR
+    local lines, grey, under = AHProfit.Tooltip.Lines(13463, late), nil, nil
+    for i, l in ipairs(lines) do if l.label == "Riser" then grey, under = l, lines[i + 1] end end
+    assert_eq({ grey.muted, grey.labelMuted, #grey.spans, AHProfit.TooltipView.JoinedText(under), under.muted },
+              { true, true, 0, "   hold, don't add (as of Wed Dec 2)", true }, "a missed run: greyed, as of its day")
+    for _, key in ipairs({ 13463, 2565, 2589, 2772 }) do
+      for _, l in ipairs(AHProfit.Tooltip.Lines(key, NOW)) do
+        assert_eq(AHProfit.TooltipView.LineWidth(l) <= 320, true, AHProfit.TooltipView.JoinedText(l))
+      end
+    end
+    UIWorld.UnnameMovers(Stubs)
+  end)
 end)

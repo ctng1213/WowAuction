@@ -105,6 +105,10 @@ describe("MainWindow layout", function()
     local ui = Open(5, true)
     Layout.Golden("UI4_no_market", ui.frame)
     assert_eq({ ui.empty:GetText(), ui.rows[1]:IsShown() }, { "No market data yet. Run AHSync, then /reload.", false })
+    local rects = Layout.Resolve(UIParent)
+    local last, chance = rects[ui.tabs.reservations], rects[ui.chance]
+    assert_eq({ ui.top:IsShown(), ui.tabs.movers:GetText(), last.x + last.w <= chance.x }, { false, "Movers", true },
+              "no snapshot line: Min chance stays on the tab row and the Movers tab drops its counts to fit (C1)")
   end)
 
   it("UI9 the window keeps its fixed size, 640 x 480: it can be moved, not resized", function()
@@ -160,7 +164,7 @@ describe("MainWindow layout", function()
     assert_eq({ note ~= nil, note }, { true, item }, "Portfolio without a snapshot: the Do next note, after the badge")
   end)
 
-  it("UI13 the Flip tab at the minimum size: the seven tabs fit beside the Min chance box", function()
+  it("UI13 the Flip tab at the minimum size: the eight tabs fit the tab row", function()
     Stubs.Reset()
     local SAT10, SAT18, SUN11 = 1760176800000, 1760205600000, 1760266800000   -- Sat 11 Oct 10:00 and 18:00, Sun 11:00 UTC
     UIWorld.Market({ [2589] = UIWorld.Item(45, 86, 48), [4306] = UIWorld.Item(70, 80, 60), [2840] = UIWorld.Item(500, 80, 40) },
@@ -181,8 +185,8 @@ describe("MainWindow layout", function()
     ui.frame:SetSize(560, 360)
     Layout.Golden("UI13_flip", ui.frame)
     local rects = Layout.Resolve(UIParent)
-    local last, chance = rects[ui.tabs.reservations], rects[ui.chance]
-    assert_eq(last.x + last.w <= chance.x, true, "the last tab ends before the Min chance box (D22)")
+    local last, frame = rects[ui.tabs.reservations], rects[ui.frame]
+    assert_eq(last.x + last.w <= frame.x + frame.w - 10, true, "the last tab ends inside the window (C1)")
     assert_eq(ui.rows[1].cells.flip.item:GetText(), "Linen Cloth")
   end)
 
@@ -262,7 +266,7 @@ describe("MainWindow layout", function()
     Stubs.ITEM_NAMES[3371], Stubs.ITEM_NAMES[6303], Stubs.ITEM_NAMES[6370] = nil, nil, nil
   end)
 
-  it("UI16 the Portfolio tab (A79) with Details on: the tabs fit beside Details and Min chance; the list scrolls", function()
+  it("UI16 the Portfolio tab (A79) with Details on: Details and Min chance on the snapshot line; the list scrolls", function()
     World.Name(Stubs)
     World.Boot(Stubs, World.Mockup())
     AHProfitDB.doNextDetails = true
@@ -271,9 +275,12 @@ describe("MainWindow layout", function()
     local ui = AHProfit.MainWindow.Frames()
     Layout.Golden("UI16_portfolio", ui.frame)
     local rects = Layout.Resolve(UIParent)
-    local last, details, chance = rects[ui.tabs.reservations], rects[ui.details], rects[ui.chance]
-    assert_eq({ last.x + last.w <= details.x, details.x + details.w <= chance.x, ui.thumb:IsShown(), ui.top:IsShown() },
-              { true, true, true, true }, "the seven tabs, Details and Min chance fit; the list scrolls; the header shows")
+    local last, details, chance, top = rects[ui.tabs.reservations], rects[ui.details], rects[ui.chance], rects[ui.top]
+    local text, frame = rects[ui.topText], rects[ui.frame]
+    assert_eq({ last.x + last.w <= frame.x + frame.w - 10, details.y == top.y, chance.y == top.y,
+                details.x + details.w <= chance.x, text.x + text.w <= details.x, ui.thumb:IsShown(), ui.top:IsShown() },
+              { true, true, true, true, true, true, true },
+              "the eight tabs fit; Details and Min chance end the snapshot line, after its text (C1); the list scrolls")
     AHProfit.MainWindow.Scroll(100)
     Layout.Golden("UI16_portfolio_end", ui.frame)
     World.Unname(Stubs)
@@ -347,8 +354,8 @@ describe("MainWindow layout", function()
     AHProfit.MainWindow.Render()
     Layout.Golden("UI31_cooldowns", ui.frame)
     local rects = Layout.Resolve(UIParent)
-    local last, chance = rects[ui.tabs.reservations], rects[ui.chance]
-    assert_eq(last.x + last.w <= chance.x, true, "seven tabs fit beside Min chance at 560 px")
+    local last, frame = rects[ui.tabs.reservations], rects[ui.frame]
+    assert_eq(last.x + last.w <= frame.x + frame.w - 10, true, "eight tabs fit at 560 px (C1)")
     local shown = 0
     for _, row in ipairs(ui.rows) do
       if row:IsShown() then
@@ -359,5 +366,39 @@ describe("MainWindow layout", function()
     end
     assert_eq({ shown > 0, ui.rows[1].cells.cooldowns.item:GetText(), ui.cd.buttons[1]:GetText() },
               { true, "Arcanite Bar", "Amaya · you" })
+  end)
+  it("UI33 the Movers tab: Risers and Fallers at 640 x 480 with nothing cut; the tabs and bar still fit at 560 x 360", function()
+    UIWorld.MoversWorld(Stubs, { held = true })
+    Stubs.Slash("/ahp movers")
+    local ui = AHProfit.MainWindow.Frames()
+    --- The layout checks this scenario adds to Layout.Golden's: every tab and bar button inside the window on one
+    --- line each, the rows inside the list, and no text cut short at the window's fixed size (UI9; 560 px only
+    --- remains as the old minimum, where long names are cut as on the Cooldowns tab, C2).
+    ---@param name string     The golden's name
+    ---@param cut boolean|nil Texts may be cut short
+    local function Check(name, cut)
+      local snapshot = Layout.Golden(name, ui.frame)
+      local rects = Layout.Resolve(UIParent)
+      local frame, list, b = rects[ui.frame], rects[ui.list], ui.mv.buttons
+      local last, up, kind, gate = rects[ui.tabs.reservations], rects[b.up], rects[b.kind], rects[b.gate]
+      assert_eq({ last.x + last.w <= frame.x + frame.w - 10, up.y == kind.y and kind.y == gate.y,
+                  rects[b.down].x + rects[b.down].w <= kind.x, gate.x + gate.w <= frame.x + frame.w - 10 },
+                { true, true, true, true }, name .. ": the tabs and the bar fit")
+      for i, row in ipairs(ui.rows) do
+        if row:IsShown() then
+          local r = rects[row]
+          assert_eq(r.y >= list.y and r.y + r.h <= list.y + list.h, true, name .. " row " .. i .. " inside the list")
+        end
+      end
+      if not cut then assert_eq(snapshot:find("…", 1, true), nil, name .. ": no text cut") end
+    end
+    Check("UI33_movers")
+    ui.mv.buttons.down:Click()
+    Check("UI33_movers_fallers")
+    ui.mv.buttons.up:Click()
+    ui.frame:SetSize(560, 360)
+    AHProfit.MainWindow.Render()
+    Check("UI33_movers_small", true)
+    UIWorld.UnnameMovers(Stubs)
   end)
 end)

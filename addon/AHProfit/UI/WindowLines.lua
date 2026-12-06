@@ -479,6 +479,7 @@ function WindowLines.Lines(tab, nowMs, gold, minChance, cdChar, details)
   if tab == "craft" then return CraftLines(charId, nowMs, offset, gold) end
   if tab == "cooldowns" then return WindowLines.CooldownLines(charId, cdChar or charId, nowMs, offset) end
   if tab == "flip" then return FlipLines(charId, nowMs, offset, gold) end
+  if tab == "movers" then return AHProfit.MoversTab.Lines(nowMs, LookOf) end         -- SPEC §4.3 Movers
   if tab == "reservations" then
     local rows = VM.Reservations(Reserves.Get(DB.Get() or {}, charId), Holdings(charId), LookOf)
     return { lines = rows, footer = VM.ReservationsFooter(rows),

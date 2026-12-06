@@ -12,11 +12,12 @@ Frame AHProfitWindow 640,300 640x480
   Button AHProfitWindowTabCraft 779,336 38x22 "Craft"
   Button AHProfitWindowTabCooldowns 819,336 60x22 "Cooldowns"
   Button AHProfitWindowTabFlip 881,336 32x22 "Flip"
-  Button AHProfitWindowTabInventory 915,336 60x22 "Inventory"
-  Button AHProfitWindowTabReservations 977,336 76x22 "Reservations"
+  Button AHProfitWindowTabMovers 915,336 96x22 "Movers"
+  Button AHProfitWindowTabInventory 1013,336 60x22 "Inventory"
+  Button AHProfitWindowTabReservations 1075,336 76x22 "Reservations"
   Texture - 642,358 636x1
-  Button AHProfitWindowMinChance 1140,336 130x20 "Min chance: 50%   "
-  Button AHProfitWindowDetails 1080,336 56x20 "Details"
+  Button AHProfitWindowMinChance 1122,360 130x20 "Min chance: 50%   "
+  Button AHProfitWindowDetails 1062,360 56x20 "Details"
   Frame AHProfitWindowHeadertoday 650,360 606x20 (hidden)
   Frame AHProfitWindowHeaderdisenchant 650,360 606x20 (hidden)
   Frame AHProfitWindowHeadercraft 650,360 606x20 (hidden)
@@ -24,8 +25,9 @@ Frame AHProfitWindow 640,300 640x480
   Frame AHProfitWindowHeaderinventory 650,360 606x20 (hidden)
   Frame AHProfitWindowHeaderreservations 650,360 606x20 (hidden)
   Frame AHProfitWindowHeadercooldowns 650,360 606x20 (hidden)
+  Frame AHProfitWindowHeadermovers 650,360 606x20 (hidden)
   Button AHProfitWindowTop 650,360 606x20
-    FontString - 654,365 352x10 "free 21   · tied up 70   · this list +92   62   · snapshot 10:38"
+    FontString - 654,365 402x10 "free 21   · tied up 70   · this list +92   62   · snapshot 10:38"
   Frame AHProfitWindowList 650,382 620x364
     Frame AHProfitWindowRow1 650,382 606x20 (hidden)
     Frame AHProfitWindowRow2 650,402 606x20 (hidden)
@@ -246,6 +248,10 @@ Frame AHProfitWindow 640,300 640x480
   Button AHProfitWindowCdChar10 908,384 84x20 (hidden)
   Button AHProfitWindowCdChar11 994,384 84x20 (hidden)
   Button AHProfitWindowCdChar12 1080,384 84x20 (hidden)
+  Button AHProfitWindowMoversup 650,362 84x20 (hidden)
+  Button AHProfitWindowMoversdown 736,362 84x20 (hidden)
+  Button AHProfitWindowMoversgate 1116,362 150x20 (hidden)
+  Button AHProfitWindowMoverskind 988,362 124x20 (hidden)
   Texture - 642,751 636x1
   FontString - 652,760 489x10 "0 hidden by Min chance 50%"
   FontString - 1153,760 116x10 "Today = the Now group"

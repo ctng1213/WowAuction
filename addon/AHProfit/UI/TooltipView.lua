@@ -576,7 +576,8 @@ end
 ---                med7, med14, med30, listed, supply7, supply14, supply30, chance1000, chancePrice, commodity, st,
 ---                stHow }, offsetMs, buyWindows, sellWindows (BestLines' windows; none: the reason), anyWindow (the
 ---                item has a window, shown or not), dataWeeks,
----                mats = DisenchantLines' mats or nil, vendor (copper or nil), holdings = { total, places } or nil }
+---                mats = DisenchantLines' mats or nil, vendor (copper or nil), holdings = { total, places } or nil,
+---                movers = the Mover lines after Price history (ViewModel.MoverTooltipBlock, TT53) or nil }
 ---@return table[] Lines { label, value, spans, tail, muted, header, amber, coverage, isDo, verb, rest, verbColor,
 ---                valueColor, labelMuted, joined, joiner, indent, section } and dividers { divider = true }
 function TooltipView.Lines(f)
@@ -608,7 +609,7 @@ function TooltipView.Lines(f)
   end
   local m = f.market
   if f.doing then Add(TooltipView.DoLines(f.doing, m.cur)) end
-  Add(TooltipView.MarketPriceLines(m), TooltipView.MarketInventoryLines(m),
+  Add(TooltipView.MarketPriceLines(m), f.movers or {}, TooltipView.MarketInventoryLines(m),   -- Mover: TT53
       TooltipView.SellChanceLines({ chance1000 = m.chance1000, price = m.chancePrice, commodity = m.commodity,
                                     st = m.st, stHow = m.stHow }))
   Add(TooltipView.BestTimeLines(f.buyWindows or {}, f.sellWindows or {}, f.anyWindow, m.cur, f.dataWeeks,

@@ -440,6 +440,7 @@ local function InstallItems()
     if item and not item.noLink then return Stubs.ItemLink(item[1]) end
   end)
   Define("GetItemInfo", function(id)
+    if type(id) == "string" then id = tonumber(id:match("item:(%d+)")) end   -- the client takes an item string too
     local name = Stubs.ITEM_NAMES[id]
     if not name or Stubs.world.uncached[id] then return nil end
     local quality = ({ ["9d9d9d"] = 0, ffffff = 1, ["1eff00"] = 2 })[Stubs.ITEM_COLORS[id] or "ffffff"]

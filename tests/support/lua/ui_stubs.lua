@@ -191,6 +191,9 @@ Methods.RegisterForDrag = Record("drag")
 Methods.RegisterForClicks = Record("clicks")
 Methods.SetFrameStrata = Record("strata")
 Methods.SetFrameLevel = Record("level")
+--- The frame level set last, else 1 (a frame one level above its parent is not modelled).
+---@return number
+function Methods:GetFrameLevel() return self.level and self.level[1] or 1 end
 Methods.SetFixedFrameStrata = Record("fixedStrata")
 Methods.SetFixedFrameLevel = Record("fixedLevel")
 Methods.SetUserPlaced = Record("userPlaced")

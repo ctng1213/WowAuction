@@ -96,6 +96,19 @@ function Adapter.ItemInfo(itemId)
   return name, quality, sellPrice
 end
 
+--- An item's chat link, for the login notice (SPEC §4.3 Movers, A119). Asking also makes the client fetch an
+--- uncached item, so a later notice may have it.
+--- UNVERIFIED: that C_Item.GetItemInfo's 2nd return is a printable chat link on Forever (the |cnIQ form), as on Classic,
+--- and that a suffixed key's item string (bonus IDs) gives the suffixed item's link.
+---@param key number   Item key (SPEC §2.1)
+---@return string|nil  The link; nil while the item isn't cached (or the client has no item API)
+function Adapter.ItemLink(key)
+  local api = ItemInfoApi()
+  if not api then return nil end
+  local _, link = api(Adapter.ItemString(key))
+  return link
+end
+
 --- An item's merchant price and class from the client, for AHSync's local catalog (A92). Only the unit price is
 --- right here: the tooltip's "Sell Price" line is for the hovered stack (seen 2026-11-07).
 --- UNVERIFIED: on Forever, C_Item.GetItemInfo's 11th return is the sell price and C_Item.GetItemInfoInstant's 6th the

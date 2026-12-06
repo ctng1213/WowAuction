@@ -62,6 +62,7 @@ UI\WindowLines.lua
 UI\DoNextTab.lua
 UI\MainWindow.lua
 UI\CooldownsTab.lua
+UI\MoversTab.lua
 UI\Tooltip.lua
 UI\AHPanel.lua
 UI\MinimapView.lua

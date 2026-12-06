@@ -319,6 +319,16 @@ function Tooltip.ProfitCommand()
   Adapter.Print(Tooltip.PROFIT_RETIRED)
 end
 
+--- The tooltip's Mover lines (SPEC §4.3 Movers, TT53); the lists are only asked for when the item is a mover, so an
+--- ordinary tooltip allocates nothing for them.
+---@param key number   Item key
+---@param nowMs number
+---@return table|nil   ViewModel.MoverTooltipBlock's lines; nil when the item is neither a riser nor a faller
+local function MoverLines(key, nowMs)
+  local mv = Market.MoverOf(key)
+  return mv and VM.MoverTooltipBlock(mv, Market.Movers(), nowMs) or nil
+end
+
 --- The tooltip lines for an item (SPEC §4.3, TT8-TT21); nil without a market file.
 ---@param key number
 ---@param nowMs number
@@ -351,7 +361,7 @@ function Tooltip.Lines(key, nowMs, bound)
               supply7 = item.supply7, supply14 = item.supply14, supply30 = item.typicalSupply,
               chance1000 = item.sellChance1000, chancePrice = item.cur, commodity = item.commodity,
               st = { item.st7, item.st14, item.st30 }, stHow = item.stHow },
-    mats = mats, holdings = HoldingsOf(DB.Get() or {}, key, nowMs) })
+    mats = mats, holdings = HoldingsOf(DB.Get() or {}, key, nowMs), movers = MoverLines(key, nowMs) })
 end
 
 --- A line's value with its coins and its coloured spans and tail.

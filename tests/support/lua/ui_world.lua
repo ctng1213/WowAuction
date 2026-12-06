@@ -19,6 +19,81 @@ function UIWorld.Market(items, generatedAt, flips)
                                                          F = flips or {} } } }
 end
 
+-- The movers rows of A115-A120 and TT53 (SPEC §3.5 The movers): RS25's Dreamfoil and Cured Rugged Hide, and the rest.
+UIWorld.MV_THROUGH, UIWorld.MV_BUILT = 20789, 1796288400000      -- through Wed Dec 2; analysed Thu Dec 3 09:00 UTC
+UIWorld.MV = {
+  dreamfoil = "13463;1466;3140;3405;132;3405;8;20782;rising;20832;3054;3395;2551;1;c;Herbalism;hold;4",
+  gear = "2;630000;800000;800000;27;3405;8;20782;rising;30;1890;3395;2551;1;g;;hold;4",
+  swift = "2452;5000;7000;6800;36;7000;2;20788;holding;300;150;100;90;0;c;Herbalism;stash;2",
+  iron = "2772;3000;4000;3900;30;4000;5;20785;holding;200;60;500;480;0;c;Mining;buy;1",
+  ring = "13096;800000;1200000;1100000;38;1200000;4;20786;rising;40;3200;8;7;0;g;;buy;3",
+  hide = "15407;293998;215095;211848;-28;202797;8;20782;falling;1158;34045;182;91;1;c;Leatherworking;use;4",
+  undeath = "12808;2946;2265;2399;-19;2117;4;20786;recovering;2580;760;771;509;1;c;Monster/Alchemy;bounce;4",
+  chimera = "2565;978;567;679;-31;679;2;20788;falling;3715;363;1010;1016;0;c;Skinning;use;1",
+}
+UIWorld.MV_NAMES = { [13463] = "Dreamfoil", [2] = "Gear piece", [2452] = "Swiftthistle", [2772] = "Iron Ore",
+                     [13096] = "Blue Pearl Ring", [15407] = "Cured Rugged Hide", [12808] = "Essence of Undeath",
+                     [2565] = "Chimera Leather" }
+
+--- Add a movers table to the installed market file, its rows counted in the checksum (EX28).
+---@param up string[]     Riser rows
+---@param down string[]   Faller rows
+---@param over table|nil  Header fields to change (through, built, upShort, ...)
+function UIWorld.Movers(up, down, over)
+  local file = _G.AHProfitMarket
+  local mv = { carried = true, through = UIWorld.MV_THROUGH, built = UIWorld.MV_BUILT, upShort = "", downShort = "",
+               up = up, down = down }
+  for k, v in pairs(over or {}) do mv[k] = v end
+  local count, length = file.checksum:match("^(%d+):(%d+)$")
+  count, length = tonumber(count), tonumber(length)
+  for _, side in ipairs({ up, down }) do
+    for _, text in ipairs(side) do count, length = count + 1, length + #text end
+  end
+  file.markets[UIWorld.MARKET].MV = mv
+  file.checksum = count .. ":" .. length
+end
+
+--- A115's world, logged in as Amaya an hour after the analysis: five risers (Dreamfoil, Gear piece, Swiftthistle,
+--- Iron Ore, Blue Pearl Ring) and Cured Rugged Hide falling, the items named; A117's holdings when asked: Dreamfoil
+--- with Amaya (bags 4, mail 2) and Tessa (bank 3, a live auction of 5, one of 2 that ended), and 10 with Brugan on
+--- another market; plus extra rows in Amaya's bags.
+---@param Stubs table
+---@param opts table|nil  { held = true, extra = { { key, qty } }, up, down (row lists), over (header fields),
+---                       keepSaved (log in again over the saved data), nowMs }
+---@return number         The clock, ms
+function UIWorld.MoversWorld(Stubs, opts)
+  opts = opts or {}
+  local MV = UIWorld.MV
+  Stubs.Reset({ keepSaved = opts.keepSaved })
+  local nowMs = opts.nowMs or (UIWorld.MV_BUILT + UIWorld.HOUR)
+  Stubs.world.serverTime = nowMs / 1000
+  for key, name in pairs(UIWorld.MV_NAMES) do Stubs.ITEM_NAMES[key] = name end
+  UIWorld.Market({ [2589] = UIWorld.Item(45, 86, 48) }, nowMs - UIWorld.HOUR)
+  _G.AHProfitMarket.charMarkets["Brugan-Other"] = "forever.pvp.alliance.us"
+  UIWorld.Movers(opts.up or { MV.dreamfoil, MV.gear, MV.swift, MV.iron, MV.ring }, opts.down or { MV.hide }, opts.over)
+  UIWorld.Plan({})
+  Stubs.Login()
+  if opts.held then
+    local Inventory = AHProfit.Capture.Inventory
+    local bags = { { key = 13463, qty = 4 } }
+    for _, e in ipairs(opts.extra or {}) do bags[#bags + 1] = { key = e[1], qty = e[2] } end
+    table.sort(bags, function(a, b) return a.key < b.key end)
+    AHProfitDB.inventory["Amaya-Grommash"] = { bags = Inventory.Encode(bags), mail = Inventory.Encode({ { key = 13463, qty = 2 } }) }
+    AHProfitDB.inventory["Tessa-Grommash"] = { bank = Inventory.Encode({ { key = 13463, qty = 3 } }) }
+    AHProfitDB.inventory["Brugan-Other"] = { bags = Inventory.Encode({ { key = 13463, qty = 10 } }) }
+    AHProfitDB.ownAuctions = AHProfitDB.ownAuctions or {}
+    AHProfitDB.ownAuctions["Tessa-Grommash"] = { ends = "13463,5," .. (nowMs + 3 * UIWorld.HOUR) .. ",;13463,2,"
+                                                 .. (nowMs - 24 * UIWorld.HOUR) .. "," }
+  end
+  return nowMs
+end
+
+--- Forget the movers items' names (they are module-wide in the stubs).
+---@param Stubs table
+function UIWorld.UnnameMovers(Stubs)
+  for key in pairs(UIWorld.MV_NAMES) do Stubs.ITEM_NAMES[key] = nil end
+end
+
 --- An item string with a price, confidence and sales per day, and optionally its sell options.
 ---@param cur number          Copper
 ---@param conf number         Confidence %
