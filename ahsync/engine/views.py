@@ -181,7 +181,8 @@ COLUMN_HELP = {
     "Mats each": 'Gold for mats you must buy, per craft. "—" = you own them all',
     "Mats total": "Mats each × crafts",
     "Value each": "What one product is expected to sell for",
-    "Expected profit": "Average profit after fees and the chance it sells; owned mats count at their hold value",
+    "Profit": "When everything posted sells; the quantity is sized so that is expected. Profit after fees; owned mats "
+              "count at their hold value",
     "Cooldown": "When the recipe can be used again",
     "Chance": "Chance it sells in its planned window. The dot is the confidence in that chance: green ≥ 75%, "
               "amber ≥ 45%, grey below. Hover a cell for the exact %",
@@ -194,8 +195,8 @@ COLUMN_HELP = {
     "Qty": "Units (or crafts) this row is about",
     "Each": "Per unit: the price you pay, or post at",
     "Total": "Each × quantity",
-    "Expected net": "What this action adds on average, after fees, deposits and the chance it sells. A chain counts it "
-                    "once, on its first action",
+    "Net": "When everything posted sells; the quantity is sized so that is expected. What this action adds after fees "
+           "and deposits. A chain counts it once, on its first action",
     "Character": "Which of your characters does it",
     "Buy each": "Price to pay now, per unit (buy at or below it)",
     "Buy total": "What the whole buy costs",
@@ -204,7 +205,7 @@ COLUMN_HELP = {
     "Why": "How far the peak's price is above the 30-day median",
     "Seasonality Strength": '0–100: how predictable the weekly price pattern is, tested on a held-out week. Not how '
                             'profitable it is. "—" = too little evidence',
-    "Expected ROI": "Expected profit ÷ buy cost. Flips need at least 20%",
+    "ROI": "Profit ÷ buy cost. Flips need at least 20%",
     "Where": "Bags, bank or mail. Auctions you have up are on On the AH",
     "When": "When it happened, in your local time",
     "Event": "What happened: posted, sold, expired, paid out, bought, crafted, disenchanted, mailed. \"—\" is a plan action "
@@ -239,7 +240,6 @@ COLUMN_HELP = {
     "Status": "Funded, or why the opportunity was left out (the same words on the dashboard and in the addon)",
     "Paid": "What you paid for the whole position; 0 for items you found",
     "Cost basis left": "What you paid for the units you still hold: the capital this position ties up",
-    "Est. net": "Expected profit on what is left, after the 5% cut, deposits and the chance it sells",
     "Sell window": "When it is planned to sell: the day and the peak hour",
     "Next action": "The one thing to do next for this position",
     "Buy when": "When to buy: now, or the buy window the price dips in",
@@ -247,12 +247,12 @@ COLUMN_HELP = {
     "Sell when": "The day and peak hours it is planned to sell",
     "Gold needed": "New gold it takes from the remaining capacity: buys, mats and deposits",
     "Materials": "What it needs besides the item itself, and where each comes from: own, vendor, ah or craft",
-    "Adjusted": "Expected net ÷ (1 + waiting premium). Premium: 0% if it is realized within the immediate window, else "
+    "Adjusted": "Net ÷ (1 + waiting premium). Premium: 0% if it is realized within the immediate window, else "
                 "15% + 5% × the wait, in fractional days from now to the expected sale hour. One list across Today "
                 "and the week is ranked by this",
     "#": "Selection order: adjusted profit per copper of exposure, then the swap pass; shown by adjusted profit",
     "Sells": "When the profit is realized: the expected sale hour",
-    "Profit %": 'Return on cash: expected net ÷ cash (new gold + what you paid for bought stock it uses), half up. "—" '
+    "Profit %": 'Return on cash: net ÷ cash (new gold + what you paid for bought stock it uses), half up. "—" '
                 "when it uses only found stock; such rows are left out of the % totals",
     "Cash": "Gold needed + the cost basis of bought stock the row uses. Found stock counts 0",
     "Left": "Remaining capacity after this row is funded",
@@ -601,6 +601,25 @@ def gold_pill(gold_by_char: Sequence[int], snapshot_ms: int, offset_ms: int) -> 
             f"{time.strftime('%a', t)} {time.strftime('%H:%M', t)}")
 
 
+# The "exp." marker (SPEC §3.3.2 Full value, P7, D122): a falling item keeps the expected value under post_value "full".
+EXPECTED_MARK = "exp."
+EXPECTED_MARK_HOVER = "Price is falling: profit is the average after the chance it sells"
+
+
+def relist_text(relists: int) -> str | None:
+    """A post's relist line (SPEC §3.3.2 Full value, R38, D123).
+
+    Args:
+        relists: 24 h relists planned before the sale.
+
+    Returns:
+        "24 h · up to 1 relist" or "24 h · up to 2 relists"; None for none.
+    """
+    if relists <= 0:
+        return None
+    return f"24 h · up to {relists} relist{'' if relists == 1 else 's'}"
+
+
 @dataclass(frozen=True)
 class CraftInput:
     """Engine values behind one Craft tab row."""
@@ -622,6 +641,7 @@ class CraftInput:
     lines: tuple[str, ...] = () # one per mat, by source (craft_lines, D44)
     target: tuple[str | None, str | None] = (None, None)   # a planned chain's second profit and its hover
                                 # (plan_chains.target_cells, D124); never sorted or totalled (D127)
+    expected: bool = False      # its profit is the expected value under post_value "full": the product is falling (D122)
 
 
 def craft_row(c: CraftInput, total_gold: int) -> dict:
@@ -633,7 +653,8 @@ def craft_row(c: CraftInput, total_gold: int) -> dict:
 
     Returns:
         Row dict with display cells and numeric "sort" keys; "profit_target" and "profit_hover" are None unless a
-        planned chain's mats wait (D124).
+        planned chain's mats wait (D124); "profit_mark" and "profit_mark_hover" are the "exp." marker and its hover
+        when c.expected (D122), else None.
     """
     risk_text, amber = risk(c.mat_gold, total_gold)
     return {
@@ -642,6 +663,8 @@ def craft_row(c: CraftInput, total_gold: int) -> dict:
         "crafts": c.crafts, "mats_each": c.cells.each, "mats_total": c.cells.total,
         "value_each": money(c.value_each), "profit": signed_money(c.profit),
         "profit_class": "pos" if c.profit > 0 else "neg", "profit_target": c.target[0], "profit_hover": c.target[1],
+        "profit_mark": EXPECTED_MARK if c.expected else None,
+        "profit_mark_hover": EXPECTED_MARK_HOVER if c.expected else None,
         **_market_cells(c.market),
         "risk": risk_text, "risk_amber": amber, "cooldown": c.cooldown,
         "note": "; ".join(part for part in ((c.cells.note,) if not c.lines else ()) + (c.note,) if part),

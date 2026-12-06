@@ -261,7 +261,8 @@ const daysFilter = { id: 'maxDays', label: 'Max days of supply', options: [['', 
   test: (r, v) => v === '' || (r.sort.days >= 0 && r.sort.days <= Number(v)) };
 // A craft's second profit under its Net when its mats wait, with the engine's hover (TB4, D124); '' otherwise.
 const atTarget = (text, hover) => text ? `<span class="sub" title="${esc(hover)}">${esc(text)}</span>` : '';
-const profitCell = r => `<td class="num"><span class="${r.profit_class === 'pos' ? 'pos' : 'neg'}">${esc(r.profit)}</span>${atTarget(r.profit_target, r.profit_hover)}</td>`;
+const expMark = (mark, hover) => mark ? ` <span class="muted" title="${esc(hover)}">${esc(mark)}</span>` : '';
+const profitCell = r => `<td class="num"><span class="${r.profit_class === 'pos' ? 'pos' : 'neg'}">${esc(r.profit)}</span>${expMark(r.profit_mark, r.profit_mark_hover)}${atTarget(r.profit_target, r.profit_hover)}</td>`;
 const riskCell = r => `<td class="num"><span class="${r.risk_amber ? 'amber' : 'muted'}">${esc(r.risk)}</span></td>`;
 const dash = v => v === '—' ? '<span class="muted">—</span>' : esc(v);
 const sourceClass = s => String(s).startsWith('Owned') ? 'pos' : String(s).startsWith('AH') ? 'amber' : '';
@@ -528,9 +529,9 @@ const calibrationHtml = c => !c ? '<div class="empty">Sell-probability calibrati
 const totalsList = obj => Object.entries(obj || {}).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${signed(v)}</dd>`).join('');
 
 // ---------- Portfolio (SPEC §3.5, §3.4D): every cell and text comes from engine/portfolio_view.py ----------
-const PF_COLS_A = [['Item', 0], ['Qty', 1], ['Character', 0], ['Status', 0], ['Paid', 1], ['Cost basis left', 1], ['Est. net', 1],
+const PF_COLS_A = [['Item', 0], ['Qty', 1], ['Character', 0], ['Status', 0], ['Paid', 1], ['Cost basis left', 1], ['Net', 1],
                    ['Sell window', 0], ['Next action', 0]];
-const PF_COLS_POOL = [['#', 1], ['Item', 0], ['Sells', 0], ['Expected net', 1], ['Gold needed', 1], ['Cash', 1],
+const PF_COLS_POOL = [['#', 1], ['Item', 0], ['Sells', 0], ['Net', 1], ['Gold needed', 1], ['Cash', 1],
                       ['Profit %', 1], ['Left', 1]];
 const STAGE_CLASSES = ['acq', 'proc', 'hold', 'ready', 'listed', 'partial', 'done', 'recon'];
 const PF_STAGES = [['acq', 'Acquiring'], ['proc', 'Processing'], ['hold', 'Holding'], ['ready', 'Ready to sell'], ['listed', 'Listed'],
@@ -575,10 +576,10 @@ const pfControls = (d, values, details) => `<div class="ctrls"><label>Risk toler
 // The best-times hover (CSS-only; the popup is position:fixed so the table's overflow cannot clip it).
 const pfBest = best => !best ? '' : `<div class="pop"><b>${esc(best.title)}</b>${(best.lines || []).map(l =>
   `<div>${(l.parts || []).map(([t, c]) => `<span class="${VALUE_CLASS[c] || ''}">${esc(t)}</span>`).join('')}</div>`).join('')}</div>`;
-const pfWhen = r => `<td><span class="tip">${esc(r.when)}${pfBest(r.best)}</span>${r.why ? `<span class="sub amber">${esc(r.why)}</span>` : ''}${r.path ? `<span class="sub">${esc(r.path)}</span>` : ''}</td>`;
+const pfWhen = r => `<td><span class="tip">${esc(r.when)}${pfBest(r.best)}</span>${r.why ? `<span class="sub amber">${esc(r.why)}</span>` : ''}${r.relist ? `<span class="sub">${esc(r.relist)}</span>` : ''}${r.path ? `<span class="sub">${esc(r.path)}</span>` : ''}</td>`;
 const pfDoRow = (r, details) => `<tr><td>${act(r.action)}</td><td>${item(r.item, r.quality)}${details && r.note ? `<span class="sub">${esc(r.note)}</span>` : ''}</td>` +
   `<td class="num">${esc(r.qty)}</td><td>${esc(r.character)}</td>${details ? `<td>${esc(r.strategy)}</td><td class="num">${dash(r.each)}</td>` : ''}` +
-  `<td class="num">${dash(r.cost)}</td><td class="num"><span class="${r.net === '—' ? 'muted' : VALUE_CLASS[r.net_class] || ''}">${esc(r.net)}</span>${atTarget(r.net_target, r.net_hover)}</td>${chanceCell(r)}` +
+  `<td class="num">${dash(r.cost)}</td><td class="num"><span class="${r.net === '—' ? 'muted' : VALUE_CLASS[r.net_class] || ''}">${esc(r.net)}</span>${expMark(r.net_mark, r.net_mark_hover)}${atTarget(r.net_target, r.net_hover)}</td>${chanceCell(r)}` +
   `${details ? `<td class="num">${dash(r.sales)}</td><td class="num">${dash(r.supply)}</td>${riskCell(r)}` : ''}${pfWhen(r)}` +
   `<td>${r.skip ? `<button class="btn" type="button" data-skip="${esc(r.skip)}">Skip</button>` : ''}</td></tr>`;
 const pfGroup = (name, g, rows, details, span) => `<tr class="grprow"><td colspan="${span}">${esc(name)}<span class="gt">${esc(g.head)}</span></td></tr>` +
@@ -592,7 +593,7 @@ const pfDoNext = (d, values, details) => {
   const l = ((d.lists || {})[values.minChance] || {})[details ? 'all' : 'cut'] || { now: PF_EMPTY_LIST, later: PF_EMPTY_LIST, hidden: '' };
   const span = details ? 14 : 9, rows = d.rows || {}, help = d.help || {};
   const head = `<tr><th></th><th>Item</th><th class="num">Qty</th><th>Character</th>${details ? '<th>Strategy</th><th class="num">Each</th>' : ''}` +
-    `<th class="num">Cost</th><th class="num">Expected net</th><th class="num">Chance</th>${details ? '<th class="num">Sales/day</th><th class="num">Supply</th><th class="num">Risk</th>' : ''}<th>When / why</th><th></th></tr>`;
+    `<th class="num">Cost</th><th class="num" title="${esc(help.Net || '')}">Net</th><th class="num">Chance</th>${details ? '<th class="num">Sales/day</th><th class="num">Supply</th><th class="num">Risk</th>' : ''}<th>When / why</th><th></th></tr>`;
   const alert = d.empty ? `<div class="alert bad"><span class="grow"><b>${esc(d.empty.title)}</b><span class="sub">${esc(d.empty.text)}</span></span></div>` : '';
   const any = (l.now.ids || []).length || (l.later.ids || []).length;
   // Empty (D.7): the block takes the list's place; the bottom line stays, and so do held stock's rows (SPEC §3.4D.11).
@@ -615,7 +616,7 @@ const tdPage = (d, values) => {
   const l = (v.by_min || {})[values.minChance] || { now: PF_EMPTY_LIST, hidden: '' };
   const q = (values.search || '').toLowerCase(), rows = d.rows || {};
   const ids = (l.now.ids || []).filter(id => !q || String(rows[id].item).toLowerCase().includes(q));
-  const head = '<tr><th></th><th>Item</th><th class="num">Qty</th><th>Character</th><th class="num">Cost</th><th class="num">Expected net</th><th class="num">Chance</th><th>When / why</th><th></th></tr>';
+  const head = '<tr><th></th><th>Item</th><th class="num">Qty</th><th>Character</th><th class="num">Cost</th><th class="num">Net</th><th class="num">Chance</th><th>When / why</th><th></th></tr>';
   const ctrls = `<div class="ctrls"><input class="select search" type="search" data-filter="search" placeholder="Search items…" value="${esc(values.search || '')}">` +
     `<label>Min chance ${pfMinChanceSelect(values)}</label><label>Character <select data-filter="character" aria-label="Character">${(d.characters || []).map(([val, t]) =>
     `<option value="${esc(val)}"${val === (values.character || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` +
@@ -630,7 +631,7 @@ const pfNotFundedRow = r => `<tr><td>${act(r.action)}</td><td>${item(r.item, r.q
   `<td class="num">${dash(r.cost)}</td><td class="num"><span class="${r.net === '—' ? 'muted' : VALUE_CLASS[r.net_class] || ''}">${esc(r.net)}</span></td>${chanceCell(r)}` +
   `<td class="why">${esc(r.short)}${r.status ? `<span class="sub">${esc(r.status)}</span>` : ''}${r.detail ? `<span class="sub">${esc(r.detail)}</span>` : ''}</td></tr>`;
 const pfNotFunded = d => {
-  const head = '<tr><th></th><th>Item</th><th class="num">Qty</th><th>Character</th><th class="num">Cost</th><th class="num">Expected net</th><th class="num">Chance</th><th>Reason</th></tr>';
+  const head = '<tr><th></th><th>Item</th><th class="num">Qty</th><th>Character</th><th class="num">Cost</th><th class="num">Net</th><th class="num">Chance</th><th>Reason</th></tr>';
   return `<div class="pf" style="padding:12px"><div class="crumb"><a href="#portfolio">Portfolio</a> › Not funded</div><h2 class="pf-h">Not funded</h2>` +
     (d.not_funded_groups || []).map(g => pfCard(g.title, `<span class="muted">${esc(g.note)}</span>`,
       (g.rows || []).length ? `<div class="scrollx"><table><thead>${head}</thead><tbody>${g.rows.map(pfNotFundedRow).join('')}</tbody></table></div>` : '<div class="empty">None.</div>')).join('') + '</div>';
@@ -988,14 +989,14 @@ function mvBind(id, card, values) {
 // `above`/`below` draw around the table, `notice` between the filters and the table, and `selectKey` makes rows clickable (the selection goes to `below`).
 const LIVE = {
   portfolio: {
-    lede: 'Your one list of what to do, biggest gain first (SPEC §3.4D.11). <b>Now</b> is what you can do this moment; <b>Later</b> waits for something, and its path says when. Every number is the expected net; the list is ranked by profit adjusted for how long it waits. <b>Details</b> adds the capital tiles, more columns, every row, your positions and how the pool was funded. Rows left out are on <a href="#portfolio/not-funded">Not funded</a>.',
+    lede: 'Your one list of what to do, biggest gain first (SPEC §3.4D.11). <b>Now</b> is what you can do this moment; <b>Later</b> waits for something, and its path says when. Every number is the profit when everything posted sells; quantities are sized so that is expected (a falling item shows <b>exp.</b>: its average after the chance it sells). The list is ranked by profit adjusted for how long it waits. <b>Details</b> adds the capital tiles, more columns, every row, your positions and how the pool was funded. Rows left out are on <a href="#portfolio/not-funded">Not funded</a>.',
     defaults: { minChance: '0' },
     render: pfPage,
     bind: (id, card) => card.querySelectorAll('[data-pf-details]').forEach(b => { b.onclick = () => { storage.set('ahsync.pfDetails', pfDetailsOn() ? '0' : '1'); render(id); }; }),
     filters: [],
   },
   today: {
-    lede: 'What you can do this moment, both characters together, biggest gain first: the <b>Now</b> group of your <a href="#portfolio">Portfolio</a> list (SPEC §3.4D.11). Every number is the expected net. The rest of the plan, and what waits, is on Portfolio. The <b>dot after a chance is its confidence</b> (<span class="dot h"></span>≥ 75% · <span class="dot m"></span>≥ 45% · <span class="dot l"></span>below).',
+    lede: 'What you can do this moment, both characters together, biggest gain first: the <b>Now</b> group of your <a href="#portfolio">Portfolio</a> list (SPEC §3.4D.11). Every number is the profit when everything posted sells; quantities are sized so that is expected. The rest of the plan, and what waits, is on Portfolio. The <b>dot after a chance is its confidence</b> (<span class="dot h"></span>≥ 75% · <span class="dot m"></span>≥ 45% · <span class="dot l"></span>below).',
     defaults: { minChance: '0', character: '', search: '' },
     render: tdPage,
     filters: [],
@@ -1009,9 +1010,9 @@ const LIVE = {
     filters: [],
   },
   flip: {
-    lede: 'Buy now and sell at a later peak (SPEC §3.4C.2). <b>Expected ROI</b> is expected profit ÷ buy cost; only flips of at least 20% are planned, best expected profit × confidence first. <b>Seasonality Strength</b> (0–100) is how <i>predictable</i> the weekly pattern is, not how profitable. No single buy risks more than 25% of your gold, and every flip stays within what the market can absorb.',
+    lede: 'Buy now and sell at a later peak (SPEC §3.4C.2). <b>ROI</b> is profit ÷ buy cost, when everything posted sells; only flips of at least 20% are planned, best profit × confidence first. <b>Seasonality Strength</b> (0–100) is how <i>predictable</i> the weekly pattern is, not how profitable. No single buy risks more than 25% of your gold, and every flip stays within what the market can absorb.',
     cols: [['Item', 0, null], ['Qty', 1, 'qty'], ['Buy each', 1, null], ['Buy total', 1, 'buy_total'], ['Sell each', 1, null], ['Sell slot', 0, null],
-           ['Why', 0, null], ['Expected profit', 1, 'profit'], ['Seasonality Strength', 1, 'seasonality'], ['Expected ROI', 1, 'roi'],
+           ['Why', 0, null], ['Profit', 1, 'profit'], ['Seasonality Strength', 1, 'seasonality'], ['ROI', 1, 'roi'],
            ...MARKET_COLS, ['Risk', 1, 'risk']],
     row: r => `<tr><td>${item(r.item, r.quality)}<span class="sub">${esc(r.character)}</span></td><td class="num">${esc(r.qty)}</td><td class="num">${dash(r.buy_each)}</td>` +
               `<td class="num">${dash(r.buy_total)}</td><td class="num">${dash(r.sell_each)}</td><td>${esc(r.sell_slot)}</td><td class="muted">${esc(r.why)}</td>` +
@@ -1169,7 +1170,7 @@ const LIVE = {
     footer: d => esc(d.footer || ''),
     lede: 'The recipes your characters know that are worth crafting now (SPEC §3.4B), whether or not you have the mats; the footer says why the others are not listed. Each row lists its mats, with mail to bring your own to the crafter. <b>Source</b>: <span class="pos">Owned</span> = all mats from your stock; <span class="amber">AH</span> = all mats bought; Mixed = your stock topped up from the AH; <b>+ crafted</b> = one of your characters makes a reagent first. <b>Mats each / total</b> is the gold to buy the mats you\'re missing, per craft and for all crafts ("—" when you already own every mat). Profit counts owned mats at their <b>hold value</b>.',
     cols: [['Product', 0, null], ['Recipe known by', 0, null], ['Source', 0, null], ['Crafts', 1, 'crafts'], ['Mats each', 1, null],
-           ['Mats total', 1, 'mats_total'], ['Value each', 1, 'value_each'], ['Expected profit', 1, 'profit'], ...MARKET_COLS,
+           ['Mats total', 1, 'mats_total'], ['Value each', 1, 'value_each'], ['Profit', 1, 'profit'], ...MARKET_COLS,
            ['Risk', 1, 'risk'], ['Cooldown', 0, null]],
     row: r => `<tr><td>${item(r.product, r.quality)}${(r.lines || []).map(l => `<span class="sub">${esc(l)}</span>`).join('')}` +
               `${r.note ? `<span class="sub">${esc(r.note)}</span>` : ''}</td><td>${esc(r.crafter)}</td>` +

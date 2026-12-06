@@ -11,6 +11,7 @@ from ahsync.config import Config, plan_settings
 from ahsync.db.sqlite import Database
 from ahsync.engine.missed import replan_missed, status_now
 from ahsync.engine.views import round_half_up
+from ahsync.intel.contract import valued
 from ahsync.recommend.plan import de_offer, sell_facts
 from ahsync.recommend.positions_pass import reevaluate
 
@@ -37,8 +38,8 @@ def _replacement(row: tuple, db: Database, market: str, now_ms: int, cfg: Config
     intel = db.read_intel(market)
     if window_end is None or anchor is None or intel is None or key not in intel.items:
         return None
-    items = db.items()
-    f = sell_facts(intel.items[key], items.get(key), de_offer(items.get(key), intel.items, enchanters), records.get(key))
+    items, stats = db.items(), valued(intel.items, cfg.post_value, cfg.falling_trend_pct)       # M9
+    f = sell_facts(stats[key], items.get(key), de_offer(items.get(key), stats, enchanters), records.get(key))
     r = replan_missed(anchor, window_end, qty, f, now_ms, week_start + 7 * DAY_MS, plan_settings(cfg),
                       cfg.min_sell_prob, cfg.peak_tolerance)
     start, end, _best = r.window if r.window else (None, None, None)

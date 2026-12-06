@@ -29,7 +29,7 @@ from ahsync.engine.portfolio import accounting
 from ahsync.engine.portfolio_view import (ACTION_OF, OppRow, PortfolioInputs, _Ctx, excluded_order, opportunity_rows,
                                           portfolio_view, reason_detail, risk_percent, sale_text, opp_cells,
                                           when_text)
-from ahsync.engine.views import money, round_half_up, signed_money
+from ahsync.engine.views import EXPECTED_MARK, EXPECTED_MARK_HOVER, money, relist_text, round_half_up, signed_money
 
 HOUR_MS = 3_600_000
 SLOTS = 168
@@ -83,6 +83,7 @@ class DoNextInputs:
     decisions: tuple[dict, ...] = ()                 # plan_views.decisions: the items not selling
     post_lead_hours: int = 8                         # config post_lead_hours (the path's post time)
     max_trend_total: float = 0.15                    # config max_trend_total (the windows' prices)
+    post_value: str = "expected"                     # config post_value: the "exp." marker shows only under "full" (D122)
 
 
 # ---------------------------------------------------------------- staging: the facts
@@ -148,6 +149,23 @@ def _timed_fact(plan: PortfolioPlan, span: Sequence[int], ctx: _Ctx) -> dict:
     target = next((a.net_target for a in acts if a.kind == "craft" and a.net_target is not None), None)
     when = None if buy is None else wait_when(ctx.look(buy.key, str(buy.key)).name, buy.limit_price, buy.price)
     return {"wait_when": when, "net_target": target}
+
+
+def _value_fact(plan: PortfolioPlan, span: Sequence[int], full: bool) -> dict:
+    """How a funded opportunity's sale is valued, for its marker and relist line (SPEC §3.3.2 Full value, D122, D123).
+
+    Args:
+        plan: The run's plan.
+        span: Its opportunity's action indexes.
+        full: Config post_value is "full".
+
+    Returns:
+        {"expected": True when, under "full", a post of it keeps the expected value (a falling item, P7);
+        "relists": the most 24 h relists a post of it plans (R38)}.
+    """
+    posts = [plan.actions[i] for i in span if plan.actions[i].kind == "post"]
+    return {"expected": full and any(a.value_kind == "expected" for a in posts),
+            "relists": max((a.relists for a in posts), default=0)}
 
 
 def _funded_fact(r: OppRow, ctx: _Ctx, waiting: str | None) -> dict:
@@ -402,7 +420,8 @@ def stage(inp: DoNextInputs) -> dict:
     rows: list[dict] = []
     for r in funded:                                 # only a plan has funded rows
         span = _span(plan, r.opp)
-        rows.append({**_funded_fact(r, ctx, _waits_for(plan, span, r, ctx)), **_timed_fact(plan, span, ctx)})
+        rows.append({**_funded_fact(r, ctx, _waits_for(plan, span, r, ctx)), **_timed_fact(plan, span, ctx),
+                     **_value_fact(plan, span, inp.post_value == "full")})
         rows += _mail_facts(plan, r, span, ctx)
     positions, waiting, reconcile = _position_facts(ctx)
     strip = _strip(ctx)
@@ -619,7 +638,9 @@ def row_cells(p: dn.Placed, f: dict, t: dict | None, now_ms: int, offset_ms: int
         The cells: badge, item, qty, character, cost, net, the chance cells, When, its extra line, a Later row's
         path, the plan note and the Details columns (Strategy, Each, Sales/day, Supply, Risk), Skip's action id,
         the best-times hover and the values the assistant sorts by (net, cost, chance; None sorts last); a craft whose
-        mats wait adds its second profit and hover ("net_target", "net_hover"; None otherwise, D124).
+        mats wait adds its second profit and hover ("net_target", "net_hover"; None otherwise, D124); a falling item's
+        row under post_value "full" the "exp." marker and its hover ("net_mark", "net_mark_hover", D122); a post with
+        relists its line ("relist": "24 h · up to 1 relist", D123); each None otherwise.
     """
     r = p.row
     net = None if p.net is None else round_half_up(p.net)
@@ -628,6 +649,9 @@ def row_cells(p: dn.Placed, f: dict, t: dict | None, now_ms: int, offset_ms: int
     return {**cells, "action": r.action, "item": r.item, "quality": f["quality"], "qty": r.qty,
             "character": short_name(r.char_id), "cost": money(p.cost), "net": "—" if net is None else signed_money(net),
             "net_target": target, "net_hover": hover,
+            "net_mark": EXPECTED_MARK if f.get("expected") else None,
+            "net_mark_hover": EXPECTED_MARK_HOVER if f.get("expected") else None,
+            "relist": relist_text(f.get("relists") or 0),
             "net_class": "" if not net else "pos" if net > 0 else "neg", "when": p.when, "why": p.why,
             "path": None if p.now else r.path, "note": plan_note(p, f, now_ms, offset_ms), "skip": f.get("skip") or "",
             "best": best_times(r, t, now_ms, offset_ms, max_trend_total),

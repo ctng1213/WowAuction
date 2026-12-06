@@ -52,6 +52,24 @@ describe("AHPanel layout", function()
     Layout.Golden("UI7_ah_panel_empty", AHProfit.AHPanel.Frames().frame)
   end)
 
+  it("UI34 after the switch: the post table's Profit, a falling post's amber profit, exp. and its relist on the hover", function()
+    Stubs.Reset()
+    Stubs.world.containers = { [0] = { size = 2, slots = { [1] = { id = 6217, count = 5 } } } }   -- the rods to post
+    UIWorld.Market({ [6217] = UIWorld.Item(4200, 80, 6, { falling = true }) }, NOW - 3600000)
+    AHProfitMarket.postValue = "full"
+    UIWorld.Plan({ { id = "p", kind = "post", key = 6217, qty = 5, price = 4100, at = NOW, net = 6306, chance = 58,
+                     duration = 24, relists = 1 } })
+    Stubs.Define("C_AuctionHouse", Stubs.ReplicateHouse({ auctions = {} }))
+    Stubs.Login()
+    AHWorld.Install()
+    Stubs.FireEvent("AUCTION_HOUSE_SHOW")
+    local ui = AHProfit.AHPanel.Frames()
+    Layout.Golden("UI34_ah_panel_exp", ui.frame)
+    local row = ui.post[1]
+    assert_eq(row.profit.textColor, { 1, 0.69, 0.18 })                         -- amber: the 64 px cell has no room for exp.
+    assert_eq(row.hoverText:match("^24 h · up to 1 relist\nexp%. Price is falling") ~= nil, true, row.hoverText)
+  end)
+
   it("UI18 A82's unfunded rows: the tag fits beside the name, the muted rows stay clickable, the panel stays 300 px", function()
     local ui = AHWorld.Unfunded()
     local snapshot = Layout.Golden("UI18_ah_panel_unfunded", ui.frame)

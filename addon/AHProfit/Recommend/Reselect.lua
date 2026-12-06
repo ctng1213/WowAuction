@@ -11,6 +11,7 @@ local Timing = AHProfit.Engine.Timing
 local Prices = AHProfit.Engine.Prices
 local SellProb = AHProfit.Engine.SellProb
 local Fees = AHProfit.Engine.Fees
+local Sizing = AHProfit.Engine.Sizing
 
 local Reselect = {}
 AHProfit.Reselect = Reselect
@@ -84,13 +85,16 @@ local function RepriceBuy(rc, levels)
   end
 end
 
---- E_post of a candidate's output posted now (SPEC §3.3.2), for the sale-side delta.
+--- E_post of a candidate's output posted now (SPEC §3.3.2), for the sale-side delta; its full value under the file's
+--- "full" rule for an item that isn't falling (Options.UnitValue's rule, A123): the desktop sized the quantity.
 ---@param chance number   P
 ---@param qty number      Units
 ---@param price number    Unit price, copper
 ---@param vendor number   Value per unsold unit, copper
+---@param full boolean    Valued in full
 ---@return number         Float copper
-local function PostValue(chance, qty, price, vendor)
+local function PostValue(chance, qty, price, vendor, full)
+  if full then return Sizing.FullPost(qty, price, 0, 0) end
   local deposit = Fees.DepositCopper(vendor, qty, Fees.ShortestDurationCovering(Reselect.SELL_WINDOW_HOURS))
   return SellProb.ExpectedPost(chance, qty, price, vendor, deposit)
 end
@@ -123,7 +127,9 @@ local function RepriceSale(rc, levels, sale)
   elseif item.volumeUnknown then
     p = SellProb.DefaultChance(price, cheapest, sale.defaultP, sale.defaultCheapest)
   end
-  rc.net = rc.net + PostValue(p, c.qty, price, sale.vendor) - PostValue(item.chance, c.qty, item.postPrice, sale.vendor)
+  local full = AHProfit.Market.PostValue() == "full" and not item.falling
+  rc.net = rc.net + PostValue(p, c.qty, price, sale.vendor, full)
+           - PostValue(item.chance, c.qty, item.postPrice, sale.vendor, full)
 end
 
 --- One candidate repriced by the graph and the live book (SPEC §4.0): its inputs through the route costs (DG1, DG3),

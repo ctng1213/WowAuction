@@ -23,7 +23,7 @@ from ahsync.engine.plan import PlanAction
 from ahsync.engine.position_views import Clock, MarketNow, Outlook, PositionView, SellStep, evaluate, found_rows
 from ahsync.engine.positions import COMPLETED, PROCESSING, Position, place, track
 from ahsync.engine.portfolio import PortfolioSettings
-from ahsync.intel.contract import ItemIntel
+from ahsync.intel.contract import ItemIntel, valued
 from ahsync.state.reads import StateReader
 
 STEP_KINDS = ("post", "hold", "de", "vendor", "craft")
@@ -246,7 +246,8 @@ def reevaluate(db: Database, cfg: Config, now_ms: int, offset_ms: int = 0) -> in
     for market in cfg.markets:
         char_ids = [ch for ch, _ in db.characters_in(market)]
         intel = db.read_intel(market)
-        rows = views(db, positions, char_ids, stored_steps(db, char_ids), intel.items if intel else {}, c)
+        stats = valued(intel.items, cfg.post_value, cfg.falling_trend_pct) if intel else {}        # PO16
+        rows = views(db, positions, char_ids, stored_steps(db, char_ids), stats, c)
         with db.transaction():
             db.write_position_views(rows)
             db.replace_snapshot_positions(market, [position_json(v) for v in rows])

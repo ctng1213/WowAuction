@@ -47,6 +47,10 @@ class InventoryWorld:
     rules: dict[int, str]                 # item key -> live rule ("ignore", "no_buy", "keep")
     offset_ms: int = 0                    # local time minus UTC
     reserves: dict[tuple[str, int], int] = field(default_factory=dict)   # (char, key) -> units kept; -1 all
+    not_selling: frozenset[int] = frozenset()   # items the plan leaves out under "full": never sold, listings expire (P8)
+
+
+NOT_SELLING = "Not selling: its listings expire"    # R39, SZ9
 
 
 def _name(char_id: str) -> str:
@@ -117,6 +121,8 @@ def _plan(h: Holding, held: int, mine: list[ViewAction], w: InventoryWorld) -> _
     if left > 0 and h.key in w.uses:
         parts.append(f"{left} for crafting {w.uses[h.key]}" if mine else f"For crafting {w.uses[h.key]}")
     if not parts:
+        if not kept and h.key in w.not_selling:      # R39: the plan leaves it out on purpose
+            return _Plan(NOT_SELLING, "none", None)
         return _Plan(f"Keeping {kept} for yourself" if kept else "Not planned", "kept" if kept else "none", None)
     posts = [a.p for a in mine if a.kind == "post"]
     note = [f"Keeping {kept} for yourself"] if kept else []

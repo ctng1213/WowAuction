@@ -1,7 +1,7 @@
 """The database's schema version and the steps that bring an older database up to it (SPEC §3.2 "Format version")."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 36
+SCHEMA_VERSION = 37
 # version -> SQL that upgrades version-1 to version. A new database gets schema.sql, which is always the
 # latest version; a change to schema.sql adds a step here and bumps SCHEMA_VERSION (test_sqlite checks
 # that a migrated database has exactly schema.sql's tables and indexes).
@@ -350,5 +350,14 @@ MIGRATIONS: dict[int, str] = {
         ALTER TABLE plan_new ADD COLUMN cheap_wait_h INTEGER;
         ALTER TABLE plan_new ADD COLUMN stock_uses INTEGER;
         ALTER TABLE plan_new ADD COLUMN net_target INTEGER
+    """,
+    # 37: sell-all sizing (SPEC §3.3.2 Full value, S32): a post's planned 24 h relists and whether its money is the full
+    # value ('full') or E_post ('expected'). NULL on older rows (0 and 'expected'); each plan writes them. Both tables,
+    # one order (SELECT *), after the timing columns.
+    37: """
+        ALTER TABLE actions ADD COLUMN relists INTEGER;
+        ALTER TABLE actions ADD COLUMN value_kind TEXT;
+        ALTER TABLE plan_new ADD COLUMN relists INTEGER;
+        ALTER TABLE plan_new ADD COLUMN value_kind TEXT
     """,
 }

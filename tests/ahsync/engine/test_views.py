@@ -234,3 +234,14 @@ def test_ahledgers_sources_are_labelled_and_credited_with_a_link_and_ahf_is_not(
     assert [source_label(s) for s in ("ahf", "ahledger", "ahledger_h1", "local")] == ["AHF", "AHledger", "AHledger", "local"]
     assert source_credit("ahledger") == {"text": "Prices from AHledger", "url": "https://ahledger.com"}
     assert source_credit("ahf") is None and source_credit("blizzard") is None
+
+
+def test_D121_the_money_columns_are_profit_net_and_roi_with_the_full_value_help():
+    from pathlib import Path
+    full = "When everything posted sells; the quantity is sized so that is expected."
+    assert COLUMN_HELP["Profit"].startswith(full) and COLUMN_HELP["Net"].startswith(full)
+    assert COLUMN_HELP["ROI"] == "Profit ÷ buy cost. Flips need at least 20%"
+    assert not {"Expected profit", "Expected net", "Expected ROI", "Est. net"} & set(COLUMN_HELP)
+    assert {"Expected Value", "Expected Profit"} <= set(COLUMN_HELP)        # the disenchant table keeps its own (E7)
+    page = (Path(__file__).parents[3] / "ahsync" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+    assert not any(old in page for old in ("Expected net", "Expected profit", "Expected ROI", "Est. net"))

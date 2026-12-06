@@ -28,6 +28,12 @@ MARKET_PATTERN = re.compile(r"^forever\.(normal|pvp|rp)\.(alliance|horde)\.us$")
 CLOUD_URL = re.compile(r"^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$")   # an origin only: SEC16
 RULESETS = ("normal", "pvp", "rp")
 CHANNELS = ("stable", "beta")                 # update_channel (SPEC §3.7.10)
+POST_VALUES = ("expected", "full")            # post_value
+# Sell-all sizing settings -> (lowest, highest) allowed, both inclusive.
+_SELL_ALL_RANGES: dict[str, tuple[float, float]] = {
+    "buyer_share": (0.1, 1.0), "max_relists": (0, 5), "relist_margin": (0.0, 0.5),
+    "falling_trend_pct": (-10.0, 0.0), "min_window_gain": (0.0, 0.5),
+}
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
@@ -113,6 +119,12 @@ class Config:
     update_check: bool = True                   # ask GitHub Releases for a newer AHSync once a day (SPEC §3.7.8)
     auto_update: bool = True                    # download, verify and install it; false: only say it is out (§3.7.9)
     update_channel: str = "stable"              # "stable", or "beta" to take pre-releases too (§3.7.10)
+    post_value: str = "full"                    # what a post is valued at: "full" (default since sell-all M7) or "expected"
+    buyer_share: float = 0.5                    # share of buyers a listing can reach, 0.1-1.0
+    max_relists: int = 2                        # relists before a post is given up, 0-5
+    relist_margin: float = 0.10                 # fraction, 0-0.5
+    falling_trend_pct: float = -1.0             # percent per day at or below which a trend counts as falling, -10-0
+    min_window_gain: float = 0.02               # fraction a window must gain, 0-0.5
     realms: Mapping[str, str] = field(default_factory=dict)
     budgets: Mapping[str, int] = field(default_factory=dict)
     sources: Mapping[str, MarketSources] = field(default_factory=dict)   # market id -> its sources (SRC1-SRC4)
@@ -136,6 +148,7 @@ _TYPES: dict[str, tuple[tuple[type, ...], str]] = {
     "mcp_enabled": ((bool,), "true or false"),
     "auto_update": ((bool,), "true or false"),
     "update_channel": ((str,), "stable or beta"),
+    "post_value": ((str,), "expected or full"),
     "realms": ((dict,), "a table"),
     "budgets": ((dict,), "a table"),
     "sources": ((dict,), "a table"),
@@ -146,13 +159,14 @@ for _name in ("retention_days", "dashboard_port", "mcp_port", "live_refresh_minu
               "max_craft_depth", "max_actions_per_day", "min_gear_units", "pattern_full_weeks",
               "immediate_hours", "top_buy_windows", "top_sell_windows", "today_limit", "week_limit",
               "candidate_export", "horizon_days", "candidate_pool", "swap_candidates", "session_confirm_units",
-              "session_gap_minutes", "timing_edge_min_strength", "min_profit"):
+              "session_gap_minutes", "timing_edge_min_strength", "min_profit", "max_relists"):
     _TYPES[_name] = _INT
 for _name in ("min_flip_margin", "default_sell_prob", "default_sell_prob_cheapest", "volume_prior_per_day",
               "volume_prior_hours", "default_undercut_share", "own_record_weight",
               "reprice_step", "min_sell_prob", "high_risk_pct", "pattern_half_life_weeks",
               "window_threshold", "peak_tolerance", "max_supply_share", "max_supply_share_gear",
-              "window_margin", "max_trend_total", "risk_tolerance", "premium_base", "premium_per_day"):
+              "window_margin", "max_trend_total", "risk_tolerance", "premium_base", "premium_per_day",
+              "buyer_share", "relist_margin", "falling_trend_pct", "min_window_gain"):
     _TYPES[_name] = _NUMBER
 
 
@@ -257,6 +271,11 @@ def _check_values(text: str, values: dict) -> None:
         raise _fail(text, "dashboard_port", "must differ from mcp_port (8766 unless set)")
     if "update_channel" in values and values["update_channel"] not in CHANNELS:
         raise _fail(text, "update_channel", "must be stable or beta")
+    if "post_value" in values and values["post_value"] not in POST_VALUES:
+        raise _fail(text, "post_value", "must be expected or full")
+    for name, (low, high) in _SELL_ALL_RANGES.items():
+        if name in values and not low <= values[name] <= high:
+            raise _fail(text, name, f"must be between {low} and {high}")
     for realm, ruleset in values.get("realms", {}).items():
         if ruleset not in RULESETS:
             raise ConfigError(f"config.toml [realms]: {realm} must be one of normal, pvp, rp")
@@ -625,7 +644,8 @@ def plan_settings(config: Config) -> PlanSettings:
                         config.min_gear_units, config.sell_window_hours, 7, config.default_undercut_share,
                         config.default_sell_prob, config.reprice_step, config.own_record_weight,
                         config.default_sell_prob_cheapest, config.window_margin, config.pattern_full_weeks,
-                        config.max_trend_total)
+                        config.max_trend_total, config.post_value, config.buyer_share, config.max_relists,
+                        config.relist_margin, config.falling_trend_pct, config.min_window_gain)
 
 
 def session_settings(config: Config) -> SessionSettings:

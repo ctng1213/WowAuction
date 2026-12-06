@@ -92,6 +92,28 @@ def test_D45_crafts_stop_at_what_the_market_takes_less_what_you_have_and_within_
     assert (page["rows"], page["footer"]) == ([], "0 recipes worth crafting · 1 not shown: 1 over your risk limit")
 
 
+def test_D128_the_craft_page_values_the_product_with_its_measured_undercut_share(state):
+    cfg = Config(markets=(M,), post_value="expected")              # the expected rule (sell-all E20)
+    busy = replace(STATS[ROD], listed_per_day=180.0)                      # 3 listed for every one sold
+    [rod] = craft_page(state, ["Amaya-G", "Brugan-G"], {**STATS, ROD: replace(busy, undercut_share=0.0)}, ITEMS,
+                       500_000, NOW, cfg)["rows"]
+    assert (rod["chance"], rod["value_each"], rod["profit"]) == ("100%", "38s 1c", "+18s 1c")   # 40s 1c less 5%; less 20s
+    page = craft_page(state, ["Amaya-G", "Brugan-G"], {**STATS, ROD: busy}, ITEMS, 500_000, NOW, cfg)
+    assert (page["rows"], page["footer"]) == ([], "0 recipes worth crafting · 1 not shown: 1 doesn't pay now")
+
+
+def test_D122_a_falling_products_craft_row_carries_the_exp_marker(state):
+    falling = {**STATS, ROD: replace(STATS[ROD], trend7=-2.0)}               # −2% a day: falling (P7)
+    [rod] = craft_page(state, ["Amaya-G", "Brugan-G"], falling, ITEMS, 500_000, NOW, Config(markets=(M,)))["rows"]
+    assert (rod["profit_mark"], rod["profit_mark_hover"]) == (
+        "exp.", "Price is falling: profit is the average after the chance it sells")
+    [rod] = craft_page(state, ["Amaya-G", "Brugan-G"], STATS, ITEMS, 500_000, NOW, Config(markets=(M,)))["rows"]
+    assert rod["profit_mark"] is None and rod["profit_mark_hover"] is None   # valued in full
+    [rod] = craft_page(state, ["Amaya-G", "Brugan-G"], falling, ITEMS, 500_000, NOW,
+                       Config(markets=(M,), post_value="expected"))["rows"]
+    assert rod["profit_mark"] is None                                       # the expected rule: no marker
+
+
 def test_D46_only_recipes_worth_crafting_are_rows_and_the_footer_says_why_the_rest_are_not():
     from ahsync.engine.views import craft_footer
     assert craft_footer(1, {"pay": 1, "mats": 1, "risk": 1, "held": 1}) == (
@@ -167,7 +189,7 @@ def test_D71_with_no_enchanter_every_disenchantable_item_is_listed_as_research_w
 
 
 def test_R33_the_craft_and_disenchant_caps_count_your_listings_as_yours_not_others(state):
-    cfg, chars = Config(markets=(M,)), ["Amaya-G", "Brugan-G"]
+    cfg, chars = Config(markets=(M,), post_value="expected"), ["Amaya-G", "Brugan-G"]   # sell-all E20
     rods = replace(STATS[ROD], units_on_ah=93, ref_stack=20)               # 93 listed, 30 of them yours
     with state.transaction():
         state.conn.execute("INSERT INTO own_auctions(char_id, key, price, stack, band, count, seen, end_ms) "
@@ -195,3 +217,16 @@ def test_CD39_a_cooldown_recipe_is_never_crafted_inside_another_recipes_chain():
     assert [(r.spell, r.cooldown_s, r.cooldown_group) for r in recipes] == [(17561, 86400, "transmute"),
                                                                            (2657, None, None)]   # no enchants
     assert {k: [r.spell for r in rs] for k, rs in intermediates(recipes).items()} == {2840: [2657]}
+
+
+def test_C27_a_craft_to_sell_under_full_value_is_worth_its_price_and_capped_by_the_buyers(state):
+    cfg = Config(markets=(M,), post_value="full")
+    # The rod at 40 s 1 c with 100 others listed above it at 45 s, 60 sold a day: the next 8 h have 20 buyers, half
+    # of them 10 rods. Half of the 100 listed is 50, so the buyers cap the crafts; 100 bars at 10 s make them all.
+    rod = replace(STATS[ROD], book=((4500, 1, 4, 100),), units_on_ah=100, chance=0.3)
+    bars = replace(STATS[BAR], cur_qty=100, units_on_ah=100)
+    [row] = craft_page(state, ["Amaya-G", "Brugan-G"], {**STATS, ROD: rod, BAR: bars}, ITEMS, 500_000, NOW, cfg)["rows"]
+    assert (row["crafts"], row["value_each"]) == (10, "38s 1c")       # 40 s 1 c less 5%, whatever its chance
+    held = craft_page(state, ["Amaya-G", "Brugan-G"], {**STATS, ROD: replace(rod, sold_per_day=None), BAR: bars},
+                      ITEMS, 500_000, NOW, cfg)["rows"]
+    assert [r["crafts"] for r in held] == [1]                         # no sales rate: one, as the plan posts (decision 5)

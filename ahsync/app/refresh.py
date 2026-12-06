@@ -19,7 +19,7 @@ from ahsync.collect.local_scans import recompute_stale_volume
 from ahsync.config import Config, is_cloud_market, market_settings, market_sources, portfolio_settings, with_document_settings
 from ahsync.db.sqlite import Database
 from ahsync.engine.sellprob import MarketSettings
-from ahsync.intel.contract import MarketIntelligence, ages_reference_ms, buying_view
+from ahsync.intel.contract import MarketIntelligence, ages_reference_ms, buying_view, valued
 from ahsync.engine.characters_view import CharacterSheet, characters_view
 from ahsync.engine.plan_chains import Arriving
 from ahsync.engine.positions import committed
@@ -108,7 +108,7 @@ def _stage_plan(db: Database, market: str, characters: list[tuple[str, int]], in
                                         offset_ms, cfg, built_ms, held, records,
                                         frozenset(db.item_rules()))                                 # SPEC §3.5, D109
     pages["inventory"] = inventory_page(db, [c for c, _ in characters], [a for a in shown if a.status == "pending"],
-                                        intel_items, items, offset_ms, coverage30)                # D105
+                                        intel_items, items, offset_ms, coverage30, cfg.post_value)  # D105, R39
     return pages, actions, plan.accounting.remaining_capacity if plan else None
 
 
@@ -198,6 +198,7 @@ def _stage_recommendations(db: Database, market: str, stats: dict, now_ms: int, 
         prices_ms: A cloud document's prices time, ages_at_ms (price ages, BZ50); None for a desktop-built one.
         source: The market's summary as published (its schema, analysis time and coverage, for Sudden movers).
     """
+    stats = valued(stats, cfg.post_value, cfg.falling_trend_pct)                 # SPEC §3.3.2 Full value, R43
     items = db.items()
     characters = db.characters_in(market)
     char_ids = [c for c, _ in characters]

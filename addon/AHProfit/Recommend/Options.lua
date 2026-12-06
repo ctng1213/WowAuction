@@ -4,6 +4,8 @@
 -- - crafts from what you carry, what the AH lists and what vendors sell, for your known recipes (A9, A20, A30);
 -- - the rest of what you carry: posting now (its sell value and chance) or a merchant (A15-A19);
 -- each unless AHSync's plan already covers it. A mat a craft uses is not also offered for sale.
+-- They value a post as the file's plan does (Market.PostValue, SPEC §3.3.2 Full value, EX29): under "full" every unit
+-- posted sells, and the quantity is sized to the buyers the file's B row gives (A122-A124).
 
 local AHProfit = AHProfit
 local Fees = AHProfit.Engine.Fees
@@ -11,6 +13,7 @@ local Prices = AHProfit.Engine.Prices
 local SellProb = AHProfit.Engine.SellProb
 local Live = AHProfit.Live
 local Craft = AHProfit.Engine.Craft
+local Sizing = AHProfit.Engine.Sizing
 
 local Options = {}
 Options.SELL_WINDOW_HOURS = 8      -- config sell_window_hours (SPEC §3.6): the posting-now window
@@ -30,6 +33,33 @@ function Options.Units(bags)
   return units
 end
 
+--- What one unit of an item is worth posted now, by the file's money rule (intel.contract.unit_value, SPEC §3.3.2):
+--- under "full" its post price after the cut, unless it is falling, which keeps the exported expected value (A124).
+---@param item table|nil  A market item
+---@return number|nil     Float copper; nil without a post price (full) or a sell value (expected)
+function Options.UnitValue(item)
+  if not item then return nil end
+  if AHProfit.Market.PostValue() ~= "full" or item.falling then return item.sellValue end
+  return item.postPrice and Sizing.FullPost(1, item.postPrice, 0, 0) or nil
+end
+
+--- Units more of an item a post now may take under full value (pages._buyer_room, SPEC §3.3.2, A122): the file's
+--- buyer room for this hour less the units at or under the price and yours; 1 unit when the sales rate is unknown.
+---@param item table|nil    A market item
+---@param ahead number      Others' units at or under the post price (Live.Ahead; 0 without a live book)
+---@param mine number       Your units of it, held or listed (they sell first)
+---@param nowMs number|nil  Now
+---@return number|nil       Whole units; nil when the post keeps the expected rule: "expected" mode, a falling item,
+---                         no post price, or a known sales rate without a B row for this hour (A124, FM95)
+function Options.FullRoom(item, ahead, mine, nowMs)
+  if not (item and Options.UnitValue(item) and AHProfit.Market.PostValue() == "full" and not item.falling) then
+    return nil
+  end
+  if item.soldPerDay == nil then return math.max(0, 1 - mine) end      -- decision 5: one unit
+  local room = AHProfit.Market.BuyerRoom(item, nowMs)
+  return room and math.max(0, room - ahead - mine) or nil
+end
+
 --- An item's sell option re-priced from live listings (A19, A67), as analysis prices it (market.analyze_item):
 --- post at min(cheapest − 1, the level × this hour's pattern within its bounds; PP5), P from the curve row for this hour at the units ahead (with volume
 --- unknown and no curve, the default chance for the post's position in the live book), and E_post per unit with
@@ -39,7 +69,8 @@ end
 ---@param curve table|nil     Market.Curve(key)
 ---@param vendorEach number   Merchant price, copper
 ---@param nowMs number
----@return table              A copy of item with postPrice, sellValue and chance from the live book
+---@return table              A copy of item with postPrice, sellValue (expected) and chance from the live book, and
+---                            ahead, the live units at or under the post price (A122)
 function Options.Reprice(item, levels, curve, vendorEach, nowMs)
   local live = {}
   for k, v in pairs(item) do live[k] = v end
@@ -48,8 +79,9 @@ function Options.Reprice(item, levels, curve, vendorEach, nowMs)
   if not price then return live end
   local ref = item.refStack or 1
   local p = item.chance or 0
+  live.ahead = Live.Ahead(levels, price)
   if curve then
-    p = SellProb.Lookup(curve.rows, curve.refreshMs, nowMs, Live.Ahead(levels, price), curve.aheadPoints)
+    p = SellProb.Lookup(curve.rows, curve.refreshMs, nowMs, live.ahead, curve.aheadPoints)
   elseif item.volumeUnknown then
     p = SellProb.DefaultChance(price, cheapest, Options.DEFAULT_SELL_PROB, Options.DEFAULT_SELL_PROB_CHEAPEST)   -- A67
   end
@@ -60,7 +92,8 @@ function Options.Reprice(item, levels, curve, vendorEach, nowMs)
   return live
 end
 
---- The best way to sell one item you carry, or nil when neither pays (A15, A17).
+--- The best way to sell one item you carry, or nil when neither pays (A15, A17). Under full value (FullRoom) it posts
+--- at most the buyers' room, valued in full; with no room the units wait, unless a merchant pays more (A122).
 ---@param key number           Item key
 ---@param qty number           Units carried
 ---@param item table|nil       Market.Item(key)
@@ -70,10 +103,13 @@ end
 ---@return table|nil           A plan-shaped action (kind post | vendor), own = true
 function Options.SellOne(key, qty, item, vendorEach, nowMs, charId)
   if not item then return nil end
-  local postEach, vendor = item.sellValue, vendorEach or 0
+  local room = Options.FullRoom(item, item.ahead or 0, 0, nowMs)
+  local postEach, vendor = room and Options.UnitValue(item) or item.sellValue, vendorEach or 0
   local action = { id = "own:" .. key, key = key, qty = qty, at = nowMs, status = "pending", char = charId, own = true }
-  if postEach and item.postPrice and postEach >= vendor and postEach > 0 then
-    action.kind, action.price, action.net = "post", item.postPrice, postEach * qty
+  if room == 0 and postEach and postEach >= vendor then return nil end           -- no buyers now: the units wait
+  if room ~= 0 and postEach and item.postPrice and postEach >= vendor and postEach > 0 then
+    action.qty = room and math.min(qty, room) or qty
+    action.kind, action.price, action.net = "post", item.postPrice, postEach * action.qty
     action.duration = Fees.ShortestDurationCovering(Options.SELL_WINDOW_HOURS)        -- A56
     action.chance = item.chance and math.floor(item.chance * 100 + 0.5) or nil
     action.ownNote = item.live and "post now at the live price · AHSync has no plan for it"
@@ -162,12 +198,14 @@ end
 
 --- n -> expected net of n crafts' output posted now (recommend.pages._product_net). The addon has no
 --- queue simulation: it uses the product's posting-now chance for any quantity, so it equals the
---- desktop's when that chance doesn't depend on how much is posted (C1-C3).
+--- desktop's when that chance doesn't depend on how much is posted (C1-C3). Sized by buyers (full, A123) every unit
+--- sells at the post price less the cut.
 ---@param recipe table
 ---@param item table|nil   The product's market item
 ---@param vendorSell number  What a merchant pays for one product
+---@param full boolean|nil   Valued in full (Options.FullRoom is not nil)
 ---@return function, number|nil  The function, and the chance it uses (nil without a price)
-function Options.ProductNet(recipe, item, vendorSell)
+function Options.ProductNet(recipe, item, vendorSell, full)
   local avg = (recipe.yieldMin + recipe.yieldMax) / 2
   local p = item and item.postPrice and (item.chance or 0) or nil
   local duration = Fees.ShortestDurationCovering(Options.SELL_WINDOW_HOURS)
@@ -177,6 +215,8 @@ function Options.ProductNet(recipe, item, vendorSell)
       local units = math.max(1, math.floor(n * avg + 0.5))
       if p == nil then
         cache[n] = units * vendorSell
+      elseif full then
+        cache[n] = Sizing.FullPost(units, item.postPrice, 0, 0)
       else
         cache[n] = SellProb.ExpectedPost(p, units, item.postPrice, vendorSell, Fees.DepositCopper(vendorSell, units, duration))
       end
@@ -197,13 +237,19 @@ end
 ---@param listed number|nil   Units of it you have listed now: taken out of the supply listed now, never out of the
 ---                            typical supply (no listing)
 ---@return number|nil         Crafts, 0 when what you hold fills the cap; nil (no cap) when neither the current nor
----                            the typical supply is known
+---                            the typical supply is known. Under full value (FullRoom, A123) the buyers cap it too,
+---                            the smaller of the two (pages._craft_room), the stack floor a ceiling only
 function Options.CraftCap(recipe, item, held, nowMs, listed)
+  local room = Options.FullRoom(item, 0, held or 0, nowMs)
   local supply = item and (item.supply or item.typicalSupply)          -- typical daily supply as a fallback (A57)
-  if not supply then return nil end
-  if item.supply then supply = math.max(0, supply - (listed or 0)) end  -- R33: a book counts your auctions
-  supply = supply * Options.SupplyFactor(item, nowMs)                  -- over the window, not just now (A62)
-  local units = math.max(item.refStack or 1, math.floor(Options.MAX_SUPPLY_SHARE * supply)) - (held or 0)
+  local units = room
+  if supply then
+    if item.supply then supply = math.max(0, supply - (listed or 0)) end  -- R33: a book counts your auctions
+    supply = supply * Options.SupplyFactor(item, nowMs)                  -- over the window, not just now (A62)
+    units = math.max(item.refStack or 1, math.floor(Options.MAX_SUPPLY_SHARE * supply)) - (held or 0)
+    if room then units = Sizing.BothCaps(room, units) end
+  end
+  if not units then return nil end
   if units <= 0 then return 0 end
   return math.max(1, math.floor(units / ((recipe.yieldMin + recipe.yieldMax) / 2)))
 end
@@ -252,7 +298,7 @@ local function CraftMarket(recipes, owned, ctx)
       local item, levels = ctx.itemOf(key), ctx.levelsOf(key)
       local vendor = ctx.vendorBuyOf and ctx.vendorBuyOf(key) or nil
       market.vendor[key] = vendor
-      market.hold[key] = item and item.sellValue or 0.0
+      market.hold[key] = Options.UnitValue(item) or 0.0
       if vendor then market.hold[key] = math.min(market.hold[key], vendor) end
       local book = {}
       if vendor then
@@ -277,10 +323,12 @@ end
 ---@param ctx table     As Options.Crafts
 ---@return table        Craft.Option's option, with p (the product's chance)
 local function CraftOption(r, units, owned, ctx)
-  local net, p = Options.ProductNet(r, ctx.itemOf(r.product), ctx.vendorOf(r.product) or 0)
   local listed = (ctx.listed or {})[r.product]
   local mine = listed and listed.units or 0
-  local cap = Options.CraftCap(r, ctx.itemOf(r.product), (units[r.product] or 0) + mine, ctx.nowMs, mine)
+  local item = ctx.itemOf(r.product)
+  local full = Options.FullRoom(item, 0, (units[r.product] or 0) + mine, ctx.nowMs) ~= nil
+  local net, p = Options.ProductNet(r, item, ctx.vendorOf(r.product) or 0, full)
+  local cap = Options.CraftCap(r, item, (units[r.product] or 0) + mine, ctx.nowMs, mine)
   local option = Craft.Option(r, CraftMarket({ r }, owned, ctx), net, ctx.budget, cap)          -- A64
   option.p = p
   return option
@@ -355,10 +403,11 @@ function Options.CraftOptions(recipes, units, ctx)
   local out = {}
   for _, r in ipairs(recipes) do
     local vendorSold = ctx.vendorBuyOf and ctx.vendorBuyOf(r.product)     -- R23: no vendor-sold products
-    local net, p = Options.ProductNet(r, ctx.itemOf(r.product), ctx.vendorOf(r.product) or 0)
     local market = CraftMarket({ r }, units, ctx)
     local inBags, listed = units[r.product] or 0, (ctx.listed or {})[r.product]   -- your auctions count too (A42)
     local held = inBags + (listed and listed.units or 0)
+    local full = Options.FullRoom(ctx.itemOf(r.product), 0, held, ctx.nowMs) ~= nil
+    local net, p = Options.ProductNet(r, ctx.itemOf(r.product), ctx.vendorOf(r.product) or 0, full)
     local cap = Options.CraftCap(r, ctx.itemOf(r.product), held, ctx.nowMs, listed and listed.units or 0)
     local option = Craft.Option(r, market, net, ctx.budget, cap)                          -- A64
     if cap == 0 and held > 0 and not vendorSold then
@@ -413,7 +462,7 @@ function Options.DisenchantOne(tbl, key, c, ctx)
   local values, mats = {}, {}
   for i, o in ipairs(outcomes) do
     local mat = ctx.itemOf(o[1])
-    values[i] = mat and mat.sellValue or 0
+    values[i] = Options.UnitValue(mat) or 0                   -- the file's money rule (SPEC §3.3.2)
     mats[i] = { key = o[1], units = o[2] * (o[3] + o[4]) / 2 }
   end
   local ev = Disenchant.ExpectedValue(outcomes, values)

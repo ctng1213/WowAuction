@@ -16,9 +16,9 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
-from ahsync.engine import buy_timing, craft, fees, sellprob
-from ahsync.engine.plan import OptionValue, PlanAction, PlanSettings, PostOption, SellFacts, alternative, \
-    choose_option, post_chance, post_options, window_id
+from ahsync.engine import buy_timing, craft, fees, sellprob, sizing
+from ahsync.engine.plan import HOUR_MS, OptionValue, PlanAction, PlanSettings, PostOption, SellFacts, alternative, \
+    choose_option, full_room, post_chance, post_options, sized_by_buyers, window_id
 
 STEP_MS = 60_000      # chain steps a minute apart, so their order shows in time
 
@@ -61,18 +61,26 @@ def best_sale(f: SellFacts, opts: list[PostOption], ledger: dict, units: int,
         value: choose_option's value (the timing premium); None picks by expected value.
 
     Returns:
-        (option index, expected value, P) as plan.choose_option picks it: a window must beat posting now by its
-        required uplift (R26); None when no window has room.
+        (option index, value, P) as plan.choose_option picks it: a window must beat posting now by its required
+        uplift (R26); None when no window has room. Sized by buyers (plan.sized_by_buyers, SPEC §3.3.2 Full value,
+        C27) an option also needs buyer room for every unit, the value is the full value and a window needs
+        min_window_gain; a craft never plans a relist (P6). "Now" for the units still listed at a window's post time
+        is the earliest option's time (posting now's, when the product has one).
     """
+    full = sized_by_buyers(f, s)
+    now_ms = min((o.at_ms for o in opts), default=0)
     scored = []
     for i, o in enumerate(opts):
         used = ledger.get((f.key, window_id(o)), 0.0)
-        if used + units > o.cap:
+        if used + units > o.cap or (full and full_room(f, o, used, now_ms, s) < units):
             continue
-        p = post_chance(f, o.price, units, o.hours, used, s)
+        p = post_chance(f, o.price, units, o.hours, used, s, (o.at_ms - now_ms) / HOUR_MS)
+        if full:
+            scored.append((i, sizing.full_post(units, o.price, 0, 0), p))
+            continue
         deposit = fees.deposit_copper(f.vendor_sell, units, o.duration_h)
         scored.append((i, sellprob.expected_post(p, units, o.price, alternative(f)[1], deposit), p))
-    return choose_option(opts, scored, s, value)
+    return choose_option(opts, scored, s, value, s.min_window_gain if full else 0.0)
 
 
 def product_value(f: SellFacts, recipe: craft.Recipe, opts: list[PostOption], ledger: dict,
@@ -262,6 +270,7 @@ def chain_actions(recipe: craft.Recipe, option: craft.CraftOption, world: CraftW
     units = units_made(option.crafts, recipe)
     i, expected, p = best_sale(f, opts, ledger, units, s, value)
     profit = sum(option.profits)
+    kind = "full" if sized_by_buyers(f, s) else "expected"
     out, at, saving = [], now_ms, None
     for buyer, key, mat_units in intermediate_buys(option):
         buys, saved = _buys(world, buyer, key, mat_units, at, chain, now_ms)
@@ -281,12 +290,12 @@ def chain_actions(recipe: craft.Recipe, option: craft.CraftOption, world: CraftW
             at += STEP_MS if mail else 0
             out.append(PlanAction("craft", option.crafter, recipe.product, option.crafts, None, at, None, None, None,
                                   None, expected, profit, chain=chain, paid=expected - profit,
-                                  net_target=None if saving is None else profit + saving))
+                                  net_target=None if saving is None else profit + saving, value_kind=kind))
         at += STEP_MS
     o = opts[i]
     start, end, best = o.window if o.window else (None, None, None)
     out.append(PlanAction("post", option.crafter, recipe.product, units, o.price, max(o.at_ms, at), start, end, best,
-                          p, expected, profit, o.duration_h, chain, paid=expected - profit))
+                          p, expected, profit, o.duration_h, chain, paid=expected - profit, value_kind=kind))
     return out
 
 

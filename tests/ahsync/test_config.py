@@ -147,6 +147,29 @@ def test_R26_TT7_the_window_margin_and_the_trend_clamp_are_settings(tmp_path):
         assert str(error.value).endswith(message)
 
 
+def test_sell_all_sizing_settings_default_when_absent(tmp_path):
+    config = parse_config("", {}, tmp_path)
+    assert (config.post_value, config.buyer_share, config.max_relists) == ("full", 0.5, 2)     # full since sell-all M7
+    assert (config.relist_margin, config.falling_trend_pct, config.min_window_gain) == (0.10, -1.0, 0.02)
+    set_all = parse_config('post_value = "full"\nbuyer_share = 1\nmax_relists = 0\nrelist_margin = 0.5\n'
+                           "falling_trend_pct = -10\nmin_window_gain = 0.0\n", {}, tmp_path)
+    assert (set_all.post_value, set_all.buyer_share, set_all.max_relists) == ("full", 1, 0)
+
+
+@pytest.mark.parametrize("text, name", [
+    ("buyer_share = 0.05\n", "buyer_share"), ("buyer_share = 1.5\n", "buyer_share"),
+    ("max_relists = 6\n", "max_relists"), ("max_relists = -1\n", "max_relists"),
+    ("max_relists = 1.5\n", "max_relists"), ('post_value = "maybe"\n', "post_value"),
+    ("post_value = 1\n", "post_value"), ("relist_margin = 0.6\n", "relist_margin"),
+    ("relist_margin = -0.1\n", "relist_margin"), ("falling_trend_pct = 0.5\n", "falling_trend_pct"),
+    ("falling_trend_pct = -11\n", "falling_trend_pct"), ("min_window_gain = 0.6\n", "min_window_gain"),
+    ('min_window_gain = "x"\n', "min_window_gain"),
+])
+def test_sell_all_sizing_settings_refuse_bad_values(tmp_path, text, name):
+    with pytest.raises(ConfigError, match=name):
+        parse_config(text, {}, tmp_path)
+
+
 def test_min_profit_is_whole_copper_from_0_to_1000000(tmp_path):
     assert parse_config("min_profit = 5000\n", {}, tmp_path).min_profit == 5000
     assert parse_config("min_profit = 0\n", {}, tmp_path).min_profit == 0

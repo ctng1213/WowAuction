@@ -33,7 +33,76 @@ local function Ctx(planned, items, prices)
            nowMs = NOW, charId = "Amaya-Grommash" }
 end
 
+--- A product under the file's "full" rule: 60 sold a day, its B row 10 units now and 0 the next hour (EX29).
+---@param extra table|nil  Fields to set on it; false clears one
+---@return table
+local function FullItem(extra)
+  local item = { postPrice = 45, sellValue = 42, chance = 0.9, level = 49, low = 40, high = 49, refStack = 20,
+                 soldPerDay = 60, buyerRow = "10" .. string.rep(",0", 23), generatedAt = NOW }
+  for k, v in pairs(extra or {}) do
+    if v == false then item[k] = nil else item[k] = v end
+  end
+  return item
+end
+
+--- Boot with the market file's plan valued in full (Market.PostValue, EX29).
+---@return table  AHProfit.Options
+local function BootFull()
+  local Options = Boot()
+  AHProfit.Market.PostValue = function() return "full" end
+  return Options
+end
+
 describe("Options", function()
+  it("A122 the live reprice under full value posts what the buyers take, less what sits at or under its price", function()
+    local Options = BootFull()
+    local live = Options.Reprice(FullItem(), { { price = 40, units = 20 } }, nil, 3, NOW)
+    assert_eq({ live.postPrice, live.ahead }, { 39, 0 })                       -- 39c undercuts the 40c listing
+    local row = Options.SellOne(2589, 25, live, 3, NOW, "Amaya-Grommash")
+    assert_eq({ row.qty, math.floor(row.net * 100 + 0.5), row.price }, { 10, 37050, 39 })   -- 10 × 39 × 0.95 = 370.5
+    assert_eq(Options.FullRoom(live, 12, 0, NOW), 0)                            -- 12 at or under: 10 − 12, never below 0
+    assert_eq(Options.FullRoom(live, 4, 3, NOW), 3)                             -- 10 − 4 − your 3
+    assert_eq(Options.SellOne(2589, 25, live, 3, NOW + 3600000, "Amaya-Grommash"), nil)   -- no buyers: the units wait
+    local merchant = Options.SellOne(2589, 25, live, 40, NOW + 3600000, "Amaya-Grommash")    -- 40c beats 39 × 0.95
+    assert_eq({ merchant.kind, merchant.qty, merchant.net }, { "vendor", 25, 1000 })
+    local later = Options.SellOne(2589, 25, live, 3, NOW + 25 * 3600000, "Amaya-Grommash")   -- past the row: expected
+    assert_eq({ later.qty, math.floor(later.net + 0.5) }, { 25, math.floor(25 * live.sellValue + 0.5) })
+    local unknown = Options.SellOne(2589, 25, FullItem({ soldPerDay = false }), 3, NOW, "Amaya-Grommash")
+    assert_eq({ unknown.qty, unknown.net }, { 1, 45 * 0.95 })                   -- no sales rate: one unit (decision 5)
+  end)
+
+  it("A123 the addon's craft cap under full value takes the smaller of the buyers and the liquidity cap", function()
+    local Options = BootFull()
+    local one = { yieldMin = 1, yieldMax = 1 }
+    local rod = FullItem({ postPrice = 4001, supply = 100, refStack = 1 })
+    assert_eq({ Options.CraftCap(one, rod, 0, NOW), Options.CraftCap(one, rod, 3, NOW),          -- min(10, 50); 7
+                Options.CraftCap(one, FullItem({ supply = false, typicalSupply = false }), 0, NOW),  -- buyers alone
+                Options.CraftCap(one, FullItem({ soldPerDay = false, supply = 100, refStack = 1 }), 0, NOW),  -- one
+                Options.CraftCap(one, rod, 0, NOW + 3600000) }, { 10, 7, 10, 1, 0 })
+    local net = Options.ProductNet(one, rod, 100, true)
+    assert_eq(math.floor(net(10) * 10 + 0.5), 380095)                          -- 10 × 4001 × 0.95 = 38009.5
+    AHProfit.Market.PostValue = function() return "expected" end
+    assert_eq(Options.CraftCap(one, rod, 0, NOW), 50)                           -- the liquidity cap alone, as before
+  end)
+
+  it("A124 a falling item in the addon keeps the expected value and the liquidity cap", function()
+    local Options = BootFull()
+    local falling = FullItem({ falling = true, supply = 100, refStack = 1 })
+    assert_eq({ Options.UnitValue(falling), Options.FullRoom(falling, 0, 0, NOW),
+                Options.CraftCap({ yieldMin = 1, yieldMax = 1 }, falling, 0, NOW) }, { 42, nil, 50 })
+    local row = Options.SellOne(2589, 25, falling, 3, NOW, "Amaya-Grommash")
+    assert_eq({ row.qty, row.net }, { 25, 25 * 42 })
+    assert_eq(Options.UnitValue(FullItem()), 45 * 0.95)                         -- one that isn't: in full
+  end)
+
+  it("FM95 without a full-value file every option reads as before", function()
+    local Options = Boot()                                                       -- no file: "expected"
+    local item = FullItem({ supply = 100, refStack = 1 })
+    assert_eq({ Options.UnitValue(item), Options.FullRoom(item, 0, 0, NOW),
+                Options.CraftCap({ yieldMin = 1, yieldMax = 1 }, item, 0, NOW),
+                Options.SellOne(2589, 25, item, 3, NOW, "Amaya-Grommash").qty }, { 42, nil, 50, 25 })
+  end)
+
   it("A15 what you carry gets the addon's own row when AHSync has no plan for it", function()
     local Options = Boot()
     local units = Options.Units({ { key = 2589, qty = 15, bound = false }, { key = 2589, qty = 5, bound = false } })

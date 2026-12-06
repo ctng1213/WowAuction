@@ -160,3 +160,26 @@ def test_the_hourly_status_pass_reevaluates_positions_from_the_stored_plan_and_s
         db.conn.execute("INSERT INTO intel SELECT * FROM intel_new")
     assert reevaluate(db, cfg, T + 2 * HOUR, 0) == 1
     assert db.conn.execute("SELECT state, latest_window_ms FROM positions").fetchone() == ("Holding", T + 5 * DAY + 8 * HOUR)
+
+
+def test_PO16_a_positions_sell_now_value_under_full_value_is_its_post_price_less_the_cut(db):
+    from dataclasses import replace
+
+    from ahsync.intel.contract import valued
+    buy(db, f"{B}:1:0", B, BAR, 6, 500, T + HOUR)
+    with db.transaction():
+        db.conn.execute("INSERT INTO inventory(char_id, location, key, qty, bound) VALUES (?, 'bags', ?, 6, 0)", (B, BAR))
+        db.conn.execute("INSERT INTO portfolio_snapshot(market, data) VALUES (?, ?)", (M, json.dumps({"positions": []})))
+        db.stage_intel(MarketIntelligence(M, T, T, 1, {BAR: intel(BAR, 1100, 400.0)}))   # 11 s, a 4 s expected value
+        db.conn.execute("INSERT INTO intel SELECT * FROM intel_new")
+    tracking_pass(db, T + 2 * HOUR)
+    stats = {BAR: intel(BAR, 1100, 400.0)}
+    assert market_now(valued(stats, "full", -1.0)[BAR]).sell_value == 1045.0                   # 11 s × 0.95
+    assert market_now(valued({BAR: replace(stats[BAR], trend7=-2.0)}, "full", -1.0)[BAR]).sell_value == 400.0  # falling
+    states = {}
+    for post_value in ("expected", "full"):
+        reevaluate(db, Config(markets=(M,), post_value=post_value), T + 2 * HOUR, 0)
+        states[post_value] = db.conn.execute("SELECT state, expected_net_now FROM positions").fetchone()
+    # 6 × 4 s now is under the Saturday post's 61 s 57 c: hold; 6 × 10 s 45 c is more: sell now. The net stays the
+    # plan's (its posts are valued by the plan, M4).
+    assert states == {"expected": ("Holding", 3157.0), "full": ("Ready to sell", 3157.0)}

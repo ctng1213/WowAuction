@@ -242,7 +242,7 @@ const HELP = {
   'Qty': 'Units (or crafts) this row is about',
   'Each': 'Per unit: the price you pay, or post at',
   'Total': 'Each × quantity',
-  'Expected net': 'What this action adds on average, after fees, deposits and the chance it sells. A chain counts it once, on its first action',
+  'Net': 'When everything posted sells; the quantity is sized so that is expected. What this action adds after fees and deposits. A chain counts it once, on its first action',
   'Chance': 'Chance it sells in its planned window. The dot is the confidence in that chance: green ≥ 75%, amber ≥ 45%, grey below. Hover a cell for the exact %',
   'Est. Sales/Day': 'Units the market sells per day (last 7 days), with its source: AHF, or est. from order books in your scans. "—" = no sales data',
   'Current Supply': 'Units on the AH now, in the newest scan',
@@ -265,7 +265,7 @@ const HELP = {
   'Mats each': 'Gold for mats you must buy, per craft. "—" = you own them all',
   'Mats total': 'Mats each × crafts',
   'Value each': 'What one product is expected to sell for',
-  'Expected profit': 'Average profit after fees and the chance it sells; owned mats count at their hold value',
+  'Profit': 'When everything posted sells; the quantity is sized so that is expected. Profit after fees; owned mats count at their hold value',
   'Cooldown': 'When the recipe can be used again',
   'Listed each': 'Your unit price on the AH',
   'Listed total': 'Listed each × quantity',
@@ -281,7 +281,7 @@ const HELP = {
   'Sell slot': 'When to sell: the peak window the flip is for',
   'Why': 'The pattern behind the flip',
   'Seasonality Strength': '0–100: how predictable the weekly price pattern is, tested on a held-out week. Not how profitable it is. "—" = too little evidence',
-  'Expected ROI': 'Expected profit ÷ buy cost. Flips need at least 20%',
+  'ROI': 'Profit ÷ buy cost. Flips need at least 20%',
   'Paid each': 'What you paid per unit; 0 for items you found',
   'Paid total': 'Paid each × quantity',
   'Worth': 'What it is worth under its best plan',
@@ -300,7 +300,6 @@ const HELP = {
   'Strategy': 'How it makes money: Flip, Craft, Multistage craft (a reagent is crafted first), Disenchant, Sell stock (items you own) or Buy for later',
   'Paid': 'What you paid for the whole position; 0 for items you found',
   'Cost basis left': 'What you paid for the units you still hold: the capital this position ties up',
-  'Est. net': 'Expected profit on what is left, after the 5% cut, deposits and the chance it sells',
   'Sell window': 'When it is planned to sell: the day and the peak hours',
   'Next action': 'The one thing to do next for this position',
   'Buy when': 'When to buy: now, or the buy window the price dips in',
@@ -453,7 +452,7 @@ function poolTable(s) {
   out.push(cutRow(9, left));
   const x = TODAY_OPP.find(r => r[11] && r[11][1].startsWith('Exceeds'));
   out.push(`<tr class="excluded"><td></td><td>${x[2]}</td><td>today 18:00</td><td class="num">${money(x[6])}</td><td class="num">${net(x[6])}</td><td class="num">${money(x[9])}</td><td class="num">${money(todayCash(x))}</td><td class="num">${pctCell(x[6], todayCash(x))}</td><td class="num why"><span class="amber">needs ${money(x[9])}: not funded</span></td></tr>`);
-  return table([['#', 1], ['Item'], ['Sells'], ['Adjusted', 1], ['Expected net', 1], ['Gold needed', 1], ['Cash', 1], ['Profit %', 1], ['Left', 1]], out, null);
+  return table([['#', 1], ['Item'], ['Sells'], ['Adjusted', 1], ['Net', 1], ['Gold needed', 1], ['Cash', 1], ['Profit %', 1], ['Left', 1]], out, null);
 }
 // The premium table under section C: wait and premium for each expected sale hour the plan uses.
 const premiumTable = () => [['Tue', 1, 19], ['Wed', 2, 19], ['Thu', 3, 19], ['Fri', 4, 19], ['Sat', 5, 18], ['Sat', 5, 19], ['Sun', 6, 18], ['Sun', 6, 19]]
@@ -872,8 +871,8 @@ const PAGES = {
     const posCostedNet = POS.reduce((t, p) => t + (p[5] > 0 ? (p[7] || 0) : 0), 0);
     const posFound = POS.filter(p => p[5] === 0 && p[7] != null).map(p => p[0]);
     const exToday = TODAY_OPP.filter(r => r[11]), exWeek = WEEK_OPP.filter(r => r[14]);
-    const colsB = [['Strategy'], ['Action'], ['Item'], ['Qty', 1], ['Each', 1], ['Total', 1], ['Expected net', 1], ...MARKET, ['Risk', 1], ['Character'], ['Status'], ['']];
-    const colsC = [['Strategy'], ['Item'], ['Qty', 1], ['Buy when'], ['Process'], ['Sell when'], ['Gold needed', 1], ['Materials'], ['Expected net', 1], ['Adjusted', 1], ...MARKET, ['Character'], ['Status'], ['']];
+    const colsB = [['Strategy'], ['Action'], ['Item'], ['Qty', 1], ['Each', 1], ['Total', 1], ['Net', 1], ...MARKET, ['Risk', 1], ['Character'], ['Status'], ['']];
+    const colsC = [['Strategy'], ['Item'], ['Qty', 1], ['Buy when'], ['Process'], ['Sell when'], ['Gold needed', 1], ['Materials'], ['Net', 1], ['Adjusted', 1], ...MARKET, ['Character'], ['Status'], ['']];
     const riskSelect = `<select aria-label="Risk tolerance" title="Changing it re-runs the allocation">${[10, 20, 30, 40, 50].map(p => `<option${p === PF_RISK_PCT ? ' selected' : ''}>${p}%</option>`).join('')}</select>`;
     return `<h1>Portfolio</h1><div class="alert warn"><span class="grow"><b>Superseded since Do next M6 (2026-12-02).</b> The built page is the Do next list of <a href="do-next.html">docs/mockups/do-next.html</a> §5, §6 and §8 (strip, one table, Details, the Not funded sub-page). This page's tiles and sections B and C are gone; A and the funding card are its Details cards.</span></div><p class="lede">One plan for all your gold, in the same numbers as every other page. Your characters' gold plus what you've already paid for what you hold is the <b>capital base</b> (${money(s.gold)} + ${money(s.committed)} = ${money(s.base)}). <b>Risk tolerance</b> caps how much of it may be tied up at once (${PF_RISK_PCT}% → ${money(s.limit)}), and what isn't tied up yet is the <b>remaining capacity</b> (${money(s.limit)} − ${money(s.committed)} = ${money(s.capacity)}). <b>Today</b> holds only what is realized today: posts and sales now, buy-and-relist now, craft-and-post now, disenchant now. Anything realized later is in <b>Next 7 days</b>, including a flip bought now and sold on a later day (Mithril Spurs: buy now, sell Sat). Both lists draw on <b>one shared pool</b>, ranked together by <b>adjusted profit</b>: expected net ÷ (1 + waiting premium). Profit realized within the <b>immediate window</b> (config <code>immediate_hours</code>: 8 h by default, the posting-now window; 24 h allowed) has no premium; Today's rows sell by the 18:00 peak tonight, 7.37 h away. Beyond the window the premium is 15% + 5% × the <b>wait</b>, in fractional days from now (Mon 10:38) to the expected sale hour: Thu 19:00 is 3.35 days away, so 31.75%. Immediate profit wins unless waiting pays the premium: ${money(5500)} in exactly 3 days scores ${money(5500)} ÷ 1.30 = ${money(Math.floor(5500 / 1.3 + 0.5))} and beats ${money(4000)} now. Thick Leather's ${money(5500)}, sold Thu 19:00, scores ${money(5500)} ÷ 1.3175 = ${money(adjusted(5500, 335))}, still above today's ${money(4000)} Silver Rod. Funding runs down that list until the capacity runs out, and the <span class="neg">red line</span> marks where it did. Rows below it are greyed alternatives with the reason they were left out; they never count in a total. Each list funds up to ${PF_LIMIT} rows. <b>Profit %</b> is return on cash: expected net ÷ (new gold + what you paid for bought stock the row uses); rows that use only found stock show "—" and stay out of the % (their profit still counts). Once you spend gold on a suggestion it becomes a <b>position</b> (A) and stays until it sells, whatever later refreshes say. Its exposure stays until the gold is collected from the mailbox, since gold waiting in the mail can't be spent; positions take no slots. Suggestions you haven't acted on are recomputed freely at every refresh.</p>
     ${tiles([['Gold in hand', money(s.gold), `Amaya ${money(PF_GOLD.Amaya)} · Brugan ${money(PF_GOLD.Brugan)}`],
@@ -885,9 +884,9 @@ const PAGES = {
     <div class="fresh">portfolio snapshot ${PF_SNAPSHOT} · tiles show the values at ${PF_RISK_PCT}% · gold as each character last logged in · positions from the journal</div>
 
     <div class="card"><div class="card-h"><b>A. Active positions</b><span class="muted">gold already committed · ${POS.length} positions · they don't use recommendation slots</span></div>
-    ${table([['Item'], ['Qty', 1], ['Character'], ['Status'], ['Paid', 1], ['Cost basis left', 1], ['Est. net', 1], ['Sell window'], ['Next action']], POS.map(posRow), null)}
+    ${table([['Item'], ['Qty', 1], ['Character'], ['Status'], ['Paid', 1], ['Cost basis left', 1], ['Net', 1], ['Sell window'], ['Next action']], POS.map(posRow), null)}
     <div class="foot"><span>Capital committed <b>${money(s.committed)}</b></span><span class="muted">·</span><span>${s.committedPct}% of capital base (${money(s.committed)} ÷ ${money(s.base)})</span><span class="muted">·</span><span>estimated profit on positions ${net(posNet)}</span><span class="muted">·</span><span class="pos">+${halfUpPct(posCostedNet, s.committed)}% on committed capital</span><span class="muted">·</span><span class="muted">% leaves out ${posFound.join(', ')} (found stock only)</span><span class="muted">(${money(posCostedNet)} ÷ ${money(s.committed)}; Medium Leather counts once it's reconciled)</span></div>
-    <div class="foot note">Stages: <span class="st acq">Acquiring</span> <span class="st proc">Processing</span> <span class="st hold">Holding</span> <span class="st ready">Ready to sell</span> <span class="st listed">Listed</span> <span class="st partial">Partially sold</span> <span class="st recon">Needs reconciliation</span> · Cost basis left is what you paid for the units not yet paid out to you: a sold unit stays in it until its gold is collected from the mailbox (Mageweave Cloth: all 25 × 1s 20c = 30s while 25s 65c waits). Found items cost 0 and use no capital, but their worth still counts in Est. net.</div></div>
+    <div class="foot note">Stages: <span class="st acq">Acquiring</span> <span class="st proc">Processing</span> <span class="st hold">Holding</span> <span class="st ready">Ready to sell</span> <span class="st listed">Listed</span> <span class="st partial">Partially sold</span> <span class="st recon">Needs reconciliation</span> · Cost basis left is what you paid for the units not yet paid out to you: a sold unit stays in it until its gold is collected from the mailbox (Mageweave Cloth: all 25 × 1s 20c = 30s while 25s 65c waits). Found items cost 0 and use no capital, but their worth still counts in Net.</div></div>
 
     <div class="card"><div class="card-h"><b>B. Top opportunities today</b><span class="muted">realized within the immediate window (8 h): no premium, so adjusted profit = expected net</span><span class="select">Min chance to sell: 0% ▾</span></div>
     ${table(colsB, [...s.fundedToday.map(todayOppRow), cutRow(colsB.length, s.left), ...exToday.map(todayOppRow)], 6)}
@@ -924,9 +923,9 @@ const PAGES = {
              ['Gold (all characters)', money(TOTAL_GOLD), 'Amaya 21g · Brugan 10g 40s · risk % is measured against this'], ['Inventory worth', money(842000), 'paid 51g 20s']])}
     <div class="alert warn"><b>Coverage</b><span class="grow">Only 1 AHF scan in the last 7 days. Scan in game for fresher prices.</span></div>
     <div class="card"><div class="card-h"><b>Actions now</b><span class="muted">1 hidden below the filter</span><span class="select">Min chance to sell: 50% ▾</span></div>
-    ${table([['Action'], ['Item'], ['Qty', 1], ['Each', 1], ['Total', 1], ['Expected net', 1], ...MARKET, ['Risk', 1], ['Character'], ['']], [
+    ${table([['Action'], ['Item'], ['Qty', 1], ['Each', 1], ['Total', 1], ['Net', 1], ...MARKET, ['Risk', 1], ['Character'], ['']], [
       tr('buy', 'Mithril Spurs', 3, 1, 30000, 7342, 85, 'm', 'Brugan', 30000, 'then: post Sat 10:00, for the 18:00 peak'),
-      tr('post', 'Copper Rod', 1, 5, 4100, 6306, 58, 'm', 'Brugan', 100, 'Your record (30 d): 2 of 5 sold · expired 2× while cheapest · P 80% → 58% · price −10% · qty ¼'),
+      tr('post', 'Copper Rod', 1, 5, 4100, 6306, 58, 'm', 'Brugan', 100, 'Your record (30 d): 2 of 5 sold · expired 2× while cheapest · P 80% → 58% · price −10% · qty ¼</span><span class="sub">24 h · up to 1 relist', 'exp'),
       tr('buy', 'Silk Cloth', 1, 40, 70, 730, 88, 'h', 'Amaya', 2800, 'then: post Sat 11:00, for the 19:00 peak'),
       tr('de', 'Scouting Gloves of the Monkey', 2, 1, 800, 625, 100, 'm', 'Amaya', 800),
       tr('craft', 'Bolt of Silk Cloth', 1, 2, 280, 194, 85, 'h', 'Amaya', 560, 'buy 8 Silk Cloth on the AH · 5s 60c</span><span class="sub">2 Spider\'s Silk from Brugan · not mailed yet</span><span class="sub">then: post Sun 11:00, for the 19:00 peak'),
@@ -988,7 +987,7 @@ const PAGES = {
   Craft: { count: 9, html: () => `
     <h1>Craft</h1><p class="lede">The recipes your characters know that are worth crafting now (SPEC §3.4B), whether or not you have the mats. <b>Source</b>: <span class="pos">Owned</span> = all mats from your stock; <span class="amber">AH</span> = all mats bought, crafting straight from the market; Mixed = your stock topped up from the AH; <b>+ crafted</b> = one of your characters makes a reagent first (a chain, with a mail step if another character crafts the next step). Crafts stop at the first one that would lose money as AH mats get pricier. <b>Mats each / total</b> is the gold to buy the mats you're missing, at the latest AH prices (or vendor, if cheaper), per craft and for all crafts. It's "—" only when you already own every mat. Profit still counts owned mats at their <b>hold value</b>, what they'd fetch under their own best sell plan (now or at their peak), so a craft never beats selling the mats raw by accident. Every craft gets a post in the Week plan. The plan's own craft chains come first, source <b>Plan</b>, exactly as the addon's Craft tab shows them (D56); the rows after them are recipes the plan doesn't craft.</p>
     <div class="card">${filters('<span class="select">Profession: All ▾</span><span class="select">Source: All · Owned · AH · Mixed ▾</span>')}
-    ${table([['Product'], ['Recipe known by'], ['Source'], ['Crafts', 1], ['Mats each', 1], ['Mats total', 1], ['Value each', 1], ['Expected profit', 1], ...MARKET, ['Risk', 1], ['Cooldown']], [
+    ${table([['Product'], ['Recipe known by'], ['Source'], ['Crafts', 1], ['Mats each', 1], ['Mats total', 1], ['Value each', 1], ['Profit', 1], ...MARKET, ['Risk', 1], ['Cooldown']], [
       crRow('Bronze Bar', 1, 'Brugan (Mining 68)', 'Plan', 44, 253, 400, 3868, 92, '', 'buy 22 Copper Ore on the AH · 50s 82c</span><span class="sub">buy 22 Tin Ore on the AH · 60s 50c</span><span class="sub">craft 22 Copper Bar first</span><span class="sub">craft 22 Tin Bar first</span><span class="sub">post Sun 23:56, for the 19:00 peak'),
       crRow('Transmute: Iron to Gold', 2, 'Brugan (Alchemy 225)', 'AH', 1, 4200, 9500, 1855, 65, '<span class="pos">ready</span>', 'buy 1 Iron Bar on the AH · 42s'),
       crRow('Thick Armor Kit', 1, 'Amaya (Leatherworking 200)', 'Plan', 4, 70000, 75250, 21000, 80, '', 'buy 20 Thick Leather at or under 1g 20s (now 1g 35s) · reached 6 times in the last 7 days, usually within 5 h</span><span class="sub">buy 2 Rune Thread from a vendor · 1g · then craft and post (built TB4, D125)', 51000),
@@ -1015,9 +1014,9 @@ const PAGES = {
     ], 8)}</div>` },
 
   Flip: { count: 3, html: () => `
-    <h1>Flip</h1><p class="lede">Buy now and sell at a later peak (SPEC §3.4C.2). <b>Expected ROI</b> is expected profit ÷ buy cost; only flips of at least 20% are shown, ranked by expected profit × confidence. <b>Seasonality Strength</b> (0–100) is how <i>predictable</i> the weekly pattern is, tested on a held-out week; it's kept apart from how profitable the pattern is, and shows "—" with too little evidence. Quantities stay within what the market can absorb in the sell window, across all your characters (SPEC §3.4 market capacity). Items flagged "not selling" or blacklisted are left out.</p>
+    <h1>Flip</h1><p class="lede">Buy now and sell at a later peak (SPEC §3.4C.2). <b>ROI</b> is profit ÷ buy cost; only flips of at least 20% are shown, ranked by expected profit × confidence. <b>Seasonality Strength</b> (0–100) is how <i>predictable</i> the weekly pattern is, tested on a held-out week; it's kept apart from how profitable the pattern is, and shows "—" with too little evidence. Quantities stay within what the market can absorb in the sell window, across all your characters (SPEC §3.4 market capacity). Items flagged "not selling" or blacklisted are left out.</p>
     <div class="card">${filters('<span class="select">Min ROI: 20% ▾</span><span class="select">Max capital: 50g ▾</span><span class="select">Max days of supply: any ▾</span>')}
-    ${table([['Item'], ['Qty', 1], ['Buy each', 1], ['Buy total', 1], ['Sell each', 1], ['Sell slot'], ['Why'], ['Expected profit', 1], ['Seasonality Strength', 1], ['Expected ROI', 1], ...MARKET, ['Risk', 1]], [
+    ${table([['Item'], ['Qty', 1], ['Buy each', 1], ['Buy total', 1], ['Sell each', 1], ['Sell slot'], ['Why'], ['Profit', 1], ['Seasonality Strength', 1], ['ROI', 1], ...MARKET, ['Risk', 1]], [
       flRow('Mithril Spurs', 3, 1, 30000, 45000, 'Sat 18:00', 'Saturday peak +12%', 7342, 72, 24, 85),
       flRow('Silk Cloth', 1, 40, 70, 105, 'Sat 19:00', 'Dip below 10th percentile', 730, null, 26, 88),
       flRow('Elixir of Agility', 1, 5, 700, 1300, 'Wed 20:00', 'Wednesday raid night +9%', 958, 64, 27, 70),
@@ -1250,8 +1249,8 @@ const PAGES = {
     </ul></div>` },
 };
 
-function tr(a, n, q, qty, each, e, P, c, ch, spend, note) {
-  return `<tr><td>${act(a)}</td><td>${item(n, q)}${note ? `<span class="sub">${note}</span>` : ''}</td><td class="num">${qty}</td><td class="num">${money(each)}</td><td class="num">${each === null ? money(null) : money(each * qty)}</td><td class="num">${net(e)}</td>${market(n, P)}<td class="num">${risk(spend)}</td><td>${ch}</td><td><span class="btn">Skip</span></td></tr>`;
+function tr(a, n, q, qty, each, e, P, c, ch, spend, note, exp) {
+  return `<tr><td>${act(a)}</td><td>${item(n, q)}${note ? `<span class="sub">${note}</span>` : ''}</td><td class="num">${qty}</td><td class="num">${money(each)}</td><td class="num">${each === null ? money(null) : money(each * qty)}</td><td class="num">${net(e)}${exp ? ' <span class="muted" title="Price is falling: profit is the average after the chance it sells">exp.</span>' : ''}</td>${market(n, P)}<td class="num">${risk(spend)}</td><td>${ch}</td><td><span class="btn">Skip</span></td></tr>`;
 }
 function ahRow(n, q, who, qty, each, costEach, how, deposit, left, position, P) {
   const profit = Math.round(each * qty * 0.95) - costEach * qty;

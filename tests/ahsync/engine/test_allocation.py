@@ -85,7 +85,7 @@ def test_the_plan_lists_funded_opportunities_in_funding_order_then_your_stocks_r
 def test_a_list_is_set_by_the_first_batch_and_adjusted_profit_by_each_batchs_sale():
     lots = [Lot(AMAYA, LINEN, 200)]
     w = world(lots, {LINEN: facts(LINEN, 50, supply_now=60)})                    # 30 per window: now, then Sunday
-    run = Run(NOW, PlanSettings(), FlipSettings(), PortfolioSettings(), 3)
+    run = Run(NOW, PlanSettings(post_value="expected"), FlipSettings(), PortfolioSettings(), 3)
     u = generate(prepare(w, NOW, run.s), GenInputs((AMAYA,), {AMAYA: plans.RICH}, {}, {}, {}, {}, {}, {}), run)
     picks = allocation.picks(u, run)
     assert {p.lst for p in picks} == {"today"}                                    # the row's first stack sells now

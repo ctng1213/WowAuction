@@ -51,6 +51,17 @@ def test_D53_the_chance_counts_only_the_time_an_auction_has_left():
     assert (_below(booked, 45), _below(booked, 30), _below(s, 45), _below(None, 45)) == ((12, 38, 40), (0, 0, 0), None, None)
 
 
+def test_D128_the_chance_of_the_time_left_uses_the_measured_undercut_share():
+    from ahsync.engine.sellprob import MarketSettings, Supply
+    from ahsync.recommend.on_ah_page import _chance_left
+    now, hour = 1_760_000_000_000, 3_600_000
+    s = replace(LINEN_INTEL, listed_per_day=144.0, undercut_share=0.05)
+    supply = Supply(s.sold_per_day, s.listed_per_day, None, s.cur, s.cur_qty)
+    measured, default = (sellprob.posting_chance(supply, 44, 20, now, MarketSettings(), None, u)[0] for u in (0.05, None))
+    assert (round(measured, 2), default) == (0.68, 0.0)         # 0.5 of 144 new units a day would bury the post
+    assert _chance_left(s, 44, 20, 8 * hour, now, MarketSettings()) == measured
+
+
 def test_P28_the_chance_of_the_time_left_reads_the_price_acceptance(monkeypatch):
     monkeypatch.setattr(sellprob, "DEMAND_SPREAD", sellprob.NO_SPREAD)   # P28's numbers alone; P31 is tested apart
     from ahsync.engine.sellprob import MarketSettings

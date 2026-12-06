@@ -380,3 +380,38 @@ def test_D124_a_waiting_craft_keeps_its_place_in_now_with_both_profits():
     assert other["net_target"] is None and other["net_hover"] is None and other["when"] != row["when"]
     today = today_render(waiting_payload(), mx.NOW)
     assert {r["item"]: r for r in today["rows"].values()}["Runed Copper Rod"]["when"] == row["when"]
+
+
+def valued_payload(post_value: str, value_kind: str, relists: int = 0) -> tuple[dict, str]:
+    """The mockup plan with one funded opportunity's posts valued value_kind with relists, staged under post_value.
+
+    Returns:
+        (the rendered page, that opportunity's item name).
+    """
+    plan = mx.page_plan()
+    funded, _ = opportunity_rows(plan, mx.page_inputs(plan).action_ids)
+    spans = {o: range(a, b) for o, a, b in plan.opp_actions}
+    r = next(r for r in funded if any(plan.actions[i].kind == "post" for i in spans.get(r.opp, ())))
+    actions = [replace(a, value_kind=value_kind, relists=relists) if i in spans[r.opp] and a.kind == "post" else
+               replace(a, value_kind="full") if a.kind == "post" else a for i, a in enumerate(plan.actions)]
+    page = render(stage(DoNextInputs(mx.page_inputs(replace(plan, actions=actions)), {}, post_value=post_value)), mx.NOW)
+    return page, r.name
+
+
+def test_D122_a_falling_items_row_carries_the_exp_marker_and_its_hover():
+    page, name = valued_payload("full", "expected")
+    rows = {r["item"]: r for r in page["rows"].values()}
+    assert (rows[name]["net_mark"], rows[name]["net_mark_hover"]) == (
+        "exp.", "Price is falling: profit is the average after the chance it sells")
+    assert all(r["net_mark"] is None for n, r in rows.items() if n != name)          # the others are valued in full
+    plain, _ = valued_payload("expected", "expected")                                # the expected rule: no marker
+    assert all(r["net_mark"] is None and r["net_mark_hover"] is None for r in plain["rows"].values())
+
+
+def test_D123_a_relist_row_reads_24_h_up_to_1_relist():
+    page, name = valued_payload("full", "full", relists=1)
+    rows = {r["item"]: r for r in page["rows"].values()}
+    assert rows[name]["relist"] == "24 h · up to 1 relist" and rows[name]["net_mark"] is None
+    assert all(r["relist"] is None for n, r in rows.items() if n != name)
+    two, _ = valued_payload("full", "full", relists=2)
+    assert {r["item"]: r for r in two["rows"].values()}[name]["relist"] == "24 h · up to 2 relists"

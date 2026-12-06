@@ -13,7 +13,7 @@ UIWorld.HOUR = 3600000
 function UIWorld.Market(items, generatedAt, flips)
   local count, length = 0, 0
   for _, text in pairs(items) do count, length = count + 1, length + #text end
-  _G.AHProfitMarket = { schemaVersion = 1, exportVersion = 13, generatedAt = generatedAt, checksum = count .. ":" .. length,
+  _G.AHProfitMarket = { schemaVersion = 1, exportVersion = 14, generatedAt = generatedAt, checksum = count .. ":" .. length,
                         charMarkets = { ["Amaya-Grommash"] = UIWorld.MARKET },
                         markets = { [UIWorld.MARKET] = { observationsUntil = generatedAt, curveHour = 0, I = items, C = {},
                                                          F = flips or {} } } }
@@ -23,7 +23,8 @@ end
 ---@param cur number          Copper
 ---@param conf number         Confidence %
 ---@param sold number         Units sold per day
----@param sell table|nil      { postPrice, sellValue, chance (0-1), refStack, curQty (default 20), supply (default 90) }
+---@param sell table|nil      { postPrice, sellValue, chance (0-1), refStack, curQty (default 20), supply (default 90),
+---                           falling (true: the I line's falling flag, EX29) }
 ---@return string
 function UIWorld.Item(cur, conf, sold, sell)
   sell = sell or {}
@@ -31,6 +32,10 @@ function UIWorld.Item(cur, conf, sold, sell)
   -- postPrice, refStack, sellValue, volumeUnknown, chance1000
   local fields = { cur, sell.curQty or 20, 30, "", "", "", "", 0, sold * 10, "", sell.supply or 90, conf, "", sell.postPrice or "", sell.refStack or 20,
                    sell.sellValue or "", 0, sell.chance and math.floor(sell.chance * 1000 + 0.5) or "" }
+  if sell.falling then                                     -- typicalSupply … dataWeeks empty, then falling (Market.FIELDS)
+    for _ = 1, 17 do fields[#fields + 1] = "" end
+    fields[#fields + 1] = 1
+  end
   return table.concat(fields, ",") .. ";;"
 end
 
@@ -38,7 +43,8 @@ end
 --- AHSync only plans sales of stock you hold, so when the test set no bags, Amaya's posts, vendor sales
 --- and disenchants that start no chain (no parent) put their units in her bags (A49).
 ---@param actions table[]  { id, kind, key, qty, price, at, net, parent, chance, peak, char, vendor, duration, to,
----                         limit, timing, reached, waitH, stockUses, netTarget (timed buys, EX30) }
+---                         limit, timing, reached, waitH, stockUses, netTarget (timed buys, EX30), relists,
+---                         valueKind ("f" for full, export 14, EX29) }
 function UIWorld.Plan(actions)
   local Stubs = require("wow_stubs")
   if next(Stubs.world.containers) == nil then UIWorld.StockFor(actions) end
@@ -47,16 +53,19 @@ function UIWorld.Plan(actions)
     local text = table.concat({ a.id, a.kind, a.key, a.qty, a.price or "", a.at, a.net or "", a.parent or "", "",
                                 a.status or "pending", a.chance or "", a.peak or "", a.vendor and "v" or "",
                                 a.duration or "", a.to or "" }, ";")
-    if a.timing or a.stockUses or a.netTarget then                  -- export 13's six trailing fields (EX30)
+    if a.timing or a.stockUses or a.netTarget or a.relists or a.valueKind then   -- export 13's six trailing fields (EX30)
       text = text .. ";" .. table.concat({ "", a.limit or "", a.timing or "", a.reached or "", a.waitH or "",
                                            a.stockUses or "", a.netTarget or "" }, ";")
+    end
+    if a.relists or a.valueKind then                                  -- export 14's two more (EX29)
+      text = text .. ";" .. (a.relists or "") .. ";" .. (a.valueKind or "")
     end
     local char = a.char or "Amaya-Grommash"
     byChar[char] = byChar[char] or {}
     table.insert(byChar[char], text)
     count, length = count + 1, length + #text
   end
-  _G.AHProfitPlan = { schemaVersion = 1, exportVersion = 13, generatedAt = 0, checksum = count .. ":" .. length,
+  _G.AHProfitPlan = { schemaVersion = 1, exportVersion = 14, generatedAt = 0, checksum = count .. ":" .. length,
                       ingestedUntil = {}, actions = byChar, rules = {} }
 end
 

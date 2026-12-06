@@ -1,0 +1,179 @@
+[
+ {
+  "id": "SZ1",
+  "name": "half of 174.67 buyers is 87 units",
+  "call": "buyer_cap",
+  "args": {
+   "window_buyers": 174.66666666666666,
+   "below": 0,
+   "share": 0.5
+  },
+  "expect": 87,
+  "why": "524 / 24 x 8 = 174.67 buyers; floor(87.33) = 87"
+ },
+ {
+  "id": "SZ2",
+  "name": "45 units at or under the price leave 42",
+  "call": "buyer_cap",
+  "args": {
+   "window_buyers": 174.66666666666666,
+   "below": 45,
+   "share": 0.5
+  },
+  "expect": 42,
+  "why": "30 + 10 listed at or under 1000c and your 5 planned: floor(87.33 - 45) = 42"
+ },
+ {
+  "id": "SZ1",
+  "name": "float dust is ignored",
+  "call": "buyer_cap",
+  "args": {
+   "window_buyers": 15.999999999999998,
+   "below": 0,
+   "share": 0.5
+  },
+  "expect": 8,
+  "why": "16 buyers summed as 15.999... still cap 8"
+ },
+ {
+  "id": "SZ4",
+  "name": "the smaller cap wins",
+  "call": "both_caps",
+  "args": {
+   "buyer": 87,
+   "liquidity": 15
+  },
+  "expect": 15,
+  "why": "min(87, 15)"
+ },
+ {
+  "id": "SZ4",
+  "name": "a buyer cap of 0 posts nothing",
+  "call": "both_caps",
+  "args": {
+   "buyer": 0,
+   "liquidity": 20
+  },
+  "expect": 0,
+  "why": "the stack floor is a ceiling only"
+ },
+ {
+  "id": "SZ4",
+  "name": "never below 0",
+  "call": "both_caps",
+  "args": {
+   "buyer": -3,
+   "liquidity": 5
+  },
+  "expect": 0,
+  "why": "max(0, min(-3, 5))"
+ },
+ {
+  "id": "SZ5",
+  "name": "the ladder from an 8 h post",
+  "call": "ladder",
+  "args": {
+   "first_hours": 8,
+   "max_relists": 2
+  },
+  "expect": [
+   [
+    8,
+    0
+   ],
+   [
+    24,
+    0
+   ],
+   [
+    48,
+    1
+   ],
+   [
+    72,
+    2
+   ]
+  ],
+  "why": "8 h, then 24 h, then 24 h relisted once and twice"
+ },
+ {
+  "id": "SZ5",
+  "name": "no rung repeats a 24 h first",
+  "call": "ladder",
+  "args": {
+   "first_hours": 24,
+   "max_relists": 2
+  },
+  "expect": [
+   [
+    24,
+    0
+   ],
+   [
+    48,
+    1
+   ],
+   [
+    72,
+    2
+   ]
+  ],
+  "why": "a span no longer than the first is left out"
+ },
+ {
+  "id": "SZ6",
+  "name": "a relist that pays",
+  "call": "relist_gate",
+  "args": {
+   "units": 1,
+   "price": 5000,
+   "deposit_24h": 600,
+   "fallback": 1000.0,
+   "max_relists": 2,
+   "margin": 0.1
+  },
+  "expect": true,
+  "why": "4750 - 2 x 600 - 1000 = 2550 >= 475"
+ },
+ {
+  "id": "SZ6",
+  "name": "a relist that does not",
+  "call": "relist_gate",
+  "args": {
+   "units": 1,
+   "price": 2000,
+   "deposit_24h": 600,
+   "fallback": 1000.0,
+   "max_relists": 2,
+   "margin": 0.1
+  },
+  "expect": false,
+  "why": "1900 - 1200 - 1000 = -300 < 190"
+ },
+ {
+  "id": "SZ7",
+  "name": "full value with one relist",
+  "call": "full_post",
+  "args": {
+   "units": 1,
+   "price": 5000,
+   "relists": 1,
+   "deposit_24h": 600
+  },
+  "expect": 4150.0,
+  "why": "5000 x 0.95 - 600"
+ },
+ {
+  "id": "SZ7",
+  "name": "the sale's own deposit is refunded",
+  "call": "full_post",
+  "args": {
+   "units": 3,
+   "price": 1000,
+   "relists": 0,
+   "deposit_24h": 600
+  },
+  "expect": 2850.0,
+  "why": "3 x 1000 x 0.95"
+ }
+]

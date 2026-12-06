@@ -13,8 +13,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ahsync.engine import fees, sellprob
-from ahsync.engine.plan import PlanSettings, SellFacts, alternative, post_chance, post_options
+from ahsync.engine import fees, sellprob, sizing
+from ahsync.engine.plan import PlanSettings, SellFacts, alternative, full_room, post_chance, post_options, \
+    sized_by_buyers
 
 HOUR_MS = 3_600_000
 DAY_MS = 86_400_000
@@ -84,18 +85,23 @@ def replan_missed(anchor_net: float, missed_end_ms: int, qty: int, f: SellFacts,
         peak_tolerance: Config peak_tolerance (0.10).
 
     Returns:
-        The first window passing all three checks, in time order; else a hold.
+        The first window passing all three checks, in time order; else a hold. Sized by buyers (plan.sized_by_buyers,
+        SPEC §3.3.2 Full value, M9) a window is valued in full and is "unlikely to sell" when its buyers can't take
+        the units (full_room), whatever its chance (P10).
     """
     alt = alternative(f)[1] * qty
+    full = sized_by_buyers(f, s)
     tried = []
     for o in post_options(f, now_ms, s):
         if o.window is None or o.window[0] < missed_end_ms or o.window[0] >= week_end_ms:
             continue
-        p = post_chance(f, o.price, qty, o.hours, 0.0, s)
-        e = sellprob.expected_post(p, qty, o.price, alternative(f)[1], fees.deposit_copper(f.vendor_sell, qty, o.duration_h))
+        p = post_chance(f, o.price, qty, o.hours, 0.0, s, (o.at_ms - now_ms) / HOUR_MS)
+        e = sizing.full_post(qty, o.price, 0, 0) if full else sellprob.expected_post(
+            p, qty, o.price, alternative(f)[1], fees.deposit_copper(f.vendor_sell, qty, o.duration_h))
         net = e - f.paid_each * qty
+        unlikely = full_room(f, o, 0.0, now_ms, s) < qty if full else p < min_sell_prob
         failed = ("below the original" if net < (1 - peak_tolerance) * anchor_net
-                  else "unlikely to sell" if p < min_sell_prob
+                  else "unlikely to sell" if unlikely
                   else "not worth it" if e <= alt else "")
         tried.append(Tried(o.window, net, p, failed))
         if not failed:
