@@ -29,6 +29,7 @@ python tools/sold_price_report.py --document <document.json.gz> --out docs/plans
 python tools/hourly_prices_report.py --raw <raw/market folder> --catalog <document.json.gz> --out docs/plans/hourly-prices.md   # sold prices against asks by hour of the day (the 2026-11-21 review; reads raw one snapshot at a time)
 python tools/movers_report.py --history <history.db> --out docs/plans/sudden-movers-report.md --first 2026-11-17 --last 2026-12-03   # sudden movers: the evidence tables over engine/risers (plan MV2; reads the history read-only)
 python tools/carry_check.py --db <history.db> --snapshots <compact store> [--day N]   # the carried lifetimes against a history's rows (run in a Linux container for rows the cloud wrote)
+python tools/history_size_report.py <history.db> [--json]   # bytes per table and index of a history copy, and its free pages (the stability watch, BZ79)
 python -m ahsync.mcp --data-dir <data folder>   # the AI assistant bridge Claude launches (SPEC §3.8; the app's server must be enabled)
 python -m ahsync_app           # the app shell from source: window, tray, setup, per-user folders (needs requirements-app.txt)
 python tools/build.py build 0.0.0   # local build: PyInstaller, then Inno Setup (Windows) or the dmg (macOS); needs requirements-app.txt + pyinstaller

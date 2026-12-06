@@ -118,7 +118,7 @@ def alarms_of(template):
 
 def test_FM70_failures_and_stale_baselines_alarm(template):
     alarms = alarms_of(template)
-    assert len(alarms) == 10
+    assert len(alarms) == 12
     assert any("dead-letter" in d for d in alarms) and any("analyzer failed" in d for d in alarms)
 
 
@@ -220,6 +220,21 @@ def test_FM84_the_history_three_hours_behind_for_three_hours_alarms(template):
         180, 3, "GreaterThanThreshold", "breaching")
     assert behind["Dimensions"] == [{"Name": "market", "Value": "forever.normal.horde.us"}]
     assert behind["AlarmActions"] and behind["OKActions"]
+
+
+def test_FM98_a_history_over_7000_mb_or_under_2000_mb_free_on_ingests_disk_alarms(template):
+    large = next(a for d, a in alarms_of(template).items() if "The history is over 7,000 MB" in d)
+    assert (large["Namespace"], large["MetricName"], large["Statistic"], large["Period"]) == (
+        "WowAuction", "history_file_mb", "Maximum", 3600)
+    assert (large["Threshold"], large["EvaluationPeriods"], large["ComparisonOperator"], large["TreatMissingData"]) == (
+        7000, 1, "GreaterThanThreshold", "notBreaching")
+    disk = next(a for d, a in alarms_of(template).items() if "Under 2,000 MB free" in d)
+    assert (disk["MetricName"], disk["Statistic"], disk["Threshold"], disk["ComparisonOperator"]) == (
+        "ingest_free_disk_mb", "Minimum", 2000, "LessThanThreshold")
+    assert disk["TreatMissingData"] == "notBreaching"                   # only an uploading run reports it
+    for alarm in (large, disk):
+        assert alarm["Dimensions"] == [{"Name": "market", "Value": "forever.normal.horde.us"}]
+        assert alarm["AlarmActions"] and alarm["OKActions"]
 
 
 def test_SEC21_the_analyzer_reads_only_its_stacks_alarms_and_writes_its_own_record(template):
