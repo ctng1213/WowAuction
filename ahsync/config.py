@@ -46,11 +46,16 @@ class MarketSources:
     addresses: Mapping[str, str] = field(default_factory=dict)   # provider -> this market's id there ("" = not used)
 
 
+# The Blizzard feed the user's cloud job publishes, on by default where it exists (SPEC §3.6, SRC21; 2026-12-05).
+FEED_ORIGIN = "https://dtb79di8mf92m.cloudfront.net"
+FEED_SOURCES = {"forever.normal.horde.us": MarketSources("blizzard", ("blizzard",), {"ahf": "", "ahledger": ""})}
+
+
 @dataclass(frozen=True)
 class CloudConfig:
     """Where the published market summaries are (SPEC §2.4, §3.6 [cloud]); empty intel_url = no cloud market."""
 
-    intel_url: str = ""                       # the summaries' origin, https://<distribution>.cloudfront.net
+    intel_url: str = FEED_ORIGIN              # the summaries' origin, https://<distribution>.cloudfront.net
     poll_minutes: int = 15                    # how often AHSync asks for a newer summary, 5-60
 
 
@@ -558,7 +563,10 @@ def write_risk_tolerance(path: Path, value: float) -> None:
 
 
 def market_sources(config: Config, market: str) -> MarketSources:
-    """A market's sources, with defaults: AHF and AHledger under the market's own id, AHledger primary (SRC1, SRC10).
+    """A market's sources, with defaults: the Blizzard feed where it exists, else AHF and AHledger (SRC1, SRC10, SRC21).
+
+    A market with no [sources] table takes FEED_SOURCES' entry while [cloud] intel_url is set, and otherwise
+    AHF and AHledger under its own id with AHledger primary. A written table is read over the latter only.
 
     Args:
         config: The config.
@@ -569,7 +577,8 @@ def market_sources(config: Config, market: str) -> MarketSources:
         use that provider). When the configured primary's address is "", the primary falls back to the first
         ranked source with an address, so Status never follows a source that is never polled.
     """
-    own = config.sources.get(market, MarketSources())
+    default = FEED_SOURCES.get(market, MarketSources()) if config.cloud.intel_url else MarketSources()
+    own = config.sources.get(market, default)
     addresses = {"ahf": market, "ahledger": market, **own.addresses}
     primary = own.primary
     if not addresses.get(primary, primary):
