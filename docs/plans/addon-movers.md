@@ -1,6 +1,6 @@
 # Sudden movers in the addon: plan (2026-12-04)
 
-Status: **AM1–AM3 built (2026-12-05)**; AM4 planned. **Standing approval given by the user 2026-12-05** ("start AM1 now").
+Status: **AM1–AM4 built (2026-12-05)**: the batch is complete. The desktop pre-release waits for the user's go. Still to see in game (P2): the notice's chat links, the hover lines through a tooltip refresh, a click from the AH's Sell view, `/ahp perf`. **Standing approval given by the user 2026-12-05** ("start AM1 now").
 
 Design: **approved by the user 2026-12-04.** The mockup is [docs/mockups/addon-movers.html](../mockups/addon-movers.html). The spec merge covers SPEC §3.5 Sudden movers and The movers, §4.3's tab table, tooltip order and Movers, §5's layout, §7 and §8.5, plus ARCHITECTURE §2. The pending scenarios are RS25, EX28, A115–A120, TT53, UI33 and FM94. The previous batch, which built the dashboard page and the rule, is [sudden-movers.md](sudden-movers.md). Its decisions stand, and this plan does not restate them. **The standing approval for this batch is the user's to give** when this plan is committed. Until then, nothing below is executed.
 
@@ -152,5 +152,5 @@ Taken during AM3 (2026-12-05, Opus):
 ## 4. Risks
 
 - **An older addon with a newer AHSync** sees FM35's message until both update (S6). The same release ships both halves.
-- **Tab width** at 560 px (P1). There is a fallback.
+- **Tab width** at 560 px (P1). Resolved in AM3 by C1: Details and Min chance left the tab row.
 - **Notice noise.** If a typical account holds many movers, two lines of 3 names each may feel loud. The off switch exists. Revisit after a week of use.
