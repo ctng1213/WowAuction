@@ -39,7 +39,6 @@ MARKET_FILE = "MarketIntelligence.lua"
 PLAN_FILE = "PortfolioPlan.lua"
 ATTEMPTS = 3
 RETRY_WAIT_S = 5               # 3 attempts, 5 s apart: 10 s in all (SPEC §5.2)
-SCAN_DAYS_MS = 7 * 86_400_000  # targeted scans this recent put an item on the shortlist (EX1)
 MAX_MARKET_BYTES = 3 * 1024 * 1024   # 3 MB since M33b (the user, 2026-11-08; 2 MB before: SPEC §3.1.2)
 MAX_PLAN_BYTES = 200 * 1024
 HOUR_MS = 3_600_000
@@ -94,24 +93,23 @@ def write_atomic(path: Path, text: str, sleep: Callable[[float], None],
     return False
 
 
-def shortlist(db: Database, market: str, now_ms: int) -> set[int]:
+def shortlist(db: Database, market: str) -> set[int]:
     """The items whose full curve the addon needs (SPEC §3.5 tier 2, EX1).
 
     Args:
         db: Database.
         market: Market id.
-        now_ms: Now; targeted scans of the last 7 days count.
 
     Returns:
         Item keys: what you hold, your recipes' products and reagents, open plan actions,
-        desktop list rows, items in your partial scans of the last 7 days, and every cooldown catalog item.
+        desktop list rows and every cooldown catalog item. No scan adds anything: a partial scan is a full
+        scan cut short, so it covers a random part of the AH (EX1).
     """
     char_ids = [c for c, _ in db.characters_in(market)]
     keys = {key for _, _, key, _, _ in db.holdings(char_ids)}
     for recipe in db.known_recipes(char_ids):
         keys |= {key for key, _ in recipe.reagents} | ({recipe.product} if recipe.product is not None else set())
     keys |= {row[3] for row in db.open_actions(char_ids)}
-    keys |= db.partial_scan_keys(market, now_ms - SCAN_DAYS_MS)
     stored = db.view("disenchant", market)
     if stored is not None:
         keys |= {row["key"] for row in stored[0].get("rows", []) if "key" in row}
@@ -215,7 +213,7 @@ def export_market(db: Database, cfg: Config, now_ms: int, sleep: Callable[[float
         if intels:
             log.warning("no %s folder; run tools/deploy.py, then restart WoW", folder)
         return False
-    shortlists = {i.market: shortlist(db, i.market, now_ms) for i in intels}
+    shortlists = {i.market: shortlist(db, i.market) for i in intels}
     char_markets = {c: m for c, _, _, m, _ in db.characters() if m is not None}
     vendor = vendor_prices(db)
     items = db.items()
