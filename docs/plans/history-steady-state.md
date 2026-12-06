@@ -1,6 +1,6 @@
 # Cloud history: a steady-state size (2026-12-06)
 
-Status: **M0 built** (the stability watch: BZ79, FM98; SPEC §2.4). M1 onward are proposed and wait for the user's decisions in §4.
+Status: **M0 built and deployed** 2026-12-06 (the stability watch: BZ79, FM98; SPEC §2.4). **M1 measured** 2026-12-06 (§6). M2 onward wait for the user's decisions in §4.
 
 ## 1. Goal
 
@@ -72,3 +72,49 @@ Proposed milestones after M0:
 - **Dashboard:** one row graphs the sizes.
 - **Tool:** `tools/history_size_report.py` breaks down a downloaded copy.
 - **Not built:** a growth-rate alarm. The stability check reads the dashboard's live MB over 30 days.
+
+## 6. M1: the packed day rows, measured (2026-12-06)
+
+A prototype packed the live copy's `candles_h1` and `sales_h1` into one row per (item, UTC day). It ran on the copy only; no repository code changed.
+
+**The format:**
+- Each table becomes `(market id, key, day[, source id], data)`, `WITHOUT ROWID`, with integer ids for the market and the source.
+- A candle day holds a varint mask of the hours present, then runs of equal `(close, qty)`. One price per hour is enough because the cloud's candles have open = high = low = close on every row (checked across all 15.2M rows).
+- A sales day holds three varint masks: hours observed, hours with sales, and hours whose rate is a whole number. Then come the non-zero values, whole numbers as varints and the rest as 8-byte doubles. A "0 sold" hour stays distinct from an unobserved one: it is in the first mask and not the second.
+
+**Results:**
+
+| | Today's rows | Packed, binary | Packed, JSON |
+|---|---|---|---|
+| Hourly candles + sales, 29.9 days | 1,989 MB | **126 MB** (55 + 72), 15.8× smaller | 292 MB, 6.8× smaller |
+| Round trip | | all 15,184,043 candles and 16,482,025 sales exact; floats bit-for-bit | size only |
+| Bulk read of the whole window (`market_history`'s two hourly queries) | 22.7 s | **15.9 s**, decoded to the same tuples | |
+| Ingest's write of one snapshot (28,222 candles, 30,363 sales; read, change and rewrite each day row) | small | **1.25 s** (0.88 s on a new day) | |
+
+The M1 targets were at least 8× smaller, a read within +10% and identical output. All three are met: the decoded rows equal the original query's rows, so `analyze_market` reads identical input.
+
+**What it changes in the steady state:** the hourly tables cost about 4.2 MB a day instead of 66.6. The projection in §2 becomes:
+
+| Hourly window | Hourly tables | Live total | Headroom against ~9,000 MB |
+|---|---|---|---|
+| 45 days (today's rows) | 3,000 | ~5,650 | 37% |
+| 45 days, packed | 190 | ~2,840 | 68% |
+| 63 days, packed | 265 | ~2,920 | 68% |
+| 90 days, packed (the rollup retired) | 380 | ~3,030 | 66% |
+
+At twice today's items, the 90-day packed history would be about 6,000 MB, still under the alarm. After packing, the largest parts are the daily tables (~1,650 MB, option F) and `sold_prices_h1` (525 MB, text per hour, a candidate for the same packing).
+
+**Not measured yet:**
+- The desktop's sources (`ahf`, `local`, `ahledger`), whose candles may have open, high and low different from close.
+- `replace_sales_hours`' range rewrite.
+- The MCP's ad-hoc SQL over the packed form (decision 3).
+- Memory during the bulk read in the cloud.
+
+M2 covers these.
+
+**Recommendations for the decisions in §4:**
+1. A.
+2. 90 days.
+3. Binary, with a view or MCP helper for ad-hoc reads (JSON is 2.3× larger for no reader gain).
+4. One schema, with a full OHLC form for sources that need it.
+5. Convert on the Lambda soon. Today the old and new files fit together, about 4.7 + 2.8 GB.
