@@ -360,7 +360,7 @@ def units_below(f: SellFacts, price: int, after_h: float) -> float:
 
 
 def post_chance(f: SellFacts, price: int, qty: int, hours: Sequence[int], own_ahead: float,
-                s: PlanSettings) -> float:
+                s: PlanSettings, after_h: float = 0.0) -> float:
     """P that qty units posted at price sell over the window's hours (SPEC §3.3.2).
 
     Your own units already planned for the same window are ahead of you in the queue.
@@ -372,6 +372,8 @@ def post_chance(f: SellFacts, price: int, qty: int, hours: Sequence[int], own_ah
         hours: The window's clock hours.
         own_ahead: Your units already planned for this window.
         s: Settings.
+        after_h: Hours from now to the post: only the listings still up then are ahead of it, as units_below
+            counts them (P36); 0 for posting now.
 
     Returns:
         P' in [0, 1]: the simulation, averaged over the demand spread for busy gear (P31, P32), its
@@ -383,7 +385,8 @@ def post_chance(f: SellFacts, price: int, qty: int, hours: Sequence[int], own_ah
         p = sellprob.default_chance(price, sellprob.cheapest_other(f.book, f.cur), s.default_sell_prob,
                                     s.default_sell_prob_cheapest)
         return _with_record(f, p, s)
-    ahead = sellprob.ahead_of(competitors(f), price, f.cur, f.cur_qty)
+    ahead = tuple(c for c in sellprob.ahead_of(competitors(f), price, f.cur, f.cur_qty)
+                  if sellprob.BAND_MIDPOINT_H.get(c.band, math.inf) > after_h)
     if own_ahead:
         ahead = ahead + (sellprob.Competitor(price, own_ahead, 0),)
     u = s.default_undercut_share if f.undercut_share is None else f.undercut_share
@@ -494,7 +497,7 @@ def choose_option(opts: Sequence[PostOption], scored: Sequence[tuple[int, float,
     return best
 
 
-def _best_post(f: SellFacts, opts: list[PostOption], used: list[float], qty: int,
+def _best_post(f: SellFacts, opts: list[PostOption], used: list[float], qty: int, now_ms: int,
                s: PlanSettings, value: OptionValue | None = None) -> tuple[int, float, float] | None:
     """The best option for one more stack, within its window's cap (choose_option, R26).
 
@@ -503,6 +506,7 @@ def _best_post(f: SellFacts, opts: list[PostOption], used: list[float], qty: int
         opts: The post options.
         used: Units already planned per option.
         qty: The stack.
+        now_ms: Now: a later window's queue holds only the listings still up at its post time (P36).
         s: Settings.
         value: choose_option's value; None for the expected value.
 
@@ -513,7 +517,7 @@ def _best_post(f: SellFacts, opts: list[PostOption], used: list[float], qty: int
     for i, o in enumerate(opts):
         if used[i] + qty > o.cap:
             continue
-        p = post_chance(f, o.price, qty, o.hours, used[i], s)
+        p = post_chance(f, o.price, qty, o.hours, used[i], s, (o.at_ms - now_ms) / HOUR_MS)
         deposit = fees.deposit_copper(f.vendor_sell, qty, o.duration_h)
         scored.append((i, sellprob.expected_post(p, qty, o.price, max(alternative(f)[1], 0.0), deposit), p))
     return choose_option(opts, scored, s, value)
@@ -616,7 +620,7 @@ def _best_full(run: ItemRun, used: list[float], qty: int) -> StackChoice | None:
         return None
     i, o = best[0], opts[best[0]]
     units = room[i]
-    p = post_chance(f, o.price, units, o.hours, used[i], s)
+    p = post_chance(f, o.price, units, o.hours, used[i], s, (o.at_ms - run.now_ms) / HOUR_MS)
     return StackChoice("", units, i, sizing.full_post(units, o.price, 0, 0), p, value_kind="full")
 
 
@@ -833,7 +837,7 @@ def _stack_post(run: ItemRun, used: list[float], qty: int) -> StackChoice | None
     """
     f, opts, s = run.f, run.opts, run.s
     if not sized_by_buyers(f, s):
-        best = _best_post(f, list(opts), used, qty, s, run.value)
+        best = _best_post(f, list(opts), used, qty, run.now_ms, s, run.value)
         if best is None or best[1] / qty <= alternative(f)[1]:
             return None
         return StackChoice("", qty, best[0], best[1], best[2])

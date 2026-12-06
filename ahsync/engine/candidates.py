@@ -561,7 +561,7 @@ def _later_batches(f: SellFacts, o: PostOption, price: int, ahead: float, run: R
     while used + f.ref_stack <= o.cap and (most is None or len(out) < most):
         if full and full_room(f, o, used, run.now_ms, run.s) < f.ref_stack:
             break
-        p = post_chance(f, o.price, f.ref_stack, o.hours, used, run.s)
+        p = post_chance(f, o.price, f.ref_stack, o.hours, used, run.s, (o.at_ms - run.now_ms) / HOUR_MS)
         e = sizing.full_post(f.ref_stack, o.price, 0, 0) if full else sellprob.expected_post(
             p, f.ref_stack, o.price, alt, fees.deposit_copper(f.vendor_sell, f.ref_stack, o.duration_h))
         if e / f.ref_stack <= alt or not pays(e, price * f.ref_stack, run.fs.min_flip_margin):

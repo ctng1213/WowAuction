@@ -17,7 +17,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from ahsync.engine import buy_timing, craft, fees, sellprob, sizing
-from ahsync.engine.plan import OptionValue, PlanAction, PlanSettings, PostOption, SellFacts, alternative, \
+from ahsync.engine.plan import HOUR_MS, OptionValue, PlanAction, PlanSettings, PostOption, SellFacts, alternative, \
     choose_option, full_room, post_chance, post_options, sized_by_buyers, window_id
 
 STEP_MS = 60_000      # chain steps a minute apart, so their order shows in time
@@ -74,7 +74,7 @@ def best_sale(f: SellFacts, opts: list[PostOption], ledger: dict, units: int,
         used = ledger.get((f.key, window_id(o)), 0.0)
         if used + units > o.cap or (full and full_room(f, o, used, now_ms, s) < units):
             continue
-        p = post_chance(f, o.price, units, o.hours, used, s)
+        p = post_chance(f, o.price, units, o.hours, used, s, (o.at_ms - now_ms) / HOUR_MS)
         if full:
             scored.append((i, sizing.full_post(units, o.price, 0, 0), p))
             continue

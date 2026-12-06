@@ -138,6 +138,15 @@ def test_your_own_planned_units_are_ahead_of_you_and_the_book_counts():
     assert sellprob.ahead_of([(40, 5.0, 4)], 45, None, None)
 
 
+def test_P36_a_later_windows_queue_holds_only_the_listings_still_up_at_its_start():
+    f = linen(book=((40, 5, 4, 1),))                                    # band 4: leaves at 16 h
+    day = list(range(24))
+    assert [plan.post_chance(f, 45, 20, day, 0, S, h) for h in (0.0, 10.0, 20.0)] == [0.75, 0.75, 1.0]
+    assert plan.units_below(f, 45, 20.0) == 0                           # what full_room counts there
+    blind = linen(book=None, cur=40, cur_qty=5)                         # no book: the block's band is unknown
+    assert plan.post_chance(blind, 45, 20, day, 0, S, 20.0) == 0.75
+
+
 def random_world(rng):
     """Random lots of one item on up to three characters, and its facts."""
     stack = rng.choice([1, 5, 20])

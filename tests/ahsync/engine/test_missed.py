@@ -40,7 +40,7 @@ def chances(monkeypatch):
     """Fix each window's chance to sell by weekday, so every expected value is hand-checkable."""
     by_day = {WED: 1.0, THU: 1.0}
 
-    def chance(f, price, qty, hours, ahead, s):
+    def chance(f, price, qty, hours, ahead, s, after_h=0.0):
         """The chance of the window these hours end in."""
         return by_day[(hours[-1] // 24 + 3) % 7]
     monkeypatch.setattr(missed, "post_chance", chance)
@@ -109,7 +109,7 @@ def random_miss(rng):
 
 def test_PL3_a_replacement_is_close_to_the_original_likely_to_sell_and_this_week_or_it_is_a_hold(monkeypatch):
     for i, (f, anchor, by_day) in enumerate(cases(SEED_PL3, random_miss, 500)):
-        monkeypatch.setattr(missed, "post_chance", lambda f, price, qty, hours, ahead, s: by_day[(hours[-1] // 24 + 3) % 7])
+        monkeypatch.setattr(missed, "post_chance", lambda f, price, qty, hours, ahead, s, after_h=0.0: by_day[(hours[-1] // 24 + 3) % 7])
         r = missed.replan_missed(anchor, at(TUE, 23), 1, f, at(TUE, 23) + 60_000, WEEK_END, S, 0.5, 0.10)
         if r.kind == "post":
             assert r.net >= 0.9 * anchor and r.p >= 0.5 and at(TUE, 23) <= r.window[0] < WEEK_END, (SEED_PL3, i)
