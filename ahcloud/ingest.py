@@ -65,9 +65,20 @@ REBUILD_REPLAY_MS = RETENTION_DAYS * DAY_MS + DAY_MS + LIFETIME_LOOKBACK_MS
 REFUSED = "refused_snapshots"           # meta key: snapshot times refused whole, never tried again (FM74)
 EMPTY = "empty_snapshots"               # meta key: empty-house snapshot times (BZ5), ingested as nothing, never pending
                                         # again (BZ62; they leave no scans row)
+MB = 1_000_000                          # the size metrics' unit, decimal megabytes (SPEC §2.4 Alerts, BZ79)
 WORKDIR = Path("/tmp/ahcloud-ingest")   # Lambda's ephemeral disk; emptied by every run that downloads
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class HistorySize:
+    """The history's size after a run's upload, for the stability watch (SPEC §2.4 Alerts, BZ79)."""
+
+    file_mb: int                        # the database file as uploaded, whole MB (decimal)
+    live_mb: int                        # its pages in use (page count less the free list), whole MB
+    free_disk_mb: int                   # free space on the run's disk after the upload, whole MB
+    items: int                          # items with a price in the 24 h up to the newest snapshot
 
 
 @dataclass(frozen=True)
@@ -82,6 +93,7 @@ class IngestOutcome:
     lag_ms: int = 0                     # the newest raw minus the newest snapshot ingested or refused (FM84)
     rebuilding_until_ms: int | None = None
     profile: str = field(default="", compare=False)   # the run's profile line (BZ64), printed by the caller
+    size: HistorySize | None = field(default=None, compare=False)   # None when nothing was uploaded (BZ79)
 
 
 @dataclass(frozen=True)
@@ -217,8 +229,9 @@ def _profiled(outcome: IngestOutcome, profile: Profile) -> IngestOutcome:
     Returns:
         The outcome, its `profile` set to the line (outcome and snapshot count only; no key or name).
     """
+    sizes = {} if outcome.size is None else {"file_mb": outcome.size.file_mb, "live_mb": outcome.size.live_mb}
     return replace(outcome, profile=profile.line(outcome=outcome.state, snapshots=outcome.ingested,
-                                                 refused=outcome.refused, pending=outcome.pending))
+                                                 refused=outcome.refused, pending=outcome.pending, **sizes))
 
 
 def _pending(db: Database, data: Store, market: str, last: int) -> tuple[list[str], int | None]:
@@ -285,7 +298,28 @@ def _ingest(db: Database, data: Store, client: BlizzardClient, market: str, run:
     with run.profile.stage("upload"):
         _write_back(db, data, market, store, run, written, last)
         write_state(data, outcome, seen, run.clock.now_ms(), run.started_ms)
-    return outcome
+    return replace(outcome, size=measure_size(db, market, run.workdir, last))
+
+
+def measure_size(db: Database, market: str, workdir: Path, last: int) -> HistorySize:
+    """The history's size, free disk and item count, read after the upload (SPEC §2.4 Alerts, BZ79).
+
+    Args:
+        db: The history, checkpointed by the upload, with no transaction open.
+        market: Market id.
+        workdir: The run's folder, on the disk the history lives on.
+        last: The history's newest snapshot, UTC ms (0 when there is none).
+
+    Returns:
+        The sizes in whole decimal MB, and the items priced in the 24 h up to `last`.
+    """
+    page_size = db.conn.execute("PRAGMA page_size").fetchone()[0]
+    pages = db.conn.execute("PRAGMA page_count").fetchone()[0]
+    free_pages = db.conn.execute("PRAGMA freelist_count").fetchone()[0]
+    items = db.conn.execute("SELECT COUNT(*) FROM current WHERE market = ? AND src = ? AND at > ?",
+                            (market, SRC, last - DAY_MS)).fetchone()[0]
+    return HistorySize(db.path.stat().st_size // MB, (pages - free_pages) * page_size // MB,
+                       shutil.disk_usage(workdir).free // MB, items)
 
 
 def _ingest_batch(db: Database, data: Store, market: str, store: SnapshotStore,
@@ -606,7 +640,9 @@ def ingest_pending(db: Database, data: Store, store: SnapshotStore, market: str,
 
 
 def emit_outcome(market: str, outcome: IngestOutcome, now_ms: int) -> None:
-    """The run's metrics: its outcome, the history's lag behind the raw in minutes (FM84) and any refusal.
+    """The run's metrics: its outcome, the history's lag behind the raw in minutes (FM84), any refusal, and the
+    history's size when the run uploaded it (BZ79: `history_file_mb`, `history_live_mb`, `ingest_free_disk_mb`,
+    `history_items`; FM98 alarms on the first two of those).
 
     Args:
         market: Market id.
@@ -618,6 +654,11 @@ def emit_outcome(market: str, outcome: IngestOutcome, now_ms: int) -> None:
     aws.metric("history_lag_minutes", outcome.lag_ms // MINUTE_MS, dims, now_ms)
     if outcome.refused:
         aws.metric("ingest_refused", outcome.refused, dims, now_ms)
+    if outcome.size is not None:
+        aws.metric("history_file_mb", outcome.size.file_mb, dims, now_ms)
+        aws.metric("history_live_mb", outcome.size.live_mb, dims, now_ms)
+        aws.metric("ingest_free_disk_mb", outcome.size.free_disk_mb, dims, now_ms)
+        aws.metric("history_items", outcome.size.items, dims, now_ms)
 
 
 def handler(event: Any, context: Any) -> dict:

@@ -28,8 +28,9 @@ TIMEOUTS_S = {"collector": 120, "ingest": 900, "analyzer": 900}   # the stack te
 RUN_AMBER_PCT, RUN_RED_PCT = 66, 90                  # CS6: amber from 66%, red over 90%
 WEEK_BLOCKS = 12                                     # 84 days, inside the document's 90-day coverage (CS8)
 # The stack's alarms, each named "<stack>-<id>" (infra/market_stack.py), asked for by those names (SEC21).
-ALARM_IDS = ("CollectorErrors", "NoNewSnapshot", "IngestErrors", "IngestSlowRun", "HistoryBehind", "AnalyzerErrors",
-             "AnalyzerDeadLettersWaiting", "NoDailyBaselines", "NoMarketSummary", "AnalyzerSlowRun")
+ALARM_IDS = ("CollectorErrors", "NoNewSnapshot", "IngestErrors", "IngestSlowRun", "HistoryBehind", "HistoryLarge",
+             "IngestDiskLow", "AnalyzerErrors", "AnalyzerDeadLettersWaiting", "NoDailyBaselines", "NoMarketSummary",
+             "AnalyzerSlowRun")
 ERROR_ALARMS = (("CollectorErrors", "collector"), ("IngestErrors", "ingest"), ("AnalyzerErrors", "analyzer"))
 DEAD_LETTERS = "AnalyzerDeadLettersWaiting"
 FUNCTION_LABELS = {"collector": "collector", "ingest": "Ingest", "analyzer": "analyzer"}

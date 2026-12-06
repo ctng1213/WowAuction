@@ -10,6 +10,8 @@ from constructs import Construct
 
 METRIC_NAMESPACE = "WowAuction"      # ahcloud.aws.NAMESPACE, as in market_stack
 WIDTH = 24                           # a dashboard row's width in grid units
+HISTORY_LARGE_MB = 7_000             # the history file this large alarms (FM98; infra.market_stack)
+ONE_COPY_MB = 9_000                  # about the largest history one copy fits on Ingest's 10 GiB disk (SPEC §2.4)
 LOG_QUERY = ("fields @timestamp, @message", "filter @message like /WARNING|ERROR/", "sort @timestamp desc",
              "limit 50")
 # The runs' profile lines (BZ64, BZ65): JSON, so Logs Insights finds their fields; newest first
@@ -29,18 +31,19 @@ def dashboard_name(market: str) -> str:
     return "WowAuction-" + market.replace(".", "-")
 
 
-def market_metric(market: str, name: str) -> cloudwatch.Metric:
-    """One of the functions' count metrics for a market, summed per hour.
+def market_metric(market: str, name: str, statistic: str = "Sum") -> cloudwatch.Metric:
+    """One of the functions' metrics for a market, per hour.
 
     Args:
         market: Market id (the metric's dimension).
         name: Metric name, e.g. "snapshot_written".
+        statistic: How an hour's values combine: "Sum" for counts, "Maximum" or "Minimum" for sizes.
 
     Returns:
         The metric, labelled with its name.
     """
     return cloudwatch.Metric(namespace=METRIC_NAMESPACE, metric_name=name, dimensions_map={"market": market},
-                             period=Duration.hours(1), statistic="Sum", label=name)
+                             period=Duration.hours(1), statistic=statistic, label=name)
 
 
 def function_widgets(title: str, function: lambda_.Function, timeout: Duration) -> list[cloudwatch.IWidget]:
@@ -65,6 +68,28 @@ def function_widgets(title: str, function: lambda_.Function, timeout: Duration) 
         left=[function.metric_duration(period=hour, statistic="Maximum", label="duration max")],
         left_annotations=[cloudwatch.HorizontalAnnotation(value=timeout.to_milliseconds(), label="timeout")])
     return [runs, duration]
+
+
+def size_widgets(market: str) -> list[cloudwatch.IWidget]:
+    """The history's size against Ingest's disk, and the items it prices, for the stability watch (BZ79, FM98).
+
+    Args:
+        market: Market id.
+
+    Returns:
+        Two half-width graphs: the file and live MB with the alarm and the disk's limit marked, and the free disk
+        beside the items priced.
+    """
+    size = cloudwatch.GraphWidget(
+        title="History size (MB)", width=WIDTH // 2,
+        left=[market_metric(market, "history_file_mb", "Maximum"), market_metric(market, "history_live_mb", "Maximum")],
+        left_annotations=[cloudwatch.HorizontalAnnotation(value=HISTORY_LARGE_MB, label="alarm"),
+                          cloudwatch.HorizontalAnnotation(value=ONE_COPY_MB, label="one copy's limit")])
+    disk = cloudwatch.GraphWidget(
+        title="Ingest free disk (MB) and items priced", width=WIDTH // 2,
+        left=[market_metric(market, "ingest_free_disk_mb", "Minimum")],
+        right=[market_metric(market, "history_items", "Maximum")])
+    return [size, disk]
 
 
 def add_dashboard(scope: Construct, market: str, alarms: list[cloudwatch.Alarm],
@@ -99,6 +124,7 @@ def add_dashboard(scope: Construct, market: str, alarms: list[cloudwatch.Alarm],
                                                                        label="waiting")]),
         cloudwatch.GraphWidget(title="Warnings per hour", width=WIDTH // 2, left=[
             market_metric(market, name) for name in ("ingest_refused", "hourly_no_base", "mismatch")])])
+    rows.append(size_widgets(market))
     rows.append([cloudwatch.LogQueryWidget(title="Analyzer and Ingest warnings and errors", width=WIDTH, height=8,
                                            log_group_names=[group.log_group_name for group in log_groups],
                                            query_lines=list(LOG_QUERY))])

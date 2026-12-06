@@ -39,7 +39,7 @@ from aws_cdk import (
 )
 from constructs import Construct
 
-from infra.dashboard import METRIC_NAMESPACE, add_dashboard
+from infra.dashboard import HISTORY_LARGE_MB, METRIC_NAMESPACE, add_dashboard
 
 # The services this stack bills, as Cost Explorer names them, so the budget measures WowAuction alone and other
 # resources in the account can't trip it (the user, 2026-11-06; the account's own budget watches everything).
@@ -53,6 +53,22 @@ EPHEMERAL_GIB = 10
 INGEST_TIMEOUT = Duration.minutes(15)
 SLOW_RUN = Duration.minutes(12)        # the analyzer and Ingest duration alarms (FM80)
 HISTORY_BEHIND_MINUTES = 180           # the history this far behind the raw, for 3 hours, alarms (FM84)
+DISK_LOW_MB = 2_000                    # Ingest's disk this empty after an upload alarms (FM98)
+
+
+def size_metric(market: str, name: str, statistic: str) -> cloudwatch.Metric:
+    """One of Ingest's size metrics for an alarm, per hour, unlabelled (a label makes the alarm a metric query; FM98).
+
+    Args:
+        market: Market id (the metric's dimension).
+        name: Metric name, e.g. "history_file_mb".
+        statistic: "Maximum" or "Minimum" over the hour.
+
+    Returns:
+        The metric.
+    """
+    return cloudwatch.Metric(namespace=METRIC_NAMESPACE, metric_name=name, period=Duration.hours(1),
+                             dimensions_map={"market": market}, statistic=statistic)
 
 
 @dataclass(frozen=True)
@@ -305,13 +321,14 @@ class MarketStack(Stack):
         return alarms
 
     def _ingest_alarms(self, config: MarketConfig) -> list[cloudwatch.Alarm]:
-        """Ingest failing, running long, or the history falling behind the raw (SPEC §2.4 Alerts; FM85, FM84).
+        """Ingest failing, running long, the history falling behind the raw, or outgrowing the disk (SPEC §2.4 Alerts;
+        FM85, FM84, FM98).
 
         Args:
             config: The market's settings.
 
         Returns:
-            The three alarms, each emailing on ALARM and on OK.
+            The five alarms, each emailing on ALARM and on OK.
         """
         errors = self.ingest.metric_errors(period=Duration.hours(1), statistic="Sum").create_alarm(
             self, "IngestErrors", alarm_name=self._alarm_name("IngestErrors"), threshold=1, evaluation_periods=1,
@@ -332,11 +349,35 @@ class MarketStack(Stack):
             comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
             treat_missing_data=cloudwatch.TreatMissingData.BREACHING,
             alarm_description="History more than 3 hours behind the raw, for 3 hours (FM84)")
+        large, disk = self._size_alarms(config)
         action = cw_actions.SnsAction(self.alerts)
-        for alarm in (errors, slow, behind):
+        for alarm in (errors, slow, behind, large, disk):
             alarm.add_alarm_action(action)
             alarm.add_ok_action(action)
-        return [errors, slow, behind]
+        return [errors, slow, behind, large, disk]
+
+    def _size_alarms(self, config: MarketConfig) -> tuple[cloudwatch.Alarm, cloudwatch.Alarm]:
+        """The history file over HISTORY_LARGE_MB, or Ingest's disk under DISK_LOW_MB after an upload (FM98).
+
+        Only a run that uploads reports the sizes, so an hour without them is not a breach.
+
+        Args:
+            config: The market's settings.
+
+        Returns:
+            (the size alarm, the disk alarm), without actions.
+        """
+        large = size_metric(config.market, "history_file_mb", "Maximum").create_alarm(
+            self, "HistoryLarge", alarm_name=self._alarm_name("HistoryLarge"), threshold=HISTORY_LARGE_MB,
+            evaluation_periods=1, comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+            treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
+            alarm_description="The history is over 7,000 MB; one copy fits about 9,000 MB of Ingest's disk (FM98)")
+        disk = size_metric(config.market, "ingest_free_disk_mb", "Minimum").create_alarm(
+            self, "IngestDiskLow", alarm_name=self._alarm_name("IngestDiskLow"), threshold=DISK_LOW_MB,
+            evaluation_periods=1, comparison_operator=cloudwatch.ComparisonOperator.LESS_THAN_THRESHOLD,
+            treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
+            alarm_description="Under 2,000 MB free on Ingest's disk after an upload (FM98)")
+        return large, disk
 
     def _no_summary_alarm(self, config: MarketConfig) -> cloudwatch.Alarm:
         """The alarm for 3 hours without a published market summary, hourly or daily (SPEC §2.4 Alerts, FM77).

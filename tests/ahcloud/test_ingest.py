@@ -13,7 +13,7 @@ import pytest
 from ahcloud import ingest
 from ahcloud.daily import run_daily
 from ahcloud.ingest import (COMPACT_DAYS, DB_KEY, EMPTY, LAST_INGESTED, REBUILD_REPLAY_MS, REBUILDING, REFUSED, STATE_KEY,
-                            compact_prefix, key_time_ms, read_state, run_ingest)
+                            compact_prefix, emit_outcome, key_time_ms, read_state, run_ingest)
 from ahcloud.publish import read_latest
 from ahcloud.store import LocalStore, PreconditionFailed
 from ahsync.collect.blizzard import raw_envelope, raw_key
@@ -464,7 +464,10 @@ def test_the_handler_reports_its_outcome_and_the_historys_lag(tmp_path, monkeypa
     monkeypatch.setattr(ingest.aws, "metric", lambda name, value, dims, now: metrics.append((name, value)))
     result = ingest.handler({}, None)
     assert (result["mode"], result["state"], result["ingested"], result["pending"]) == ("scheduled", "ingested", 12, 2)
-    assert metrics == [("ingest_ingested", 1), ("history_lag_minutes", 120)]
+    names = [name for name, _ in metrics]
+    assert names == ["ingest_ingested", "history_lag_minutes", "history_file_mb", "history_live_mb",
+                     "ingest_free_disk_mb", "history_items"]
+    assert metrics[:2] == [("ingest_ingested", 1), ("history_lag_minutes", 120)]
     assert ingest.handler({"mode": "rebuild"}, None)["mode"] == "rebuild"
 
 
@@ -546,6 +549,28 @@ def test_BZ64_each_ingest_run_profiles_its_stages_in_one_log_line(tmp_path):
     text = json.dumps(full) + json.dumps(early)
     assert M not in text and "raw/" not in text and "state/" not in text      # no key, market or bucket
     assert "profile" not in data.get(STATE_KEY).data.decode()                  # not in the state file
+
+
+def test_BZ79_a_run_that_uploads_reports_the_historys_size_its_free_disk_and_its_items(tmp_path, monkeypatch):
+    monkeypatch.setattr(ingest, "MB", 1)                                          # bytes, so a tiny history shows
+    data, _ = stores(tmp_path, (A_MS, SNAP_A))
+    outcome = ingest_run(data, tmp_path)
+    size = outcome.size
+    assert size.file_mb == len(data.get(DB_KEY).data)                             # the file as uploaded
+    assert 0 < size.live_mb <= size.file_mb and size.free_disk_mb > 0
+    assert size.items == 2                                                        # Linen and the Spaulders
+    line = json.loads(outcome.profile)
+    assert (line["file_mb"], line["live_mb"]) == (size.file_mb, size.live_mb)
+    metrics = []
+    monkeypatch.setattr(ingest.aws, "metric", lambda name, value, dims, now: metrics.append((name, value, dims)))
+    emit_outcome(M, outcome, NOW)
+    assert ("history_file_mb", size.file_mb, {"market": M}) in metrics
+    assert ("history_items", 2, {"market": M}) in metrics
+    quiet = ingest_run(data, tmp_path)                                           # nothing new: nothing uploaded
+    assert quiet.state == "up_to_date" and quiet.size is None and "file_mb" not in json.loads(quiet.profile)
+    metrics.clear()
+    emit_outcome(M, quiet, NOW)
+    assert [name for name, _, _ in metrics] == ["ingest_up_to_date", "history_lag_minutes"]
 
 
 def test_FM91_ingest_uploads_its_working_file_checkpointed_and_never_a_second_copy(tmp_path):
