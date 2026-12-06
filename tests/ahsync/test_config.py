@@ -398,9 +398,10 @@ def test_SEC16_the_cloud_table_takes_an_https_origin_and_a_bounded_poll(tmp_path
     config = parse_config(text, {}, tmp_path)
     assert config.cloud == CloudConfig("https://dtb79di8mf92m.cloudfront.net", 30)
     assert is_cloud_market(config, "forever.normal.horde.us")
-    assert not is_cloud_market(Config(), "forever.normal.horde.us")                     # no [cloud]: no cloud market
+    no_cloud = parse_config('[cloud]\nintel_url = ""\n', {}, tmp_path)
+    assert not is_cloud_market(no_cloud, "forever.normal.horde.us")                     # intel_url "": no cloud market
     no_rank = parse_config('[cloud]\nintel_url = "https://x.cloudfront.net"\n', {}, tmp_path)
-    assert not is_cloud_market(no_rank, "forever.normal.horde.us")                      # blizzard not ranked
+    assert not is_cloud_market(no_rank, "forever.pvp.horde.us")                         # blizzard not ranked
     for bad, message in (('[cloud]\nintel_url = "http://x.net"\n', "https://<host>"),
                          ('[cloud]\nintel_url = "https://x.net/intel"\n', "nothing after the host"),
                          ('[cloud]\nintel_url = "https://user:pw@x.net"\n', "https://<host>"),
@@ -409,4 +410,26 @@ def test_SEC16_the_cloud_table_takes_an_https_origin_and_a_bounded_poll(tmp_path
                          ('[cloud]\nbucket = "x"\n', "bucket is not a known setting")):
         with pytest.raises(ConfigError, match=message):
             parse_config(bad, {}, tmp_path)
-    assert parse_config('[cloud]\nintel_url = ""\n', {}, tmp_path).cloud == CloudConfig()
+    assert parse_config('[cloud]\nintel_url = ""\n', {}, tmp_path).cloud == CloudConfig("")
+
+
+def test_SRC21_the_blizzard_feed_is_the_default_where_it_exists(tmp_path):
+    from ahsync.app.setup import SetupRequest, config_text
+    from ahsync.config import is_cloud_market, market_sources
+    market = "forever.normal.horde.us"
+    written = config_text(SetupRequest("C:/WoW/_forever_", "normal", "horde", True))
+    fresh = parse_config(written, {}, tmp_path)
+    own = market_sources(fresh, market)
+    assert fresh.cloud.intel_url == "https://dtb79di8mf92m.cloudfront.net" and is_cloud_market(fresh, market)
+    assert (own.primary, own.rank, own.addresses["ahf"], own.addresses["ahledger"]) == ("blizzard", ("blizzard",), "", "")
+    old = ("ahledger", ("ahf", "ahledger"))
+    off = parse_config(written + '[cloud]\nintel_url = ""\n', {}, tmp_path)
+    assert not is_cloud_market(off, market)
+    assert (market_sources(off, market).primary, market_sources(off, market).rank) == old
+    assert market_sources(off, market).addresses["ahledger"] == market
+    table = parse_config(written + f'[sources."{market}".addresses]\nahf = ""\n', {}, tmp_path)
+    assert not is_cloud_market(table, market)                                           # a written table: old defaults
+    assert (market_sources(table, market).primary, market_sources(table, market).rank) == old
+    assert (market_sources(table, market).addresses["ahf"], market_sources(table, market).addresses["ahledger"]) == ("", market)
+    pvp = market_sources(fresh, "forever.pvp.horde.us")
+    assert not is_cloud_market(fresh, "forever.pvp.horde.us") and (pvp.primary, pvp.rank) == old

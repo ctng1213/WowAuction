@@ -1926,7 +1926,7 @@ rank = ["ahf", "ahledger"]                    # remote price sources, most trust
 
 **The gathering keys** (**built M17**: `session_confirm_units` and `session_gap_minutes`, `config.session_settings`, ranges checked with the portfolio counts; **built M18**: `timing_edge_min_strength`, a whole number 0–100, default 40, read by `recommend/gathering_page` into `GatheringWorld.min_strength`; §3.4E) are read and checked like the others: a value outside the range in its comment refuses to start (FM16). A changed session key rebuilds the sessions from the stored events at the next start; none of them touches the plan, the intelligence or the addon files, so they are not part of `configVersion`.
 
-**The distribution keys** (**built** M25, `config.py`; `with_setting`/`write_setting` rewrite one line, §3.7.8–§3.7.10): `update_check` and `auto_update` are booleans (default `true`), `update_channel` is `"stable"` or `"beta"` (default `"stable"`); any other value refuses to start with the line and the reason (FM16). The Status card's toggles rewrite `auto_update` and `update_channel` as `POST /api/risk_tolerance` rewrites `risk_tolerance`: that one line, temp file + rename, every other line kept, the line added before the first table when missing (SEC15). Start at login is not a config key: the OS entry (§3.7.5) is its one source of truth. The setup page writes the first `config.toml` with `markets` and `wow_path` only (§3.7.4); every other key keeps its default. None of them touches the plan, so none is part of `configVersion`.
+**The distribution keys** (**built** M25, `config.py`; `with_setting`/`write_setting` rewrite one line, §3.7.8–§3.7.10): `update_check` and `auto_update` are booleans (default `true`), `update_channel` is `"stable"` or `"beta"` (default `"stable"`); any other value refuses to start with the line and the reason (FM16). The Status card's toggles rewrite `auto_update` and `update_channel` as `POST /api/risk_tolerance` rewrites `risk_tolerance`: that one line, temp file + rename, every other line kept, the line added before the first table when missing (SEC15). Start at login is not a config key: the OS entry (§3.7.5) is its one source of truth. The setup page writes the first `config.toml` with `markets` and `wow_path` only (§3.7.4); every other key keeps its default, the Blizzard feed's included (the cloud market keys below, SRC21). None of them touches the plan, so none is part of `configVersion`.
 
 **Removed (M10): `max_risk_pct`.** The per-buy cap is gone, replaced by the portfolio exposure budget (`risk_tolerance`, §3.4 Risk, §3.4D.1). A config.toml that still sets it refuses to start with "max_risk_pct was removed: risk_tolerance caps all the gold tied up at once instead".
 
@@ -1934,7 +1934,7 @@ rank = ["ahf", "ahledger"]                    # remote price sources, most trust
 
 The market id (`forever.<ruleset>.<faction>.us`) is AHSync's own key in every table, whatever the source. `[sources]` maps it to each provider's address, so a provider that names markets differently changes the config, not the stored data.
 
-**Planned (M32, §2.4): the cloud market keys.**
+**The cloud market keys** (M32, §2.4; built M32a).
 
 ```
 [cloud]
@@ -1948,6 +1948,8 @@ addresses = { blizzard = "2/114" }                            # "<rulesetId>/<ho
 ```
 
 `intel_url` must be `https://`; AHSync reads `<intel_url>/intel/<market>/latest-<schema>.json`, and the document key it names must match `^intel/<market>/[0-9a-f]{64}\.json\.gz$` (SEC16). Friends' installs need only `intel_url` and the market; no key, no AWS credential.
+
+**The feed is the default** (the user, 2026-12-05; **built**: `config.FEED_ORIGIN`, `FEED_SOURCES`, `market_sources`; SRC21). `intel_url` defaults to the user's distribution, `https://dtb79di8mf92m.cloudfront.net`, and a market with **no** `[sources]` table that has a published feed (today only `forever.normal.horde.us`) defaults to the block above: primary and rank `blizzard`, AHF and AHledger addresses `""`. So the config.toml setup writes (§3.7.4) makes that market a cloud market, and an install already set up on it becomes one at its next start after updating. `intel_url = ""` turns the feed off, and the market falls back to the AHF and AHledger defaults. A written `[sources]` table for the market is read over those older defaults, never merged with the feed's, so a partial table cannot leave a market ranking sources it has no address for. Every other market keeps AHF and AHledger. The feed is served from the user's AWS account: anyone with the address can read it, and its downloads are the user's CloudFront traffic.
 
 ### 3.7 Distribution and runtime (M22–M27 built)
 
