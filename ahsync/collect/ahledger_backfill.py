@@ -135,8 +135,7 @@ class AhledgerBackfill:
         Returns:
             True on the first run or after a gap (SPEC §2.3 "When").
         """
-        if self.db.conn.execute("SELECT 1 FROM candles_h1 WHERE market = ? AND src = ? LIMIT 1",
-                                (market, SRC_HOURLY)).fetchone() is None:
+        if not self.db.has_hourly_candles(market, SRC_HOURLY):
             return True
         hour = now // HOUR_MS
         seen = self.db.conn.execute(
@@ -203,9 +202,8 @@ class AhledgerBackfill:
         unit = HOUR_MS if history.hourly else DAY_MS
         times = sorted({b.t_ms // unit * unit for b in history.buckets})
         if history.hourly:
-            taken = {t for (t,) in self.db.conn.execute(
-                "SELECT t FROM candles_h1 WHERE market = ? AND key = ? AND src IN ('local', 'ahf') AND t BETWEEN ? AND ?",
-                (market, key, times[0], times[-1]))}
+            taken = {row[0] for row in self.db.item_hourly_candles(market, key, times[0], times[-1])
+                     if row[6] in ("local", "ahf")}
             table, src = "candles_h1", SRC_HOURLY
             self.db.add_observed_hours(market, SRC_HOURLY, [t // HOUR_MS for t in times])
         else:

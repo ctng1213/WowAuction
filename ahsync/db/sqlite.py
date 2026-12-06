@@ -12,14 +12,16 @@ from __future__ import annotations
 import json
 import sqlite3
 import time
-from collections.abc import Collection, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
 from ahsync.engine.item_key import KEY_SUFFIX_FACTOR
 from ahsync.state.writes import IngestWrites
-from ahsync.history.reads import CurrentPrice, HistoryReads, market_keys_sql  # noqa: F401  (CurrentPrice re-exported)
+from ahsync.history.reads import CurrentPrice, HistoryReads  # noqa: F401  (CurrentPrice re-exported)
+from ahsync.history.hourly_sql import attach_hourly, register_hourly_functions
+from ahsync.history.hourly_store import HourlyStore, pack_hourly_tables
 from ahsync.history.lifetime_store import LifetimeStore
 from ahsync.history.writes import HistoryWrites
 from ahsync.intel.store import IntelCache, IntelStore
@@ -36,9 +38,11 @@ BACKUP_PREFIX = "ahsync-"
 STAGING_TABLES = ("intel_new", "plan_new", "views_new", "alternatives_new", "export_candidates_new",
                   "portfolio_snapshot_new")
 CANDLE_TABLES = ("candles_h1", "candles_d1")
+# Migration steps that move data in Python after their SQL, in the same transaction (version -> step).
+DATA_STEPS: dict[int, Callable[[sqlite3.Connection], None]] = {38: pack_hourly_tables}
 # Tables and time columns prune may delete from (SPEC §3.2 retention). Guards the SQL built in delete_before.
 PRUNABLE = {
-    "candles_h1": "t", "candles_d1": "t", "sales_h1": "t", "volume_d1": "day", "volume_cover": "day", "lifetimes_d1": "day", "new_listings_d1": "day", "sold_prices_d1": "day", "sold_prices_h1": "hour", "posts": "at", "purchases": "at",
+    "candles_d1": "t", "volume_d1": "day", "volume_cover": "day", "lifetimes_d1": "day", "new_listings_d1": "day", "sold_prices_d1": "day", "sold_prices_h1": "hour", "posts": "at", "purchases": "at",
     "crafts": "at", "disenchants": "at", "auction_mail": "at", "payouts": "at", "untracked": "at", "mail_sent": "at", "skips": "at", "actions": "run_at",
     "gather_events": "at", "gap_flows": "gap_end", "gap_seen": "gap_end",
     "fetch_failures": "hour", "observed_hours": "hour", "ahledger_rows": "updated",
@@ -171,7 +175,7 @@ def restore_newest_backup(path: Path, backup_dir: Path, now_ms: int) -> Path | N
     return None
 
 
-class Database(IngestWrites, HistoryReads, HistoryWrites, LifetimeStore, StateReads, JournalReads, IntelStore, RecommendStore,
+class Database(IngestWrites, HistoryReads, HistoryWrites, HourlyStore, LifetimeStore, StateReads, JournalReads, IntelStore, RecommendStore,
                PositionStore, GatheringStore):
     """A connection to data/ahsync.db with AHSync's queries and upserts."""
 
@@ -187,6 +191,7 @@ class Database(IngestWrites, HistoryReads, HistoryWrites, LifetimeStore, StateRe
         self.path = path
         self.intel_cache = intel_cache or IntelCache()
         self._depth = 0
+        register_hourly_functions(conn)          # the packed hourly days' SQL functions (history/hourly_sql)
 
     # ------------------------------------------------------------ lifecycle
 
@@ -220,6 +225,7 @@ class Database(IngestWrites, HistoryReads, HistoryWrites, LifetimeStore, StateRe
             conn.execute("PRAGMA synchronous = NORMAL")
             db.migrate()
             db.drop_staging()
+            attach_hourly(conn)                  # the read-only views candles_h1, sales_h1 (SPEC §3.2)
         except BaseException:
             conn.close()
             raise
@@ -253,6 +259,8 @@ class Database(IngestWrites, HistoryReads, HistoryWrites, LifetimeStore, StateRe
                 for statement in MIGRATIONS[step].split(";"):
                     if statement.strip():
                         self.conn.execute(statement)
+                if step in DATA_STEPS:
+                    DATA_STEPS[step](self.conn)
                 self.set_meta("schema_version", str(step))
         return SCHEMA_VERSION
 
@@ -487,10 +495,13 @@ class Database(IngestWrites, HistoryReads, HistoryWrites, LifetimeStore, StateRe
             Number of rows written.
 
         Raises:
-            ValueError: Unknown table.
+            ValueError: Unknown table, or an hourly time that is not an hour start.
         """
         if table not in CANDLE_TABLES:
             raise ValueError(f"not a candle table: {table}")
+        if table == "candles_h1":                 # packed one row per item, day and source (SPEC §3.2, S35)
+            with self.transaction():
+                return self.upsert_hourly_candles(market, rows, src)
         data = [(market, key, t, o, h, low, c, q, src) for key, t, o, h, low, c, q in rows]
         with self.transaction():
             self.conn.executemany(
@@ -635,41 +646,23 @@ class Database(IngestWrites, HistoryReads, HistoryWrites, LifetimeStore, StateRe
         """Delete rows whose time column is before a cutoff.
 
         Args:
-            table: One of PRUNABLE; its time column is PRUNABLE[table].
+            table: One of PRUNABLE (its time column is PRUNABLE[table]), or "candles_h1" / "sales_h1" for the packed
+                hourly tables, pruned exact to the hour (S36).
             cutoff: Rows with column < cutoff go (same unit as the column: ms, day or hour).
 
         Returns:
-            Rows deleted.
+            Rows deleted (hours for the hourly tables).
 
         Raises:
             ValueError: Table not prunable.
         """
+        if table in ("candles_h1", "sales_h1"):
+            with self.transaction():
+                return self.delete_hourly_before(table + "d", cutoff)
         if table not in PRUNABLE:
             raise ValueError(f"not prunable: {table}")
         with self.transaction():
             return self.conn.execute(f"DELETE FROM {table} WHERE {PRUNABLE[table]} < ?", (cutoff,)).rowcount
-
-    def roll_up_candles_before(self, cutoff_ms: int) -> None:
-        """Store one daily candle per item, source and UTC day for the hourly candles before a cutoff (S27).
-
-        The day's candle: the first hour's open, the highest high, the lowest low, and the last hour's close and
-        units. A daily candle already stored for that day and source is kept (an AHF day, or an earlier run's).
-
-        Args:
-            cutoff_ms: The start of a UTC day, ms; hourly candles before it are rolled up.
-        """
-        with self.transaction():
-            self.conn.execute(
-                "INSERT INTO candles_d1(market, key, t, open, high, low, close, qty, src) "
-                "SELECT market, key, day * 86400000, open, high, low, close, qty, src FROM ("
-                "  SELECT market, key, src, t / 86400000 AS day, "
-                "    FIRST_VALUE(open) OVER whole AS open, MAX(high) OVER whole AS high, MIN(low) OVER whole AS low, "
-                "    LAST_VALUE(close) OVER whole AS close, LAST_VALUE(qty) OVER whole AS qty, "
-                "    ROW_NUMBER() OVER (PARTITION BY market, key, src, t / 86400000 ORDER BY t) AS nth "
-                "  FROM candles_h1 WHERE t < ? "
-                "  WINDOW whole AS (PARTITION BY market, key, src, t / 86400000 ORDER BY t "
-                "                   ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)) "
-                "WHERE nth = 1 ON CONFLICT(market, key, t, src) DO NOTHING", (cutoff_ms,))
 
     def delete_scans_before(self, cutoff_ms: int) -> int:
         """Delete order books (scans and their entries) taken before a cutoff.
@@ -728,11 +721,7 @@ class Database(IngestWrites, HistoryReads, HistoryWrites, LifetimeStore, StateRe
         newest = self.conn.execute("SELECT MAX(at) FROM current WHERE market = ? AND src = ?", (market, src)).fetchone()[0]
         priced = self.conn.execute("SELECT COUNT(DISTINCT key) FROM current WHERE market = ? AND price IS NOT NULL",
                                    (market,)).fetchone()[0]
-        oldest, latest = self.conn.execute(        # by item key: no (market, t) index (S26)
-            market_keys_sql("candles_h1") +
-            "SELECT MIN((SELECT MIN(t) FROM candles_h1 c WHERE c.market = :market AND c.key = walk.key)), "
-            "MAX((SELECT MAX(t) FROM candles_h1 c WHERE c.market = :market AND c.key = walk.key)) "
-            "FROM walk WHERE key IS NOT NULL", {"market": market}).fetchone()
+        oldest, latest = self.hourly_span(market)
         scans = dict(self.conn.execute("SELECT src, COUNT(*) FROM scans WHERE market = ? AND at >= ? GROUP BY src",
                                        (market, since_ms)).fetchall())
         return newest, priced, oldest, latest, scans.get("local", 0), scans.get(src, 0)

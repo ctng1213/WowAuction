@@ -255,7 +255,15 @@ def test_V38_book_rows_move_to_integer_scan_ids_and_read_the_same(tmp_path):
 
 TIMING_COLUMNS = ("limit_price", "buy_timing", "cheap_times", "cheap_wait_h", "stock_uses", "net_target")
 SIZING_COLUMNS = ("relists", "value_kind")
-BEFORE_37 = "".join(f"ALTER TABLE {table} DROP COLUMN {c}; " for table in ("actions", "plan_new") for c in SIZING_COLUMNS)
+OLD_HOURLY_TABLES = (                     # the hourly tables before schema 38 (one row per hour)
+    "CREATE TABLE main.candles_h1(market TEXT NOT NULL, key INTEGER NOT NULL, t INTEGER NOT NULL, open INTEGER, "
+    "high INTEGER, low INTEGER, close INTEGER, qty INTEGER, src TEXT NOT NULL, PRIMARY KEY(market, key, t, src)) "
+    "WITHOUT ROWID; CREATE TABLE main.sales_h1(market TEXT NOT NULL, key INTEGER NOT NULL, t INTEGER NOT NULL, "
+    "sold_per_hour REAL NOT NULL, PRIMARY KEY(market, key, t)) WITHOUT ROWID; ")
+BEFORE_38 = ("DROP VIEW temp.candles_h1; DROP VIEW temp.sales_h1; DROP TABLE candles_h1d; DROP TABLE sales_h1d; "
+             + OLD_HOURLY_TABLES)
+BEFORE_37 = BEFORE_38 + "".join(f"ALTER TABLE {table} DROP COLUMN {c}; " for table in ("actions", "plan_new")
+                                for c in SIZING_COLUMNS)
 BEFORE_36 = BEFORE_37 + "".join(f"ALTER TABLE {table} DROP COLUMN {c}; " for table in ("actions", "plan_new")
                                 for c in TIMING_COLUMNS)
 

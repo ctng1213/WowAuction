@@ -13,14 +13,14 @@ CREATE TABLE IF NOT EXISTS items(
     vendor_src TEXT                -- 'game': vendor_sell came from the addon's itemNames (A92, BZ25); else NULL
 );
 
--- src: 'ahf' | 'local'. Prices may be NULL (nothing listed), never 0 for "none".
-CREATE TABLE IF NOT EXISTS candles_h1(
-    market TEXT NOT NULL, key INTEGER NOT NULL, t INTEGER NOT NULL,
-    open INTEGER, high INTEGER, low INTEGER, close INTEGER, qty INTEGER, src TEXT NOT NULL,
-    PRIMARY KEY(market, key, t, src)
+-- Hourly candles, one row per item, UTC day (floor(t / 86400000)) and source, the day's hours packed in `data`
+-- (history/hourly_codec; schema 38, S33-S36): open, high, low, close in copper and units per hour, each NULL or a
+-- whole number. Prices may be NULL (nothing listed), never 0 for "none". Read by hand through the TEMP view
+-- `candles_h1` (history/hourly_sql). No (market, day) index: a per-market time query steps through the keys (S26).
+CREATE TABLE IF NOT EXISTS candles_h1d(
+    market TEXT NOT NULL, key INTEGER NOT NULL, day INTEGER NOT NULL, src TEXT NOT NULL, data BLOB NOT NULL,
+    PRIMARY KEY(market, key, day, src)
 ) WITHOUT ROWID;
--- No (market, t) index on the hourly tables (schema 35, S25): it was a third of the cloud history. A per-market time
--- query steps through the keys instead (history/reads.market_keys_sql, S26).
 
 CREATE TABLE IF NOT EXISTS candles_d1(
     market TEXT NOT NULL, key INTEGER NOT NULL, t INTEGER NOT NULL,
@@ -38,10 +38,12 @@ CREATE TABLE IF NOT EXISTS volume_d1(
     PRIMARY KEY(market, key, day, src)
 );
 
--- Book-pair sales rate per item and hour start t (SPEC §3.3 sales_how), recomputed whole per hour at ingest.
-CREATE TABLE IF NOT EXISTS sales_h1(
-    market TEXT NOT NULL, key INTEGER NOT NULL, t INTEGER NOT NULL, sold_per_hour REAL NOT NULL,
-    PRIMARY KEY(market, key, t)
+-- Book-pair sales rate per item and hour (SPEC §3.3 sales_how), recomputed whole per hour at ingest; one row per
+-- item and UTC day, the observed hours and their rates packed in `data` (a 0 hour is observed; schema 38). Read by
+-- hand through the TEMP view `sales_h1`.
+CREATE TABLE IF NOT EXISTS sales_h1d(
+    market TEXT NOT NULL, key INTEGER NOT NULL, day INTEGER NOT NULL, data BLOB NOT NULL,
+    PRIMARY KEY(market, key, day)
 ) WITHOUT ROWID;
 
 -- How each volume source observed a day, market-wide (SPEC §3.3.1): its kind ('ids' | 'groups' | 'own') and the

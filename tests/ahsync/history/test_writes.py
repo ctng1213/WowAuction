@@ -40,12 +40,15 @@ def test_a_days_volume_is_replaced_whole(db):
     assert db.conn.execute("SELECT key, sold FROM volume_d1 WHERE day = 10").fetchall() == [(1, 6.0)]
 
 
+H = 3_600_000
+
+
 def test_an_hour_range_of_sales_is_replaced_whole(db):
     with db.transaction():
-        db.replace_sales_hours(M, 0, 10, {1: {0: 4.0, 10: 2.0}, 2: {0: 1.0}})
-        db.replace_sales_hours(M, 0, 5, {1: {0: 6.0, 20: 9.0}})          # 20 is outside the range
+        db.replace_sales_hours(M, 0, 10 * H, {1: {0: 4.0, 10 * H: 2.0}, 2: {0: 1.0}})
+        db.replace_sales_hours(M, 0, 5 * H, {1: {0: 6.0, 20 * H: 9.0}})          # hour 20 is outside the range
     assert db.conn.execute("SELECT key, t, sold_per_hour FROM sales_h1 ORDER BY key, t").fetchall() == [
-        (1, 0, 6.0), (1, 10, 2.0)]
+        (1, 0, 6.0), (1, 10 * H, 2.0)]
 
 
 def test_ahledger_rows_replace_per_item_and_source_state_updates_only_the_given_fields(db):

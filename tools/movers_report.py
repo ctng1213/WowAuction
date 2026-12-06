@@ -46,6 +46,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from ahsync.history.hourly_codec import decode_candle_day  # noqa: E402
+from ahsync.history.hourly_sql import register_hourly_functions  # noqa: E402
 from ahsync.engine import risers  # noqa: E402
 from ahsync.engine.prices import median  # noqa: E402
 from ahsync.engine.risers import DAY_MS, DOWN, UP  # noqa: E402
@@ -176,6 +178,42 @@ def rule(variant: Variant) -> Iterator[None]:
          risers.steady) = saved
 
 
+def newest_hour(conn: sqlite3.Connection, market: str) -> int | None:
+    """The newest blizzard hour in the history (its packed day rows, SPEC §3.2).
+
+    Args:
+        conn: The history, with the hourly SQL functions registered.
+        market: The market id.
+
+    Returns:
+        The hour start, UTC ms, or None when the market has no blizzard hours.
+    """
+    day = conn.execute("SELECT MAX(day) FROM candles_h1d WHERE market = ? AND src = ?", (market, SRC)).fetchone()[0]
+    if day is None:
+        return None
+    hour = conn.execute("SELECT MAX(h1_last(data)) FROM candles_h1d WHERE market = ? AND src = ? AND day = ?",
+                        (market, SRC, day)).fetchone()[0]
+    return day * DAY_MS + hour * HOUR_MS
+
+
+def closes(conn: sqlite3.Connection, market: str) -> Iterator[tuple[int, int, int, int | None]]:
+    """Every blizzard hour with a close, unpacked from the day rows in key then time order.
+
+    Args:
+        conn: The history.
+        market: The market id.
+
+    Yields:
+        (key, hour start ms, close copper, units listed or None).
+    """
+    days = conn.cursor().execute(       # the primary key's order (market, key, day, src): no sort
+        "SELECT key, day, data FROM candles_h1d WHERE market = ? AND src = ? ORDER BY key, day", (market, SRC))
+    for key, day, data in days:
+        for hour, (_o, _h, _l, close, qty) in decode_candle_day(data).items():
+            if close is not None:
+                yield key, day * DAY_MS + hour * HOUR_MS, close, qty
+
+
 def read_items(conn: sqlite3.Connection, market: str) -> Iterator[Item]:
     """Stream every item's blizzard history, one item at a time, in key order.
 
@@ -186,17 +224,14 @@ def read_items(conn: sqlite3.Connection, market: str) -> Iterator[Item]:
     Yields:
         Items with at least one close.
     """
-    newest = conn.execute("SELECT MAX(t) FROM candles_h1 WHERE market = ? AND src = ?", (market, SRC)).fetchone()[0]
+    newest = newest_hour(conn, market)
     commodities = {k for (k,) in conn.execute(
         "SELECT DISTINCT key FROM lifetimes_d1 WHERE market = ? AND commodity = 1", (market,))}
     volumes = groupby(conn.cursor().execute(
         "SELECT key, day, sold FROM volume_d1 WHERE market = ? AND src = ? ORDER BY key, day", (market, SRC)),
         key=lambda row: row[0])
     pending: tuple[int, dict[int, float]] | None = None
-    candles = conn.cursor().execute(
-        "SELECT key, t, close, qty FROM candles_h1 WHERE market = ? AND src = ? AND close IS NOT NULL "
-        "ORDER BY key, t", (market, SRC))
-    for key, rows in groupby(candles, key=lambda row: row[0]):
+    for key, rows in groupby(closes(conn, market), key=lambda row: row[0]):
         rows = list(rows)
         while pending is None or pending[0] < key:
             nxt = next(volumes, None)
@@ -748,7 +783,7 @@ def evaluation_days(conn: sqlite3.Connection, market: str, first: str | None, la
     Raises:
         SystemExit: the history has no hours for the market.
     """
-    newest = conn.execute("SELECT MAX(t) FROM candles_h1 WHERE market = ? AND src = ?", (market, SRC)).fetchone()[0]
+    newest = newest_hour(conn, market)
     if newest is None:
         raise SystemExit(f"no {SRC} hours for {market}")
     end = _day_of(last) if last else newest // DAY_MS
@@ -787,6 +822,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     named = set(args.item or [13463])                         # Dreamfoil, the evidence's case
     conn = sqlite3.connect(f"{args.history.resolve().as_uri()}?mode=ro", uri=True)
+    register_hourly_functions(conn)                         # h1_last over the packed days (SPEC §3.2)
     try:
         days = evaluation_days(conn, args.market, args.first, args.last)
         results = measure(read_items(conn, args.market), days, RISER_VARIANTS + FALLER_VARIANTS, named)

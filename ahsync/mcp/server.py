@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from ahsync.history.hourly_sql import attach_hourly
 from ahsync.clock import Clock
 from ahsync.config import Config
 from ahsync.db.sqlite import Database
@@ -285,6 +286,7 @@ def open_read_only(path: Path, intel_cache: IntelCache | None = None) -> Databas
     conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, isolation_level=None,
                            check_same_thread=False)
     conn.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
+    attach_hourly(conn)                    # the hourly views (TEMP, so before query_only; SPEC §3.2)
     conn.execute("PRAGMA query_only = ON")
     return Database(conn, path, intel_cache)
 

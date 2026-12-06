@@ -1,7 +1,7 @@
 """The database's schema version and the steps that bring an older database up to it (SPEC §3.2 "Format version")."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 37
+SCHEMA_VERSION = 38
 # version -> SQL that upgrades version-1 to version. A new database gets schema.sql, which is always the
 # latest version; a change to schema.sql adds a step here and bumps SCHEMA_VERSION (test_sqlite checks
 # that a migrated database has exactly schema.sql's tables and indexes).
@@ -359,5 +359,18 @@ MIGRATIONS: dict[int, str] = {
         ALTER TABLE actions ADD COLUMN value_kind TEXT;
         ALTER TABLE plan_new ADD COLUMN relists INTEGER;
         ALTER TABLE plan_new ADD COLUMN value_kind TEXT
+    """,
+    # 38: the hourly tables packed, one row per item, UTC day (and source) (SPEC §3.2, S34; the user, 2026-12-06). The
+    # SQL makes the packed tables; its data step (db/sqlite.DATA_STEPS: history/hourly_store.pack_hourly_tables) moves
+    # every old row in and drops candles_h1 and sales_h1, all in the step's one transaction (FM99).
+    38: """
+        CREATE TABLE IF NOT EXISTS candles_h1d(
+            market TEXT NOT NULL, key INTEGER NOT NULL, day INTEGER NOT NULL, src TEXT NOT NULL, data BLOB NOT NULL,
+            PRIMARY KEY(market, key, day, src)
+        ) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS sales_h1d(
+            market TEXT NOT NULL, key INTEGER NOT NULL, day INTEGER NOT NULL, data BLOB NOT NULL,
+            PRIMARY KEY(market, key, day)
+        ) WITHOUT ROWID
     """,
 }

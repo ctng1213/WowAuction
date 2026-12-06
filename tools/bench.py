@@ -40,6 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from ahcloud.publish import publish  # noqa: E402
 from ahcloud.store import LocalStore  # noqa: E402
+from ahsync.history.hourly_codec import encode_candle_day, encode_sales_day
 from ahsync.app.cloud_job import poll_cloud  # noqa: E402
 from ahsync.collect.client import HttpRequest, HttpResponse  # noqa: E402
 from ahsync.config import CloudConfig, Config, MarketSources  # noqa: E402
@@ -59,6 +60,21 @@ ORIGIN = "https://bench.cloudfront.net"
 SEED = 42
 
 
+def by_day(rows: list[tuple]) -> list[tuple[int, list[tuple]]]:
+    """Hourly rows grouped by UTC day, for packing (SPEC §3.2: one row per item and day).
+
+    Args:
+        rows: (hour start ms, ...) rows in any order.
+
+    Returns:
+        (day number, that day's rows), ascending by day.
+    """
+    days: dict[int, list[tuple]] = {}
+    for row in rows:
+        days.setdefault(row[0] // DAY, []).append(row)
+    return sorted(days.items())
+
+
 def build_world(db: Database, n_items: int, hours: int) -> None:
     """Fill the database with a generated, reproducible market.
 
@@ -76,11 +92,15 @@ def build_world(db: Database, n_items: int, hours: int) -> None:
               rng.randint(1, 500), 20) for k in keys])
         db.conn.executemany("INSERT INTO current(market, key, price, qty, at, src) VALUES (?,?,?,?,?,?)",
                             [(M, k, rng.randint(10, 50_000), rng.randint(1, 200), NOW - HOUR, "ahf") for k in keys])
-        db.conn.executemany("INSERT INTO candles_h1(market, key, t, close, qty, src) VALUES (?,?,?,?,?,?)",
-                            ((M, k, NOW - h * HOUR, rng.randint(10, 50_000), rng.randint(0, 300), "ahf")
-                             for k in keys for h in range(hours)))
-        db.conn.executemany("INSERT INTO sales_h1(market, key, t, sold_per_hour) VALUES (?,?,?,?)",
-                            ((M, k, NOW - h * HOUR, rng.random() * 4) for k in keys for h in range(hours)))
+        candles = {k: [(NOW - h * HOUR, rng.randint(10, 50_000), rng.randint(0, 300)) for h in range(hours)] for k in keys}
+        db.conn.executemany("INSERT INTO candles_h1d(market, key, day, src, data) VALUES (?,?,?,?,?)",
+                            ((M, k, day, "ahf", encode_candle_day({t % DAY // HOUR: (None, None, None, c, q)
+                                                                   for t, c, q in group}))
+                             for k in keys for day, group in by_day(candles[k])))
+        sales = {k: [(NOW - h * HOUR, rng.random() * 4) for h in range(hours)] for k in keys}
+        db.conn.executemany("INSERT INTO sales_h1d(market, key, day, data) VALUES (?,?,?,?)",
+                            ((M, k, day, encode_sales_day({t % DAY // HOUR: rate for t, rate in group}))
+                             for k in keys for day, group in by_day(sales[k])))
         db.conn.executemany(
             "INSERT INTO volume_d1(market, key, day, listed, sold, expired, src) VALUES (?,?,?,?,?,?,?)",
             ((M, k, NOW // DAY - d, rng.random() * 50, rng.random() * 40, rng.random() * 10, "books")

@@ -31,6 +31,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from ahsync.history.hourly_sql import attach_hourly
 from ahsync.state.forgotten import FORGOTTEN_PREFIX
 from ahsync.state.importer import INGESTED_UNTIL_PREFIX
 from ahsync.app.refresh import rebuild_gathering, replan_all
@@ -165,6 +166,7 @@ def open_server_db(path: Path, intel_cache: IntelCache | None = None) -> Databas
     """
     conn = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
     conn.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
+    attach_hourly(conn)                    # the hourly views (SPEC §3.2)
     return Database(conn, path, intel_cache)
 
 
