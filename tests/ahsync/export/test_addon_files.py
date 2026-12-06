@@ -55,7 +55,7 @@ def publish(db: Database, now: int, *keys: int) -> None:
     db.publish_refresh([M])
 
 
-def test_EX1_the_shortlist_is_holdings_recipes_plan_lists_and_recent_targeted_scans(db):
+def test_EX1_the_shortlist_is_holdings_recipes_plan_and_lists_never_scans(db):
     now = FakeClock().now_ms()
     sql(db, "INSERT INTO characters(id, market, gold) VALUES (?, ?, ?)", ("Brugan-G", M, 100))
     sql(db, "INSERT INTO inventory(char_id, location, key, qty, bound) VALUES (?, ?, ?, ?, ?)", ("Brugan-G", "bags", BAR, 12, 0))
@@ -68,9 +68,9 @@ def test_EX1_the_shortlist_is_holdings_recipes_plan_lists_and_recent_targeted_sc
     db.store_book(BookScan("p1", M, "local", "Brugan-G", now - 2 * DAY, "partial", 0.1), [(SILK, 70, 20, 3, 1)])
     db.store_book(BookScan("f1", M, "local", "Brugan-G", now - DAY, "full"), [(WOOL, 30, 20, 3, 1)])
     db.store_book(BookScan("p0", M, "local", "Brugan-G", now - 9 * DAY, "partial", 0.1), [(ORE, 50, 20, 3, 1)])
-    assert addon_files.shortlist(db, M, now) == {BAR, ROD, LINEN, SILK} | COOLDOWN_KEYS   # no Disenchant page yet
+    assert addon_files.shortlist(db, M) == {BAR, ROD, LINEN} | COOLDOWN_KEYS   # no Disenchant page yet
     publish(db, now, LINEN)                  # the refresh's plan replaces the open actions: Linen's post is gone
-    assert addon_files.shortlist(db, M, now) == {BAR, ROD, GLOVES, SILK} | COOLDOWN_KEYS
+    assert addon_files.shortlist(db, M) == {BAR, ROD, GLOVES} | COOLDOWN_KEYS
 
 
 def test_FM14_a_rename_blocked_three_times_keeps_the_old_file_and_warns(db, tmp_path):
@@ -362,7 +362,7 @@ def test_coverage30_counts_a_cloud_summarys_hours_or_the_local_observed_hours_in
 
 
 def test_EX24_every_cooldown_catalog_item_is_on_the_shortlist_and_exported_even_with_an_old_price(db):
-    assert {12363, 12360, 9149, 15846} <= addon_files.shortlist(db, M, 1_760_000_000_000)    # Arcane Crystal, …
+    assert {12363, 12360, 9149, 15846} <= addon_files.shortlist(db, M)    # Arcane Crystal, …
 
 
 def test_EX28_the_staged_movers_page_reaches_the_market_file_as_its_mv_table(db, tmp_path):
