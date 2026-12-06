@@ -378,3 +378,45 @@ def test_R43_a_disenchants_mats_under_full_value_are_worth_their_post_price_less
     falling = replace(dust, trend7=-2.0)                                # −2% a day, at or under −1%: falling
     assert unit_value(falling, "full", -1.0) == 290.0                   # keeps E_post ÷ q
     assert unit_value(replace(dust, post_price=None), "full", -1.0) is None
+
+
+def big_document(n: int) -> MarketIntelligence:
+    """n items, each with its own profile strings and two windows, like a live summary's."""
+    def packed(k: int) -> tuple[str, str]:
+        values = tuple(0.5 + ((k * 7 + slot * 13) % 97) / 97 for slot in range(168))
+        return profile.pack(profile.Profile(values, (5,) * 168, (True,) * 168))
+    items = {}
+    for k in range(1, n + 1):
+        how, weeks = packed(k)
+        items[k] = replace(ITEM, key=k, how=how, how_weeks=weeks, sales_how=how, sales_weeks=weeks,
+                           supply_how=how, supply_weeks=weeks, curve="#" * 192, curve_hour=480_000,
+                           sell_windows=(IntelWindow(k % 168, 3, k % 168, 1.1, 5),), buy_windows=(IntelWindow(3, 2, 3, 0.9, 5),))
+    return MarketIntelligence("m", 1, None, 1, items)
+
+
+def test_BZ80_a_summary_is_read_one_item_at_a_time_and_broken_texts_are_refused():
+    import gc
+    import tracemalloc
+    intel = big_document(3000)
+    text = to_json(intel)
+    gc.collect()
+    tracemalloc.start()
+    read = from_json(text)
+    gc.collect()
+    held, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert read == intel
+    assert peak < 1.2 * held, (peak, held)                      # the whole tree at once needed about 1.35 x
+    assert from_json(json.dumps(json.loads(text), indent=1, sort_keys=True)) == intel    # whitespace anywhere
+    body = json.loads(text)
+    short = {**body, "items": {"1": body["items"]["1"][:-1]}}
+    for broken in (text + "x", json.dumps({**body, "items": [body["items"]["1"]]}), json.dumps(short)):
+        with pytest.raises(ValueError):
+            from_json(broken)
+    first = json.dumps(body)[:-1]                       # a repeated item key: its last value counts, as json.loads
+    repeated = first.replace('"items":{"1":', '"items":{"1":[1],"1":', 1) + "}"
+    assert from_json(repeated) == intel
+    newer = {k: v for k, v in body.items() if k != "items"} | {"schema_version": INTEL_SCHEMA_VERSION + 1}
+    for odd_items in ({}, {"items": []}):                # a newer schema is refused as one, whatever its items
+        with pytest.raises(IntelVersionError):
+            from_json(json.dumps(newer | odd_items))
