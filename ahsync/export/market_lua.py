@@ -86,7 +86,7 @@ EMPTY_GRAPH = Graph((), (), (), (), ())      # a market without known recipes or
 class PostSizing:
     """How the plan values and sizes a post, as the file tells the addon (SPEC §3.3.2 Full value, EX29)."""
 
-    post_value: str = "expected"       # config post_value: "expected" or "full"
+    post_value: str = "full"           # config post_value: "full" or "expected"
     buyer_share: float = 0.5           # config buyer_share
     falling_trend_pct: float = -1.0    # config falling_trend_pct, % a day
 

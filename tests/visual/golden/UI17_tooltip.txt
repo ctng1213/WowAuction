@@ -140,8 +140,7 @@
 -- 8 unfunded alternative (on Brugan)
 126 AHProfit | data 2 h old
   0 ---
-231 Do: UNFUNDED craft · Expected Profit +80c | 
-137  | exceeds risk tolerance
+319 Do: UNFUNDED craft · Profit +80c | exceeds risk tolerance
 159  | needs 45s, 24s 40c left
   0 ---
 204 Market Price  5s 20c (2 h) · steady

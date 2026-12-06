@@ -398,25 +398,24 @@ function TooltipView.SellsFor(qty, price)
   return AHProfit.Engine.Fees.SaleNet(price, qty)
 end
 
---- The money on a Do's line 2 (SPEC §4.3, the profit mode): Paid (or Mats) and Profit in full, Paid and the plan's
---- Expected Profit in expected; your own stock has nothing in full and "Expected Profit" in expected.
----@param d table             { mode "full" | "expected", paid (copper, 0 = none), paidLabel ("Paid" | "Mats"), net }
----@param full number|nil     The full profit's base (Sells for, or Mats worth), float copper; nil = only the expected
----@param always boolean|nil  Show the full profit in either mode (a disenchant always happens)
+--- The money on a Do's line 2 (SPEC §4.3, TT54): Paid (or Mats) and Profit when everything sells; without that base,
+--- the plan's own Profit (the full value since sell-all M7); your own stock with nothing paid shows none.
+---@param d table             { paid (copper, 0 = none), paidLabel ("Paid" | "Mats"), net }
+---@param full number|nil     The full profit's base (Sells for, or Mats worth), float copper; nil = the plan's net
 ---@return string|nil, table  The text (nil = nothing) and its coloured spans
-local function MoneyText(d, full, always)
+local function MoneyText(d, full)
   local paid = d.paid or 0
   local parts, spans = {}, {}
   if paid > 0 then parts[1] = (d.paidLabel or "Paid") .. " " .. ViewModel.Money(paid) end
-  local profit, label
-  if full and paid > 0 and (always or d.mode ~= "expected") then
-    profit, label = ViewModel.RoundHalfUp(full - paid), "Profit"
-  elseif d.net and d.net ~= 0 and (d.mode == "expected" or not full) then   -- the plan's; 0 = its net sits elsewhere
-    profit, label = ViewModel.RoundHalfUp(d.net), "Expected Profit"
+  local profit
+  if full and paid > 0 then
+    profit = ViewModel.RoundHalfUp(full - paid)
+  elseif d.net and d.net ~= 0 and not full then   -- the plan's; 0 = its net sits elsewhere
+    profit = ViewModel.RoundHalfUp(d.net)
   end
   if profit then
     local amount = ViewModel.SignedMoney(profit)
-    parts[#parts + 1] = label .. " " .. amount
+    parts[#parts + 1] = "Profit " .. amount
     spans[1] = { amount, profit < 0 and "neg" or "pos" }
   end
   if #parts == 0 then return nil, spans end
@@ -462,7 +461,7 @@ end
 local function CraftShape(d)
   local M = ViewModel.Money
   local value = d.sells and ("Sells for " .. M(ViewModel.RoundHalfUp(d.sells)) .. " · " .. (d.chance or "—") .. "%") or ""
-  local money, spans = MoneyText({ mode = d.mode, paid = d.mats, paidLabel = "Mats", net = d.net }, d.sells)
+  local money, spans = MoneyText({ paid = d.mats, paidLabel = "Mats", net = d.net }, d.sells)
   return { verb = "CRAFT", rest = " " .. d.qty .. "× " .. d.product, value = value, spans = {},
            sub = { left = d.next or "", right = money, spans = spans }, seconds = {} }
 end
@@ -472,7 +471,7 @@ end
 ---@return table   DoShape's shape
 local function DeShape(d)
   local worth = d.mats and ViewModel.RoundHalfUp(d.mats) or nil
-  local money, spans = MoneyText(d, worth, true)
+  local money, spans = MoneyText(d, worth)
   return { verb = "DISENCHANT", rest = " now", value = worth and ("Mats worth " .. ViewModel.Money(worth)) or "",
            spans = {}, sub = { left = d.qty .. "×", right = money, spans = spans }, seconds = {} }
 end
@@ -497,7 +496,7 @@ local function DoShape(d, cur)
     verb, rest = "BUY", " ≤ " .. M(d.max) .. (d.purpose and (" · " .. d.purpose) or "")
     value = "funded · " .. d.qty .. " needed"
   elseif d.kind == "unfunded" then
-    verb, rest = "UNFUNDED", " " .. d.strategy .. " · Expected Profit " .. ViewModel.SignedMoney(d.net)
+    verb, rest = "UNFUNDED", " " .. d.strategy .. " · Profit " .. ViewModel.SignedMoney(d.net)
     value, colour, seconds = d.short, "amber", { d.detail }
   elseif d.kind == "kept" then
     verb, rest, value = "KEPT", " for yourself", d.all and "keep all" or ("keep at least " .. d.keep)
@@ -806,6 +805,5 @@ function TooltipView.DoOf(ctx)
     end
   end
   if d and d.kind == "post" and d.now and ctx.sellNow then d.sellNow = true end
-  if d then d.mode = ctx.profitMode or "full" end
   return d
 end

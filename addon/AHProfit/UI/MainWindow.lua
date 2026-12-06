@@ -33,14 +33,14 @@ MainWindow.TABS = { { "portfolio", "Portfolio", 60 }, { "disenchant", "Disenchan
                     { "cooldowns", "Cooldowns", 60 }, { "flip", "Flip", 32 }, { "inventory", "Inventory", 60 },
                     { "reservations", "Reservations", 76 } }
 
--- Column sets: { header, row field, width (nil = fills), justify }; columns after the filling one anchor from the
--- right. "today" is the Portfolio tab without a snapshot (the plan's Today rows); with one it is UI/DoNextTab.lua's.
+-- Column sets: { header, row field, width (nil = fills), justify[, help key when not the header] }; columns after the
+-- filling one anchor from the right. "today" is the Portfolio tab without a snapshot (the plan's Today rows); with one it is UI/DoNextTab.lua's.
 MainWindow.COLUMNS = {
   today = { { "", "action", 52, "LEFT" }, { "Item", "item", nil, "LEFT" }, { "Qty", "qty", 28, "RIGHT" },
             { "Each", "each", 52, "RIGHT" }, { "Total", "total", 56, "RIGHT" }, { "Net", "net", 88, "RIGHT" },
             { "Chance", "chance", 46, "RIGHT" }, { "Volume", "volume", 52, "RIGHT" }, { "Risk", "risk", 34, "RIGHT" } },
   disenchant = { { "Item", "item", nil, "LEFT" }, { "ilvl", "ilvl", 30, "RIGHT" },
-                 { "Buy", "buy", 52, "RIGHT" }, { "EV", "ev", 56, "RIGHT" }, { "Profit", "profit", 70, "RIGHT" },
+                 { "Buy", "buy", 52, "RIGHT" }, { "EV", "ev", 56, "RIGHT" }, { "Profit", "profit", 70, "RIGHT", "DE profit" },
                  { "Chance", "chance", 46, "RIGHT" }, { "Volume", "volume", 52, "RIGHT" } },
   inventory = { { "Item", "item", nil, "LEFT" }, { "Where", "where", 44, "LEFT" }, { "Qty", "qty", 28, "RIGHT" },
                 { "Worth", "worth", 88, "RIGHT" }, { "Chance", "chance", 46, "RIGHT" }, { "Volume", "volume", 52, "RIGHT" } },
@@ -188,7 +188,7 @@ end
 ---@param columns table The set's columns
 local function HookHeaders(cells, columns)
   for _, c in ipairs(columns) do
-    local help = VM.COLUMN_HELP[c[1]]
+    local help = VM.COLUMN_HELP[c[5] or c[1]]
     if help then
       local hit = cells[c[2]].hit
       hit:SetScript("OnEnter", function(self) Adapter.ShowTooltip(self, c[1], help) end)
@@ -878,8 +878,7 @@ function MainWindow.Toggle(args)
   if args == "perf" then return MainWindow.Perf() end
   if args == "minimap" then return AHProfit.MinimapButton.ToggleShown() end   -- UI23
   if args == "replan" then return MainWindow.Rebuild() end                                    -- A106
-  local profit = args and args:match("^profit%s*(%S*)$")
-  if profit then return AHProfit.Tooltip.ProfitCommand(profit) end           -- UI29
+  if args and args:match("^profit") then return AHProfit.Tooltip.ProfitCommand() end      -- retired (A125)
   if not ui then Build() end
   if args == "portfolio" then
     view.tab, view.offset = args, 0

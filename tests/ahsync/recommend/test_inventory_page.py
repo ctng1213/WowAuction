@@ -86,3 +86,12 @@ def test_W20_a_best_time_shown_must_still_beat_the_level_at_the_price_it_shows()
     cheap = IntelWindow(2 * 24 + 2, 4, 2 * 24 + 3, 0.90, 6, expected_price=45)
     lines = inventory_page.line_facts(replace(LINEN_INTEL, buy_windows=(dear, cheap)), None, None, None)
     assert [w.start_slot for w in lines.buy] == [2 * 24 + 2]                   # only the one still under the 49c level (low bound 40c)
+
+
+def test_R39_a_held_item_that_never_sold_says_its_listings_expire():
+    dead = {**STATS, LINEN: replace(STATS[LINEN], sold_units7=0.0, unseen_per_day=None, volume_kind="ids",
+                                    expired_share=0.95)}                       # SZ9's first item
+    page = inventory_page.inventory_page(FakeState(), ["Amaya-G", "Brugan-G"], [], dead, ITEMS, 0, post_value="full")
+    assert {r["item"]: r for r in page["rows"]}["Linen Cloth"]["plan"] == "Not selling: its listings expire"
+    page = inventory_page.inventory_page(FakeState(), ["Amaya-G", "Brugan-G"], [], dead, ITEMS, 0)
+    assert {r["item"]: r for r in page["rows"]}["Linen Cloth"]["plan"] == "Not planned"      # the expected rule

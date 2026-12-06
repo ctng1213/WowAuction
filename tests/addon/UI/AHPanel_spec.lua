@@ -161,7 +161,7 @@ describe("AHPanel", function()
     local shop, post = {}, {}
     for i, h in ipairs(ui.shopHeaders) do shop[i] = h:GetText() end
     for i, h in ipairs(ui.postHeaders) do post[i] = h:GetText() end
-    assert_eq({ shop, post }, { { "Item", "For", "Price", "Max", "Qty" }, { "Item", "List price", "Qty", "Est. profit", "Chance" } })
+    assert_eq({ shop, post }, { { "Item", "For", "Price", "Max", "Qty" }, { "Item", "List price", "Qty", "Profit", "Chance" } })
     for _, headers in ipairs({ ui.shopHeaders, ui.postHeaders }) do
       for _, h in ipairs(headers) do
         h.hit:GetScript("OnEnter")(h.hit)

@@ -21,7 +21,7 @@ MONDAY = 345_600_000 + 3000 * 7 * DAY
 SAT = 5
 NOW = MONDAY + 4 * DAY + 14 * HOUR            # Fri 14:00
 SILK, LINEN = 4306, 2589
-S, FS = PlanSettings(), FlipSettings()
+S, FS = PlanSettings(post_value="expected"), FlipSettings()   # the expected rule (sell-all E20)
 RICH = 100_000_000                            # 10,000 g: gold doesn't bind
 SEED_PL4 = 4044
 
@@ -217,7 +217,8 @@ def test_R29_a_flip_sells_only_in_a_window_that_starts_later():
     assert [(p.qty, p.price, (p.peak_ms - MONDAY) // HOUR) for p in posts] == [
         (20, 72, SAT * 24 + 18), (20, 72, 7 * 24 + 4 * 24 + 14)]                 # Saturday, then next Friday 14:00
     assert all(p.window_start_ms > NOW for p in posts)                            # the open Friday window counts as now
-    assert flip(dumped_linen(windows=(friday,), how=how, high=75), s) == []     # no window after now: no flip
+    only = flip(dumped_linen(windows=(friday,), how=how, high=75), s)           # only the open window: it recurs
+    assert [(a.kind, a.qty, (a.at_ms - NOW) // HOUR) for a in only] == [("buy", 20, 0), ("post", 20, 7 * 24 - 8)]   # P36
     thin = dumped_linen(windows=(PlanWindow(SAT * 24 + 17, 4, SAT * 24 + 18, 6),), how=how, high=75, closes_30d=4)
     assert flip(thin, s) == []                                                  # thin data: no windows, no relist
     opts = flips.later_only(plan.post_options(both, NOW, s), NOW)

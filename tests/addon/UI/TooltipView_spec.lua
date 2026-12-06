@@ -91,8 +91,8 @@ describe("TooltipView", function()
 
   it("TT15 an unfunded alternative: why the portfolio left it out, in amber", function()
     local texts, lines = Variant(8)
-    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: UNFUNDED craft · Expected Profit +80c | ", " | exceeds risk tolerance", " | needs 45s, 24s 40c left", "---", "Market Price  5s 20c (2 h) · steady", "   (7d) 5s 30c · (14d) 5s 35c · (30d) 5s 40c", "Market Inventory  25 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 5s 20c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  early", "   1. Thu 02:00–06:00 · 4s 90c · −30c · 2 wk", "Best Sell Time  pattern", "   1. Sat 19:00–23:00 · 5s 80c · +60c · 4 wk" })
-    assert_eq({ lines[3].verbColor, lines[4].valueColor }, { "muted", "amber" })   -- the reason, moved under (TT31)
+    assert_eq(texts, { "AHProfit | data 2 h old", "---", "Do: UNFUNDED craft · Profit +80c | exceeds risk tolerance", " | needs 45s, 24s 40c left", "---", "Market Price  5s 20c (2 h) · steady", "   (7d) 5s 30c · (14d) 5s 35c · (30d) 5s 40c", "Market Inventory  25 listed now", "   (7d) — · (14d) — · (30d) —", "Sell Chance Now  — at 5s 20c", "   (7d) — · (14d) — · (30d) —", "---", "Best Buy Time  early", "   1. Thu 02:00–06:00 · 4s 90c · −30c · 2 wk", "Best Sell Time  pattern", "   1. Sat 19:00–23:00 · 5s 80c · +60c · 4 wk" })
+    assert_eq({ lines[3].verbColor, lines[3].valueColor }, { "muted", "amber" })   -- the reason fits beside it now (TT31)
     assert_eq({ AHProfit.TooltipView.SplitReason("Insufficient liquidity: 3/day, 40 planned") },
               { "insufficient liquidity", "3/day, 40 planned" })
   end)
@@ -288,32 +288,25 @@ describe("TooltipView", function()
     end
   end)
 
-  it("TT45 post now, your stock: Sells for and the chance; quantity and price under it; money only in expected", function()
+  it("TT45 post now, your stock: Sells for and the chance; quantity and price under it; no money line", function()
     local TV = Boot()
     local ctx = TW.Ctx({ key = 2589, held = 20, actions = { { id = "l", kind = "post", key = 2589, qty = 20, price = 18,
                                                             at = TW.NOW, net = 305.3, chance = 88, paid = 0 } } })
     assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 19)), { "Do: POST now | Sells for 3s 42c · 88%", "   20× at 18c | " })
-    ctx.profitMode = "expected"
-    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 19)), { "Do: POST now | Sells for 3s 42c · 88%",
-                                                        "   20× at 18c | Expected Profit +3s 5c" })   -- the plan's net
   end)
 
-  it("TT46 post now, bought stock: Paid and Profit if it all sells, or the plan's Expected Profit", function()
+  it("TT46 post now, bought stock: Paid and Profit if it all sells", function()
     local TV = Boot()
     local post = { id = "h", kind = "post", key = 4234, qty = 10, price = 60, at = TW.NOW, net = 35, chance = 70, paid = 400 }
     local ctx = TW.Ctx({ key = 4234, held = 10, actions = { post } })
     local lines = TV.DoLines(TV.DoOf(ctx), 60)
     assert_eq({ TW.Texts(lines), lines[2].spans[1] }, { { "Do: POST now | Sells for 5s 70c · 70%",
               "   10× at 60c | Paid 4s · Profit +1s 70c" }, { "+1s 70c", "pos" } })          -- 570 − 400
-    ctx.profitMode = "expected"
-    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 60))[2], "   10× at 60c | Paid 4s · Expected Profit +35c")
     local half = { id = "h", kind = "post", key = 4234, qty = 10, price = 60, at = TW.NOW, net = 35, chance = 70, paid = 400 }
     ctx.actions = Done({ half }, { { type = "post", key = 4234, stack = 5 } })              -- 5 of the 10 already posted
-    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 60))[2], "   5× at 60c | Paid 2s · Expected Profit +18c")   -- 35 × 5/10
-    ctx.profitMode = nil
     assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 60))[2], "   5× at 60c | Paid 2s · Profit +85c")   -- 285 − 200
     ctx.actions = { post }
-    ctx.profitMode, post.price = nil, 40                                                     -- 380 − 400: a loss, red
+    post.price = 40                                                                          -- 380 − 400: a loss, red
     lines = TV.DoLines(TV.DoOf(ctx), 60)
     assert_eq({ lines[2].value, lines[2].spans[1] }, { "Paid 4s · Profit −20c", { "−20c", "neg" } })
   end)
@@ -325,16 +318,11 @@ describe("TooltipView", function()
     local ctx = TW.Ctx({ key = 7936, held = 1, actions = { spurs } })
     assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 29500)), { "Do: POST Sat 10:00–18:00 | Sells for 4g 27s 50c · 85%",
                                                             "   1× at 4g 50s · +53% vs now | " })
-    ctx.profitMode = "expected"
-    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 29500)), { "Do: POST Sat 10:00–18:00 | Sells for 4g 27s 50c · 85%",
-                                                            "   1× at 4g 50s · +53% vs now | ", " | Expected Profit +3g 73s 88c" })
     local leather = { id = "h", kind = "post", key = 4234, qty = 10, price = 70, at = TW.At(4, 10), peak = TW.At(4, 18),
                       net = 156, chance = 80, paid = 400 }
     ctx = TW.Ctx({ key = 4234, held = 10, actions = { leather } })
     assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 60)), { "Do: POST Fri 10:00–18:00 | Sells for 6s 65c · 80%",
                                                          "   10× at 70c · +17% vs now | Paid 4s · Profit +2s 65c" })
-    ctx.profitMode = "expected"
-    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 60))[3], " | Paid 4s · Expected Profit +1s 56c")   -- longer: moves under
   end)
 
   it("TT48 a craft: Sells for from its chain's posts, then its next step with Mats and the profit", function()
@@ -345,10 +333,8 @@ describe("TooltipView", function()
     local ctx = TW.Ctx({ key = TW.BAR, held = 8, actions = { craft, post } })
     assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), nil)), { "Do: CRAFT 4× Copper Rod | Sells for 44s · 90%",
               "   then post Sat 10:00–18:00 | Mats 30s · Profit +14s" })                       -- 4,400.4 − 3,000
-    ctx.profitMode = "expected"
-    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), nil))[3], " | Mats 30s · Expected Profit +12s")       -- longer: moves under
-    ctx.actions, ctx.profitMode = { craft }, nil                                             -- no open post in its chain
-    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), nil)), { "Do: CRAFT 4× Copper Rod | ", "    | Mats 30s · Expected Profit +12s" })
+    ctx.actions = { craft }                                                                  -- no open post in its chain
+    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), nil)), { "Do: CRAFT 4× Copper Rod | ", "    | Mats 30s · Profit +12s" })   -- the plan's
     ctx.key, ctx.held, ctx.actions = TW.ROD, 4, { craft, post }                              -- the rods once crafted
     assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 1090)), { "Do: POST Sat 10:00–18:00 | Sells for 44s · 90%",
               "   4× at 11s 58c · +6% vs now | Mats 30s · Profit +14s" })                     -- Mats, not Paid (DL1)
@@ -361,33 +347,35 @@ describe("TooltipView", function()
               { 1, "   4× at 11s 58c · +6% vs now | Mats 30s · Profit +14s" })
   end)
 
-  it("TT49 a disenchant, bought or yours, and an unfunded row, in each mode", function()
+  it("TT49 a disenchant, bought or yours, and an unfunded row", function()
     local TV = Boot()
     local buy = { id = "b", kind = "buy", key = 6585, qty = 1, price = 800, at = TW.NOW, net = 625, paid = 800 }
     local de = { id = "d", parent = "b", kind = "de", key = 6585, qty = 1, at = TW.NOW, net = 0, paid = 0 }
     local ctx = TW.Ctx({ key = 6585, held = 1, deValue = 1425, actions = { buy, de } })
     local bought = { "Do: DISENCHANT now | Mats worth 14s 25c", "   1× | Paid 8s · Profit +6s 25c" }
     assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 800)), bought)
-    ctx.profitMode = "expected"
-    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 800)), bought)                    -- a disenchant always happens
-    ctx.actions, ctx.profitMode = Done({ { id = "b", kind = "buy", key = 6585, qty = 1, price = 800, at = TW.NOW, net = 625,
+    ctx.actions = Done({ { id = "b", kind = "buy", key = 6585, qty = 1, price = 800, at = TW.NOW, net = 625,
                                            paid = 800 },
                                          { id = "d", parent = "b", kind = "de", key = 6585, qty = 1, at = TW.NOW, net = 0,
                                            paid = 0 } },
-                                       { { type = "purchase", key = 6585, qty = 1 } }), nil   -- bought: the buy is gone
+                                       { { type = "purchase", key = 6585, qty = 1 } })   -- bought: the buy is gone
     assert_eq({ #ctx.actions, TW.Texts(TV.DoLines(TV.DoOf(ctx), 800)) }, { 1, bought })
-    ctx.profitMode = "expected"
     ctx.actions = { { id = "d", kind = "de", key = 6585, qty = 1, at = TW.NOW, net = 1425, paid = 0 } }
-    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 800)), { "Do: DISENCHANT now | Mats worth 14s 25c",
-                                                         "   1× | Expected Profit +14s 25c" })
-    ctx.profitMode = nil
     assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 800)), { "Do: DISENCHANT now | Mats worth 14s 25c", "   1× | " })
     local unfunded = TW.Ctx({ key = 3827, held = 0, unfunded = { strategy = "craft", net = 80,
                                                                 reason = "Exceeds risk tolerance (needs 45s, 24s 40c left)" } })
-    local texts = { "Do: UNFUNDED craft · Expected Profit +80c | ", " | exceeds risk tolerance", " | needs 45s, 24s 40c left" }
+    local texts = { "Do: UNFUNDED craft · Profit +80c | exceeds risk tolerance", " | needs 45s, 24s 40c left" }
     assert_eq(TW.Texts(TV.DoLines(TV.DoOf(unfunded), nil)), texts)
-    unfunded.profitMode = "expected"
-    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(unfunded), nil)), texts)
+  end)
+
+  it("TT54 the Do line's money is the full value; the chance stays as information", function()
+    local TV = Boot()
+    local post = { id = "h", kind = "post", key = 4234, qty = 10, price = 60, at = TW.NOW, net = 35, chance = 70, paid = 400 }
+    local ctx = TW.Ctx({ key = 4234, held = 10, actions = { post } })
+    local full = { "Do: POST now | Sells for 5s 70c · 70%", "   10× at 60c | Paid 4s · Profit +1s 70c" }   -- 570 − 400
+    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 60)), full)
+    ctx.profitMode = "expected"                                       -- a mode an older version saved changes nothing
+    assert_eq(TW.Texts(TV.DoLines(TV.DoOf(ctx), 60)), full)
   end)
 
   it("TT50 next steps stay, quantities read N×, and a note stands alone instead of then nothing", function()

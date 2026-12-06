@@ -13,7 +13,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 
 from ahsync.engine import fees, sellprob, sizing
-from ahsync.engine.plan import ItemRun, OptionValue, PlanAction, PlanSettings, PostOption, SellFacts, alternative, \
+from ahsync.engine.plan import HOUR_MS, ItemRun, OptionValue, PlanAction, PlanSettings, PostOption, SellFacts, alternative, \
     choose_option, full_room, post_chance, post_options, sized_by_buyers, slot_price, window_id
 
 
@@ -164,7 +164,7 @@ def _best_window(run: ItemRun, used: list[float], stage: _Stage, qty: int) -> tu
         mine = sum(slot[0] for (j, _), slot in stage.posts.items() if window_id(opts[j]) == window_id(o))   # R32
         if used[i] + mine + qty > o.cap or (full and full_room(f, o, used[i] + mine, run.now_ms, s) < qty):
             continue
-        p = post_chance(f, o.price, qty, o.hours, used[i] + mine, s)
+        p = post_chance(f, o.price, qty, o.hours, used[i] + mine, s, (o.at_ms - run.now_ms) / HOUR_MS)
         if full:
             scored.append((i, sizing.full_post(qty, o.price, 0, 0), p))
             continue

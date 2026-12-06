@@ -95,7 +95,7 @@ def replan_missed(anchor_net: float, missed_end_ms: int, qty: int, f: SellFacts,
     for o in post_options(f, now_ms, s):
         if o.window is None or o.window[0] < missed_end_ms or o.window[0] >= week_end_ms:
             continue
-        p = post_chance(f, o.price, qty, o.hours, 0.0, s)
+        p = post_chance(f, o.price, qty, o.hours, 0.0, s, (o.at_ms - now_ms) / HOUR_MS)
         e = sizing.full_post(qty, o.price, 0, 0) if full else sellprob.expected_post(
             p, qty, o.price, alternative(f)[1], fees.deposit_copper(f.vendor_sell, qty, o.duration_h))
         net = e - f.paid_each * qty

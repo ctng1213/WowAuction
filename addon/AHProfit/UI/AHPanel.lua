@@ -20,13 +20,14 @@ local AHPanel = {}
 AHProfit.AHPanel = AHPanel
 
 AHPanel.WIDTH, AHPanel.ROW_HEIGHT, AHPanel.SHOP_ROWS, AHPanel.POST_ROWS = 300, 20, 10, 5
--- Columns: { header, x (from the row's left), width, justify, row field }; the same for rows and headers.
+-- Columns: { header, x (from the row's left), width, justify, row field[, help key when not the header] }; the same
+-- for rows and headers.
 -- Shopping rows start after the state icon; post rows have none.
 AHPanel.COLUMNS = {
   shopping = { { "Item", 18, 90, "LEFT" }, { "For", 110, 38, "LEFT" }, { "Price", 150, 48, "RIGHT" },
                { "Max", 202, 44, "RIGHT" }, { "Qty", 254, 30, "RIGHT" } },
   post = { { "Item", 0, 82, "LEFT", "item" }, { "List price", 84, 58, "RIGHT", "each" }, { "Qty", 144, 26, "RIGHT", "qty" },
-           { "Est. profit", 172, 64, "RIGHT", "postNet" }, { "Chance", 238, 46, "RIGHT", "chance" } },
+           { "Profit", 172, 64, "RIGHT", "postNet", "Post profit" }, { "Chance", 238, 46, "RIGHT", "chance" } },
 }
 AHPanel.ICONS = { found = "Interface\\RaidFrame\\ReadyCheck-Ready", gone = "Interface\\RaidFrame\\ReadyCheck-NotReady",
                   checking = "Interface\\RaidFrame\\ReadyCheck-Waiting",
@@ -38,6 +39,8 @@ AHPanel.TAG_WIDTH, AHPanel.TAG_FONT = 36, 8      -- the "unfunded" tag beside a 
 local BUYS = { flip = "flip", buy_later = "flip", disenchant = "de" }   -- excluded strategies bought on the AH
 -- The window's action badge colours, for the For column (A40).
 local WHY_COLORS = { craft = { 1, 0.6, 0.24 }, flip = { 0.37, 0.71, 1 }, de = { 0.7, 0.48, 1 } }
+-- A post's Profit: green, red for a loss, amber for a falling item's expected value (D122).
+local PROFIT_COLORS = { pos = { 0.24, 0.86, 0.31 }, neg = { 1, 0.29, 0.24 }, amber = { 1, 0.69, 0.18 } }
 
 local ui = nil
 local searchedThisVisit = {}      -- key -> true: searched since the AH opened (FM24: dropped on close)
@@ -255,7 +258,7 @@ local function ColumnHeaders(parent, y, columns)
     label:SetText(c[1])
     label.hit = Adapter.CreateFrame("Button", nil, parent)
     label.hit:SetAllPoints(label)
-    label.hit:SetScript("OnEnter", function(self) Adapter.ShowTooltip(self, c[1], VM.COLUMN_HELP[c[1]]) end)
+    label.hit:SetScript("OnEnter", function(self) Adapter.ShowTooltip(self, c[1], VM.COLUMN_HELP[c[6] or c[1]]) end)
     label.hit:SetScript("OnLeave", function() Adapter.HideTooltip() end)
     labels[i] = label
   end
@@ -341,7 +344,7 @@ end
 local function MarkUnfunded(row, line, columns)
   row.tag:SetShown(line.unfunded == true)
   row.item:SetWidth(columns[1][3] - (line.unfunded and (AHPanel.TAG_WIDTH + 2) or 0))
-  row.hoverText = line.hover
+  row.hoverText = line.hover or VM.PostHover(line.relist, line.marked == true, AHPanel.POST_HINT)   -- D122, D123
 end
 
 --- Mute an unfunded row's texts (the mockup's .unf-row).
@@ -387,8 +390,8 @@ local function FillPost(row, line)
     local text = line[c[5]]
     row.cells[i]:SetText(VM.WithCoins(text))                              -- coins in every cell (UI30)
   end
-  row.profit:SetTextColor(line.postNetColor == "neg" and 1 or 0.24, line.postNetColor == "neg" and 0.29 or 0.86,
-                            line.postNetColor == "neg" and 0.24 or 0.31)
+  local color = PROFIT_COLORS[line.postNetColor] or PROFIT_COLORS.pos
+  row.profit:SetTextColor(color[1], color[2], color[3])
   if line.unfunded then Mute(row) end
 end
 

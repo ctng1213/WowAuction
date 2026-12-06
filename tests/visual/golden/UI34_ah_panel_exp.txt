@@ -1,0 +1,51 @@
+Frame AHProfitPanel 902,100 300x500
+  FontString - 912,110 119x12 "AHProfit at the AH"
+  FontString - 912,134 53x12 "Shopping"
+  FontString - 1159,134 33x10 "0 of 0"
+  FontString - 928,152 90x20 "Item"
+  Button - 928,152 90x20
+  FontString - 1020,152 38x20 "For"
+  Button - 1020,152 38x20
+  FontString - 1060,152 48x20 "Price"
+  Button - 1060,152 48x20
+  FontString - 1112,152 44x20 "Max"
+  Button - 1112,152 44x20
+  FontString - 1164,152 30x20 "Qty"
+  Button - 1164,152 30x20
+  Button AHProfitPanelRow1 910,174 284x20 (hidden)
+  Button AHProfitPanelRow2 910,194 284x20 (hidden)
+  Button AHProfitPanelRow3 910,214 284x20 (hidden)
+  Button AHProfitPanelRow4 910,234 284x20 (hidden)
+  Button AHProfitPanelRow5 910,254 284x20 (hidden)
+  Button AHProfitPanelRow6 910,274 284x20 (hidden)
+  Button AHProfitPanelRow7 910,294 284x20 (hidden)
+  Button AHProfitPanelRow8 910,314 284x20 (hidden)
+  Button AHProfitPanelRow9 910,334 284x20 (hidden)
+  Button AHProfitPanelRow10 910,354 284x20 (hidden)
+  FontString - 912,380 26x12 "Post"
+  FontString - 1187,380 6x10 "1"
+  FontString - 910,398 82x20 "Item"
+  Button - 910,398 82x20
+  FontString - 994,398 58x20 "List price"
+  Button - 994,398 58x20
+  FontString - 1054,398 26x20 "Qty"
+  Button - 1054,398 26x20
+  FontString - 1082,398 64x20 "Profit"
+  Button - 1082,398 64x20
+  FontString - 1148,398 46x20 "Chance"
+  Button - 1148,398 46x20
+  Button AHProfitPanelRow11 910,420 284x20
+    Texture - 910,423 14x14
+    FontString - 910,425 82x10 "Copper Rod"
+    FontString - 994,425 58x10 "41  "
+    FontString - 1054,425 26x10 "×5"
+    FontString - 1082,425 64x10 "+63   6  "
+    FontString - 1148,425 46x10 "58%"
+  Button AHProfitPanelRow12 910,440 284x20 (hidden)
+  Button AHProfitPanelRow13 910,460 284x20 (hidden)
+  Button AHProfitPanelRow14 910,480 284x20 (hidden)
+  Button AHProfitPanelRow15 910,500 284x20 (hidden)
+  Button AHProfitPanelScan 1082,544 110x22 "Full scan"
+  FontString - 912,578 138x10 "0 found · budget left 0  "
+  FontString - 912,528 0x10
+  FontString - 914,178 276x26 "Nothing to buy right now."

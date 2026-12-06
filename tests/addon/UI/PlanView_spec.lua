@@ -62,7 +62,7 @@ describe("PlanView", function()
               { "CRAFT", "Fish Bowl", "×76", "95c", "72s 20c", "+12g 4s 48c", "90%", "2.3%" })
     assert_eq(row.notes, { "buy 76 Empty Vial from a vendor · 15s 20c", "buy 76 Raw Brilliant Smallfish on the AH · 57s",
                            "then: post Sun 11:00, for the 19:00 peak" })
-    assert_eq(VM.TodayFooter(today, 50), "1 action · expected +12g 4s 48c")
+    assert_eq(VM.TodayFooter(today, 50), "1 action · profit +12g 4s 48c")
     local owned = FishBowl()
     table.remove(owned, 2)
     table.remove(owned, 1)

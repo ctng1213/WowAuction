@@ -63,7 +63,7 @@ describe("Market", function()
     assert_eq({ Market.BuyerRoom(linen, generated), Market.BuyerRoom(linen, generated + 23 * 3600000 + 1),
                 Market.BuyerRoom(linen, generated + 24 * 3600000), Market.BuyerRoom(linen, generated - 1),
                 Market.BuyerRoom(falling, generated), Market.BuyerRoom(linen, nil) }, { 8, 8 })
-    assert_eq(Boot(EX2).PostValue(), "expected")
+    assert_eq(Boot(EX2).PostValue(), "full")                                    -- the default since sell-all M7
   end)
 
   it("FM95 a market file from before the sizing fields reads as expected, with no falling item and no buyer room", function()

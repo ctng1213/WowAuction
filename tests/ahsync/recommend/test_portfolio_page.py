@@ -53,7 +53,7 @@ def test_the_page_shows_the_runs_capital_its_rows_and_brugans_bars_as_a_position
         state.conn.execute("INSERT INTO purchases(event_id, char_id, key, qty, price, source, at, confirmed) "
                            "VALUES ('Brugan-G:1:0', 'Brugan-G', ?, 6, 900, 'ah', ?, 1)", (BAR, NOW - HOUR))
     tracking_pass(state, NOW)
-    cfg = Config(markets=(M,))
+    cfg = Config(markets=(M,), post_value="expected")              # the expected rule (sell-all E20)
     positions = current(state, NOW)
     plan = portfolio.plan_portfolio(state, CHARS, STATS, ITEMS, NOW, cfg, committed=committed(positions))
     ids = [f"a{i}" for i in range(len(plan.actions))]

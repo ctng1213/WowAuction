@@ -270,7 +270,7 @@ def test_EX29_the_file_says_how_posts_are_valued_which_items_fall_and_the_shortl
     assert f'B = {{ [{LINEN}] = "{",".join(["8"] * 24)}" }}' in text                # SHORT: no sales rate, no row
     assert market_lua.buyer_row(replace(LINEN_INTEL, post_price=None), 0, 8, 0.5) == ""
     plain = market_lua.market_lua([intel(LINEN_INTEL, falling, EMPTY)], {M: {LINEN, SHORT}}, {}, BUILT)
-    assert 'postValue = "expected",' in plain                                      # the default until M7
+    assert 'postValue = "full",' in plain                                          # the default since M7
     count = lambda t: int(re.search(r'checksum = "(\d+):', t).group(1))           # noqa: E731
     assert count(text) == count(market_lua.market_lua([intel(LINEN_INTEL, falling, EMPTY)], {M: set()}, {}, BUILT,
                                                       sizing_rule=rule)) + 2       # the B row, and SHORT (no price) exported only when shortlisted

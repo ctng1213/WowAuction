@@ -74,8 +74,8 @@ describe("ViewModel", function()
     local actions = { Act("a", "post", 500, NOW, 90), Act("b", "post", 2000, NOW, 30), Act("c", "post", 1000, NOW, 60),
                       Act("later", "post", 900, NOW + 2 * HOUR, 90), Act("done", "post", 9, NOW, 90, { status = "done" }) }
     local today = VM.Today(actions, NOW, 0, 50, Look, GOLD)
-    assert_eq(VM.TodayFooter(today, 50), "2 actions · expected +15s · 1 hidden (chance < 50%)")
-    assert_eq(VM.TodayFooter(VM.Today({ Act("a", "post", 500, NOW, 90) }, NOW, 0, 50, Look, GOLD), 50), "1 action · expected +5s")
+    assert_eq(VM.TodayFooter(today, 50), "2 actions · profit +15s · 1 hidden (chance < 50%)")
+    assert_eq(VM.TodayFooter(VM.Today({ Act("a", "post", 500, NOW, 90) }, NOW, 0, 50, Look, GOLD), 50), "1 action · profit +5s")
   end)
 
   it("A68 rows with volume unknown are shown with the marker, never hidden by Min chance", function()
@@ -86,7 +86,7 @@ describe("ViewModel", function()
     local today = VM.Today(actions, NOW, 0, 50, function(key) return looks[key] end, GOLD)
     assert_eq({ today.rows[1].id, today.rows[1].chance, today.rows[1].volume, today.rows[1].volumeUnknown,
                 today.rows[2].id, today.rows[2].volumeUnknown }, { "c", "30%", "—", true, "a", nil })
-    assert_eq(VM.TodayFooter(today, 50), "2 actions · expected +15s · 1 hidden (chance < 50%)")
+    assert_eq(VM.TodayFooter(today, 50), "2 actions · profit +15s · 1 hidden (chance < 50%)")
     assert_eq(VM.Look(2840, { volumeUnknown = true }).volumeUnknown, true)
     assert_eq(VM.Look(2840, nil).volumeUnknown, false)
   end)
@@ -273,5 +273,28 @@ describe("ViewModel", function()
     assert_eq({ VM.CellMoney(151201), VM.CellMoney(65501, true), VM.CellMoney(65550, true), VM.CellMoney(10000),
                 VM.CellMoney(9999), VM.CellMoney(30, true), VM.CellMoney(-12345, true), VM.CellMoney(nil) },
               { "15g 12s", "+6g 55s", "+6g 56s", "1g", "99s 99c", "+30c", "−1g 23s", "—" })
+  end)
+
+  it("D122 a falling item's post shows its AH panel profit in amber, with exp. and its meaning on the hover", function()
+    local VM = Boot()
+    local falling, steady = { falling = true }, { falling = false }
+    assert_eq({ VM.ExpectedMarked("post", falling, "full"), VM.ExpectedMarked("post", steady, "full"),
+                VM.ExpectedMarked("post", falling, "expected"), VM.ExpectedMarked("craft", falling, "full") },
+              { true, false, false, false })                         -- the marker shows only for a falling post under full
+    assert_eq({ VM.PostNetColor(6306, true), VM.PostNetColor(6306, false), VM.PostNetColor(-20, true) },
+              { "amber", "pos", "neg" })                             -- a loss stays red
+    assert_eq(VM.PostHover(nil, true, "Click."),
+              "exp. Price is falling: profit is the average after the chance it sells\nClick.")
+    assert_eq(VM.PostHover(nil, false, "Click."), nil)                -- the panel keeps its plain hint
+    assert_eq(VM.Look(2589, { falling = true }).falling, true)
+    assert_eq(VM.Look(2589, nil).falling, false)
+  end)
+
+  it("D123 a relist post reads 24 h · up to 1 relist on the AH panel's hover", function()
+    local VM = Boot()
+    assert_eq({ VM.RelistText(0), VM.RelistText(1), VM.RelistText(2) },
+              { nil, "24 h · up to 1 relist", "24 h · up to 2 relists" })
+    assert_eq(VM.PostHover("24 h · up to 1 relist", true, "Click."),
+              "24 h · up to 1 relist\nexp. Price is falling: profit is the average after the chance it sells\nClick.")
   end)
 end)

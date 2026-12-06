@@ -18,7 +18,7 @@ MONDAY = 345_600_000 + 3000 * 7 * DAY
 SAT, SUN, WED = 5, 6, 2
 NOW = MONDAY + 10 * HOUR + 38 * 60_000              # Mon 10:38
 BAR, ROD, RUNED, DUST, LINEN, GLOVES, ESSENCE = 2840, 6217, 6218, 10940, 2589, 7005, 10939
-S, FS, PS = PlanSettings(), FlipSettings(), PortfolioSettings()
+S, FS, PS = PlanSettings(post_value="expected"), FlipSettings(), PortfolioSettings()   # the expected rule (sell-all E20)
 RUN = Run(NOW, S, FS, PS, 3)
 NAMES = {BAR: "Copper Bar", ROD: "Copper Rod", RUNED: "Runed Copper Rod", LINEN: "Linen Cloth",
          GLOVES: "Scouting Gloves of the Monkey", ESSENCE: "Greater Magic Essence", DUST: "Strange Dust"}

@@ -18,7 +18,7 @@ MONDAY = 345_600_000 + 3000 * 7 * DAY        # a Monday 00:00 UTC
 FRI, SAT, SUN, WED = 4, 5, 6, 2
 NOW = MONDAY + FRI * DAY + 14 * HOUR + 30 * 60_000      # Fri 14:30
 LINEN, GLOVES = 2589, 4239
-S = PlanSettings()
+S = PlanSettings(post_value="expected")   # these scenarios state the expected rule (E_post, liquidity cap; sell-all E20)
 SEED_PL2 = 4022
 SEED_PL5 = 4026
 SHARED = json.loads((Path(__file__).resolve().parents[3] / "tests" / "scenarios" / "prices.json").read_text(encoding="utf-8"))
@@ -136,6 +136,15 @@ def test_your_own_planned_units_are_ahead_of_you_and_the_book_counts():
     assert plan.post_chance(f, 45, 20, list(range(24)), 0, S) == 0.75
     assert plan.post_chance(f, 45, 20, list(range(24)), 20, S) == 0.0     # 20 more of your own units ahead
     assert sellprob.ahead_of([(40, 5.0, 4)], 45, None, None)
+
+
+def test_P36_a_later_windows_queue_holds_only_the_listings_still_up_at_its_start():
+    f = linen(book=((40, 5, 4, 1),))                                    # band 4: leaves at 16 h
+    day = list(range(24))
+    assert [plan.post_chance(f, 45, 20, day, 0, S, h) for h in (0.0, 10.0, 20.0)] == [0.75, 0.75, 1.0]
+    assert plan.units_below(f, 45, 20.0) == 0                           # what full_room counts there
+    blind = linen(book=None, cur=40, cur_qty=5)                         # no book: the block's band is unknown
+    assert plan.post_chance(blind, 45, 20, day, 0, S, 20.0) == 0.75
 
 
 def random_world(rng):

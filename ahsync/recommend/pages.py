@@ -168,6 +168,20 @@ def full_valued(stats: ItemIntel | None, cfg: Config) -> bool:
             and not sizing.falling(stats.trend7, stats.movers, cfg.falling_trend_pct))
 
 
+def falling_marked(stats: ItemIntel | None, cfg: Config) -> bool:
+    """Whether a product's profit carries the "exp." marker (SPEC §3.3.2 Full value, P7, D122).
+
+    Args:
+        stats: The product's intelligence, or None.
+        cfg: Config (post_value, falling_trend_pct).
+
+    Returns:
+        True under post_value "full" for a falling item (sizing.falling): it keeps the expected value; else False.
+    """
+    return (cfg.post_value == "full" and stats is not None
+            and sizing.falling(stats.trend7, stats.movers, cfg.falling_trend_pct))
+
+
 def _buyer_room(stats: ItemIntel, units: int, mine: int, now_ms: int, cfg: Config) -> int:
     """Units more of a product the posting-now window's buyers can take at its post price (SPEC §3.3.2, C27).
 
@@ -313,7 +327,8 @@ def _places(state: StateReader, char_ids: list[str], now_ms: int) -> dict[int, l
 
 
 def _chain_rows(state: StateReader, recipes: list[RecipeRow], planned: Sequence[PlanAction],
-                stats: dict[int, ItemIntel], items: dict[int, ItemInfo], total_gold: int, offset_ms: int) -> list[dict]:
+                stats: dict[int, ItemIntel], items: dict[int, ItemInfo], total_gold: int, offset_ms: int,
+                full: bool = False) -> list[dict]:
     """The plan's craft chains as Craft page rows (D56).
 
     Args:
@@ -324,6 +339,7 @@ def _chain_rows(state: StateReader, recipes: list[RecipeRow], planned: Sequence[
         items: Item metadata (names).
         total_gold: All your characters' gold, for risk.
         offset_ms: Local time minus UTC.
+        full: Config post_value is "full": a chain whose craft keeps the expected value is marked "exp." (D122).
 
     Returns:
         Rows as views.craft_row makes them, best net first.
@@ -340,7 +356,8 @@ def _chain_rows(state: StateReader, recipes: list[RecipeRow], planned: Sequence[
             f"{f.char_id.split('-')[0]} ({trade} {skill})" if skill is not None else f.char_id.split("-")[0],
             "Plan", f.qty, views.craft_money(f.qty, c.mat_gold, {}, names), c.mat_gold,
             c.sale.price if c.sale and c.sale.kind == "post" else None, c.net, _market(stats.get(f.key)), "", "",
-            chain_lines(c, names, offset_ms), target_cells(c.net, f.net_target)), total_gold))   # D124
+            chain_lines(c, names, offset_ms), target_cells(c.net, f.net_target),             # D124
+            full and f.value_kind == "expected"), total_gold))                              # D122
     return out
 
 
@@ -432,8 +449,9 @@ def craft_page(state: StateReader, char_ids: list[str], stats: dict[int, ItemInt
             option.source, option.crafts,
             views.craft_money(option.crafts, option.mat_gold, option.owned_used, names), option.mat_gold,
             value_each, option.profit, _market(stats.get(r.product)), "",
-            views.stale_note([p for key in option.owned_used for p in places.get(key, ())]), lines), total_gold)))
+            views.stale_note([p for key in option.owned_used for p in places.get(key, ())]), lines,
+            expected=falling_marked(stats.get(r.product), cfg)), total_gold)))           # D122
     rows.sort(key=lambda row: (-row[0], row[1]))
-    chains = _chain_rows(state, recipes, planned, stats, items, total_gold, offset_ms)
+    chains = _chain_rows(state, recipes, planned, stats, items, total_gold, offset_ms, cfg.post_value == "full")
     return {"rows": chains + [row for _, _, row in rows], "hidden": sum(skipped.values()),
             "footer": views.craft_footer(len(rows), skipped, len(chains)), "help": views.COLUMN_HELP}

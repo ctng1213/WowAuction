@@ -26,8 +26,8 @@ ViewModel.COLUMN_HELP = {
   Qty = "Units (or crafts) this row is about",
   Each = "Per unit: the price you pay, or post at",
   Total = "Each × quantity",
-  Net = "What this action adds on average, after fees, deposits and the chance it sells. A chain counts it once, "
-        .. "on its first action",
+  Net = "When everything posted sells; the quantity is sized so that is expected. What this action adds after fees "
+        .. "and deposits. A chain counts it once, on its first action",
   Chance = "Chance it sells in its planned window. The dot is the confidence in that chance: green 75% or more, "
            .. "amber 45% or more, grey below",
   Volume = "Units the market sells per day (last 7 days)",
@@ -35,7 +35,9 @@ ViewModel.COLUMN_HELP = {
   ilvl = "Item level: sets the disenchant results",
   Buy = "Cheapest buyout on the AH: your latest scan's, else AHSync's",
   EV = "Expected value of the mats: average results × their sell value",
-  Profit = "EV − buy price",
+  Profit = "When everything posted sells; the quantity is sized so that is expected. Profit after fees; owned mats "
+           .. "count at their hold value",
+  ["DE profit"] = "EV − buy price",                  -- the Disenchant tab's Profit (its column's help key)
   Where = "Bags, bank or mail",
   Worth = "What it is expected to bring under its plan, else its sell value",
   Time = "When to do it, local time",
@@ -43,8 +45,9 @@ ViewModel.COLUMN_HELP = {
   Max = "The most to pay each: above this the buy no longer pays",
   For = "Why it's bought: CRAFT (a mat for a planned craft), FLIP (to resell later) or DE (to disenchant)",
   ["List price"] = "The price to list at, each",
-  ["Est. profit"] = "Expected profit of posting all of them: price × chance it sells, after the AH cut and deposit, "
-                    .. "less what the units are worth otherwise",
+  ["Post profit"] = "When everything posted sells; the quantity is sized so that is expected. Profit of posting all "   -- D121
+                    .. "of them after the AH cut and deposit, less what the units are worth otherwise. Amber: the price "
+                    .. "is falling, so it is the average after the chance it sells (hover the row)",
   Keeping = "Units this character keeps for itself; \"All\" keeps every one. Click the row to change it",
   Held = "Units held in bags, bank and mail",
   Free = "Units above what you keep: the only ones suggested for selling or crafting",
@@ -374,13 +377,14 @@ end
 ---@param cachedName string|nil   Adapter.ItemInfo name
 ---@param cachedQuality number|nil Adapter.ItemInfo quality
 ---@param vendorSell number|nil    Adapter.ItemInfo sell price, copper (a post's deposit); else the saved row's
----@return table               { name, quality, conf, soldPerDay, volumeUnknown, vendorSell }
+---@return table               { name, quality, conf, soldPerDay, volumeUnknown, vendorSell, falling }
 function ViewModel.Look(key, item, saved, cachedName, cachedQuality, vendorSell)
   local quality, name, savedSell = AHProfit.ItemNames.Parse(saved)
   name = name or cachedName or ("Item " .. key)
   quality = quality or cachedQuality or 1
   return { name = name, quality = quality, conf = item and item.conf, soldPerDay = item and item.soldPerDay,
-           volumeUnknown = (item and item.volumeUnknown) or false, vendorSell = vendorSell or savedSell }
+           volumeUnknown = (item and item.volumeUnknown) or false, vendorSell = vendorSell or savedSell,
+           falling = (item and item.falling) or false }
 end
 
 --- The lines a list shows from a scroll offset, and where its scroll bar's thumb sits (UI2).
@@ -627,7 +631,52 @@ end
 
 -- ------------------------------------------------------------------ AH side panel (SPEC §4.3, UI7, A24)
 
---- A copy of a post row for fewer units, its Est. profit scaled to match (A31).
+-- The "exp." marker (SPEC §3.3.2 Full value, P7, D122): a falling item keeps the expected value under "full".
+ViewModel.EXPECTED_MARK = "exp."
+ViewModel.EXPECTED_MARK_HOVER = "Price is falling: profit is the average after the chance it sells"
+
+--- A post's relist line (SPEC §3.3.2 Full value, R38, D123; views.relist_text).
+---@param relists number  24 h relists planned before the sale
+---@return string|nil     "24 h · up to 1 relist", "24 h · up to 2 relists"; nil for none
+function ViewModel.RelistText(relists)
+  if relists <= 0 then return nil end
+  return "24 h · up to " .. relists .. " relist" .. (relists == 1 and "" or "s")
+end
+
+--- Whether a post's profit carries the "exp." marker (D122): a falling item under post_value "full".
+---@param kind string       The action's kind
+---@param look table        Its item's look (falling)
+---@param postValue string  Market.PostValue(): "full" or "expected"
+---@return boolean
+function ViewModel.ExpectedMarked(kind, look, postValue)
+  return kind == "post" and postValue == "full" and look.falling == true
+end
+
+--- An AH panel post's Profit colour (D122): the 64 px cell has no room for "exp." beside coins, so a marked post's
+--- profit is amber and its hover says what it means (PostHover).
+---@param net number      Float copper
+---@param marked boolean  ExpectedMarked's answer
+---@return string         "neg" for a loss, else "amber" when marked, else "pos"
+function ViewModel.PostNetColor(net, marked)
+  if net < 0 then return "neg" end
+  return marked and "amber" or "pos"
+end
+
+--- A funded post row's hover above what a click does: its relist line and "exp." with its meaning (D122, D123).
+---@param relist string|nil  RelistText's
+---@param marked boolean     ExpectedMarked's answer
+---@param hint string        What a click does (AHPanel.POST_HINT)
+---@return string|nil        The lines joined by newlines; nil when there is neither
+function ViewModel.PostHover(relist, marked, hint)
+  if not relist and not marked then return nil end
+  local lines = {}
+  if relist then lines[#lines + 1] = relist end
+  if marked then lines[#lines + 1] = ViewModel.EXPECTED_MARK .. " " .. ViewModel.EXPECTED_MARK_HOVER end
+  lines[#lines + 1] = hint
+  return table.concat(lines, "\n")
+end
+
+--- A copy of a post row for fewer units, its Profit scaled to match (A31).
 ---@param row table    A Today post row
 ---@param units number Units, fewer than row.units
 ---@return table
@@ -636,7 +685,7 @@ local function PostFor(row, units)
   for k, v in pairs(row) do copy[k] = v end
   local net = row.postNetCopper * units / row.units
   copy.units, copy.qty, copy.postNetCopper = units, "×" .. units, net
-  copy.postNet, copy.postNetColor = ViewModel.SignedMoney(net), net < 0 and "neg" or "pos"
+  copy.postNet, copy.postNetColor = ViewModel.SignedMoney(net), ViewModel.PostNetColor(net, row.marked == true)
   return copy
 end
 
