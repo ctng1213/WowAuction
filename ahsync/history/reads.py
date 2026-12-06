@@ -16,30 +16,6 @@ from ahsync.collect.provider import source_precedence
 from ahsync.engine.lifetime_prices import LEVEL_HOURS, SoldHour
 
 DEFAULT_RANK = {"local": 0, "ahf": 1}   # the per-item reads' rank, HistoryWindow's default (SRC3)
-KEY_WALK_TABLES = ("candles_h1", "sales_h1")   # hourly tables without a (market, t) index (schema 35, S25)
-
-
-def market_keys_sql(table: str) -> str:
-    """A `WITH RECURSIVE walk(key)` clause naming a market's item keys in an hourly table (S26).
-
-    The hourly tables have no (market, t) index (schema 35), so a per-market time query would scan every
-    hour of every item. This walks the primary key (market, key, ...) instead: one seek per item. Its last
-    row is NULL; filter it with `walk.key IS NOT NULL` where it matters.
-
-    Args:
-        table: One of KEY_WALK_TABLES; the market is bound as `:market`.
-
-    Returns:
-        The SQL clause, to be followed by the statement that uses `walk`.
-
-    Raises:
-        ValueError: The table is not one of KEY_WALK_TABLES.
-    """
-    if table not in KEY_WALK_TABLES:
-        raise ValueError(f"no key walk for {table}")
-    return (f"WITH RECURSIVE walk(key) AS (SELECT MIN(key) FROM {table} WHERE market = :market "
-            f"UNION ALL SELECT (SELECT MIN(key) FROM {table} WHERE market = :market AND key > walk.key) "
-            "FROM walk WHERE walk.key IS NOT NULL) ")
 SUFFIX_TABLE = Path(__file__).resolve().parents[1] / "data" / "bonus_suffixes.json"   # tools/gen_bonus_suffixes.py
 
 
@@ -214,11 +190,8 @@ class HistoryReads:
         # whole market (measured: 10 s of 12 s for 2.16M hourly rows); since schema 35 only candles_d1
         # still has one, and "+t" stays on the hourly reads for older files. The local-first preference
         # is applied per hour in Python for the same reason.
-        h1 = _Groups(self.conn.execute(
-            "SELECT key, t, close, qty, src FROM candles_h1 WHERE market = ? AND +t BETWEEN ? AND ? "
-            "ORDER BY key, t, src", w))
-        sales = _Groups(self.conn.execute(
-            "SELECT key, t, sold_per_hour FROM sales_h1 WHERE market = ? AND +t BETWEEN ? AND ? ORDER BY key, t", w))
+        h1 = _Groups(self.hourly_candle_rows(*w))          # packed days, unpacked in this order (SPEC §3.2)
+        sales = _Groups(self.hourly_sales_rows(*w))
         d1 = _Groups(self.conn.execute(
             "SELECT key, t, close, src FROM candles_d1 WHERE market = ? AND +t BETWEEN ? AND ? AND close IS NOT NULL "
             "ORDER BY key, t, src", w))
@@ -277,14 +250,10 @@ class HistoryReads:
         Returns:
             Sorted item keys.
         """
-        rows = self.conn.execute(                  # candles_h1 by its item keys: no (market, t) index (S26)
-            market_keys_sql("candles_h1") +
-            "SELECT key FROM walk WHERE key IS NOT NULL AND "
-            "(SELECT MAX(t) FROM candles_h1 c WHERE c.market = :market AND c.key = walk.key) >= :since UNION "
+        rows = self.conn.execute(
             "SELECT key FROM candles_d1 WHERE market = :market AND t >= :since UNION "
-            "SELECT key FROM current WHERE market = :market AND at >= :since ORDER BY 1",
-            {"market": market, "since": since_ms})
-        return [r[0] for r in rows]
+            "SELECT key FROM current WHERE market = :market AND at >= :since", {"market": market, "since": since_ms})
+        return sorted({r[0] for r in rows} | set(self.hourly_keys_since(market, since_ms)))
 
     def hourly_closes(self, market: str, key: int, from_ms: int, to_ms: int) -> list[tuple[int, int]]:
         """One close per item-hour for statistics, by source kind then rank (SPEC §2.2, S9, SRC9).
@@ -298,9 +267,8 @@ class HistoryReads:
         Returns:
             (hour start ms, close copper), ascending; hours with no listed close are left out.
         """
-        rows = self.conn.execute(
-            "SELECT t, close, src FROM candles_h1 WHERE market = ? AND key = ? AND t BETWEEN ? AND ? "
-            "AND close IS NOT NULL ORDER BY t, src", (market, key, from_ms, to_ms)).fetchall()
+        rows = [(t, c, src) for t, _o, _h, _l, c, _q, src in self.item_hourly_candles(market, key, from_ms, to_ms)
+                if c is not None]
         return _best_per_time(rows, DEFAULT_RANK)
 
     def hourly_supply(self, market: str, key: int, from_ms: int, to_ms: int) -> list[tuple[int, int]]:
@@ -315,9 +283,7 @@ class HistoryReads:
         Returns:
             (hour start ms, units listed), ascending; an hour with nothing listed is 0, an unobserved one absent.
         """
-        rows = self.conn.execute(
-            "SELECT t, COALESCE(qty, 0), src FROM candles_h1 WHERE market = ? AND key = ? AND t BETWEEN ? AND ? "
-            "ORDER BY t, src", (market, key, from_ms, to_ms)).fetchall()
+        rows = [(t, q or 0, src) for t, _o, _h, _l, _c, q, src in self.item_hourly_candles(market, key, from_ms, to_ms)]
         return _best_per_time(rows, DEFAULT_RANK)
 
     def hourly_sales(self, market: str, key: int, from_ms: int, to_ms: int) -> list[tuple[int, float]]:
@@ -332,9 +298,7 @@ class HistoryReads:
         Returns:
             (hour start ms, units sold per hour), ascending.
         """
-        return [tuple(r) for r in self.conn.execute(
-            "SELECT t, sold_per_hour FROM sales_h1 WHERE market = ? AND key = ? AND t BETWEEN ? AND ? ORDER BY t",
-            (market, key, from_ms, to_ms))]
+        return self.item_hourly_sales(market, key, from_ms, to_ms)
 
     def daily_closes(self, market: str, key: int, from_ms: int, to_ms: int) -> list[tuple[int, int]]:
         """Daily closes, one per day, by source kind then rank (SPEC §2.2).

@@ -15,6 +15,7 @@ import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
+from ahsync.history.hourly_sql import HOURS_TABLE, READ_FUNCTIONS, VIEWS, attach_hourly
 from ahsync.mcp.protocol import ToolError
 from ahsync.mcp.stats import COLUMNS, SCHEMA, TABLE, MarketStats
 
@@ -26,10 +27,11 @@ MAX_VALUE_BYTES = 1_000_000            # SQLITE_LIMIT_LENGTH: no string or blob 
 TABLES: dict[str, str] = {
     TABLE: "One item in one market with its current numbers (the published intelligence of the last refresh).",
     "items": "The item catalog: key, base item id, name, quality, item level, class, subclass, vendor prices.",
-    "candles_h1": "One item's hourly price candle in one market from one source: open, high, low, close in copper.",
+    "candles_h1": "One item's hourly price candle in one market from one source: open, high, low, close in copper "
+                  "(a view over the packed history; filter by key for speed).",
     "candles_d1": "One item's daily price candle in one market from one source, copper.",
     "volume_d1": "One item's estimated units sold, expired and newly listed on one day in one market.",
-    "sales_h1": "One item's estimated units sold in one hour in one market.",
+    "sales_h1": "One item's estimated units sold in one hour in one market (a view over the packed history).",
     "lifetimes_d1": "How long one item's auctions lived on one day, by how they ended.",
     "new_listings_d1": "Where one item's new listings were placed against the cheapest on one day.",
     "observed_hours": "One hour a source observed one market's auction house.",
@@ -63,7 +65,9 @@ ALLOWED_FUNCTIONS = frozenset((
     "row_number", "rank", "dense_rank", "percent_rank", "cume_dist", "ntile", "lag", "lead", "first_value",
     "last_value", "nth_value", "sign", "floor", "ceil", "ceiling", "sqrt", "exp", "ln", "log", "log10", "log2",
     "pow", "power", "mod", "median",
-))
+)) | frozenset(READ_FUNCTIONS)         # the packed hourly days' readers, which the views use (SEC26)
+# What the views candles_h1 and sales_h1 read underneath; allowed only from inside them (SEC26).
+VIEW_SOURCES = frozenset(("candles_h1d", "sales_h1d", HOURS_TABLE))
 _RECURSIVE = getattr(sqlite3, "SQLITE_RECURSIVE", 33)
 _UNIT_HINTS = ((re.compile(r"^t$"), "UTC Unix ms: the hour's or day's start"),
                (re.compile(r"_ms$|^at$|^ts$|^time$|_at$"), "UTC Unix ms"),
@@ -99,7 +103,7 @@ def authorizer(real_tables: frozenset[str]) -> Callable[[int, str | None, str | 
     Returns:
         The callback for set_authorizer.
     """
-    def authorize(action: int, arg1: str | None, arg2: str | None, db: str | None, _source: str | None) -> int:
+    def authorize(action: int, arg1: str | None, arg2: str | None, db: str | None, source: str | None) -> int:
         """Allow or deny one action of the query being prepared.
 
         Args:
@@ -107,7 +111,7 @@ def authorizer(real_tables: frozenset[str]) -> Callable[[int, str | None, str | 
             arg1: Table name (READ) or None.
             arg2: Column (READ) or function name (FUNCTION).
             db: Schema name, when SQLite gives one.
-            _source: Trigger or view, unused.
+            source: The view (or trigger) the access comes from, if any.
 
         Returns:
             SQLITE_OK or SQLITE_DENY.
@@ -116,7 +120,7 @@ def authorizer(real_tables: frozenset[str]) -> Callable[[int, str | None, str | 
             return sqlite3.SQLITE_OK
         if action == sqlite3.SQLITE_READ:
             name = (arg1 or "").lower()
-            if name in ALLOWED_TABLES:
+            if name in ALLOWED_TABLES or (name in VIEW_SOURCES and (source or "").lower() in VIEWS):
                 return sqlite3.SQLITE_OK
             own = db is None and name not in real_tables and not name.startswith("sqlite_")
             return sqlite3.SQLITE_OK if own else sqlite3.SQLITE_DENY
@@ -143,6 +147,7 @@ def open_reader(db_path: Path, stats: MarketStats) -> sqlite3.Connection:
         raise ToolError("The market table isn't available; ask again in a moment.")
     conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True, isolation_level=None,
                            check_same_thread=False)
+    attach_hourly(conn)                    # the views candles_h1, sales_h1 (TEMP, so before query_only; SEC26)
     conn.execute("PRAGMA query_only = ON")
     conn.execute(f"ATTACH DATABASE ? AS {SCHEMA}", (stats.uri,))
     return conn
@@ -209,6 +214,58 @@ def _cell(value: object) -> object:
     return value
 
 
+_TOKEN = re.compile(
+    r"'(?:[^']|'')*'?"                     # a string, dropped
+    r'|"((?:[^"]|"")*)"?'                   # "identifier"
+    r"|`((?:[^`]|``)*)`?"                   # `identifier`
+    r"|\[([^\]]*)\]?"                       # [identifier]
+    r"|--[^\n]*|/\*.*?(?:\*/|$)"            # comments, dropped
+    r"|([A-Za-z_][A-Za-z_0-9$]*)|(\()|\S", re.DOTALL)
+
+
+def _tokens(sql: str) -> list[str]:
+    """A query's words and parentheses, lower case, with quoted identifiers unquoted and strings and comments dropped.
+
+    Args:
+        sql: The query text.
+
+    Returns:
+        Identifiers and keywords (lower case), "(" for an open parenthesis, "." for any other symbol.
+    """
+    out = []
+    for match in _TOKEN.finditer(sql):
+        text = match.group(0)
+        if text.startswith(("'", "--", "/*")):
+            continue
+        word = next((g for g in (match.group(1), match.group(2), match.group(3), match.group(4)) if g is not None), None)
+        out.append(word.lower() if word is not None else "(" if match.group(5) else ".")
+    return out
+
+
+def shadows_view(sql: str) -> bool:
+    """Whether a query declares a CTE named like a view the packed tables answer through (SEC26).
+
+    The guard lets `candles_h1d`, `sales_h1d` and `h1_hours` be read only from inside the views `candles_h1` and
+    `sales_h1`, and SQLite names a CTE's reads after the CTE, so `WITH candles_h1 AS (SELECT * FROM candles_h1d)`
+    would pass for the view. A name followed by its column list or by `AS [NOT] [MATERIALIZED] (` is a CTE.
+
+    Args:
+        sql: The query text.
+
+    Returns:
+        True when some CTE takes a view's name.
+    """
+    words = _tokens(sql)
+    for i, word in enumerate(words):
+        if word not in VIEWS:
+            continue
+        rest = words[i + 1:i + 5]
+        if rest[:1] == ["("] or (rest[:1] == ["as"] and "(" in rest[1:4]
+                                 and all(w in ("not", "materialized", "(") for w in rest[1:rest.index("(") + 1])):
+            return True
+    return False
+
+
 def run_query(conn: sqlite3.Connection, sql: object) -> dict:
     """Run one read-only query, cut to MAX_ROWS rows and MAX_BYTES bytes (MCP10, SEC20).
 
@@ -228,6 +285,8 @@ def run_query(conn: sqlite3.Connection, sql: object) -> dict:
         raise ToolError(f"The query is over {MAX_SQL_CHARS:,} characters")
     if not re.match(r"\s*(SELECT|WITH|VALUES)\b", sql, re.IGNORECASE):
         raise ToolError("Not allowed: only SELECT queries may run.")
+    if shadows_view(sql):
+        raise ToolError("Not allowed: candles_h1 and sales_h1 are views; give the CTE another name.")
     started = time.monotonic()
     conn.set_progress_handler(lambda: int(time.monotonic() - started > MAX_SECONDS), 5_000)
     rows, size, truncated = [], 0, False
@@ -275,7 +334,7 @@ def describe_data(conn: sqlite3.Connection) -> dict:
     """
     tables = {}
     for name, row in TABLES.items():
-        schema = SCHEMA if name == TABLE else "main"
+        schema = SCHEMA if name == TABLE else "temp" if name in VIEWS else "main"
         cols = []
         for _, col, kind, *_rest in conn.execute(f"PRAGMA {schema}.table_info({name})"):
             entry = {"name": col, "type": kind}

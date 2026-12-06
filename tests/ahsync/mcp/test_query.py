@@ -103,6 +103,23 @@ def test_SEC20_writes_other_tables_risky_functions_and_runaways_are_refused_and_
     assert (ctx.db_path.read_bytes(), ctx.db_path.stat().st_mtime_ns) == before
 
 
+def test_SEC26_the_hourly_views_answer_and_the_packed_tables_stay_behind_the_guard(ctx):
+    rows = _call(ctx, "query", {"sql": "SELECT key, t, close FROM candles_h1 WHERE key = 2589 ORDER BY t"})
+    stored = ctx.db.conn.execute("SELECT key, t, close FROM candles_h1 WHERE key = 2589 ORDER BY t").fetchall()
+    assert rows["columns"] == ["key", "t", "close"] and rows["rows"] == [list(r) for r in stored][:500] and stored
+    total = _call(ctx, "query", {"sql": "SELECT SUM(sold_per_hour) FROM sales_h1"})
+    assert total["rows"] == [list(ctx.db.conn.execute("SELECT SUM(sold_per_hour) FROM sales_h1").fetchone())]
+    for sql in ("SELECT * FROM candles_h1d", "SELECT data FROM sales_h1d", "SELECT h1_put_sold(NULL, 1, 2.0)",
+                "SELECT * FROM h1_hours", "WITH candles_h1 AS (SELECT market, key, day, src, data FROM main.candles_h1d) "
+                "SELECT * FROM candles_h1", 'WITH "Sales_H1"/**/AS MATERIALIZED (SELECT data FROM sales_h1d) SELECT 1'):
+        with pytest.raises(ToolError, match="Not allowed"):
+            _call(ctx, "query", {"sql": sql})
+    with pytest.raises(ToolError):
+        _call(ctx, "query", {"sql": "SELECT h1_close(x'00ff', 1)"})
+    described = _call(ctx, "describe_data", {})["tables"]
+    assert [c["name"] for c in described["sales_h1"]["columns"]] == ["market", "key", "t", "sold_per_hour"]
+
+
 def test_MCP15_no_allowed_column_can_hold_a_credential(ctx):
     credential = re.compile(r"key|token|secret|passw|credential|auth", re.IGNORECASE)
     named = [(t, c["name"]) for t, d in _call(ctx, "describe_data", {})["tables"].items() for c in d["columns"]

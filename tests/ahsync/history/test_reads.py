@@ -4,7 +4,8 @@ from __future__ import annotations
 import pytest
 
 from ahsync.db.sqlite import Database
-from ahsync.history.reads import HistoryWindow, ItemHistory, market_keys_sql
+from ahsync.history.hourly_store import market_keys_walk
+from ahsync.history.reads import HistoryWindow, ItemHistory
 from tests.support.fake_clock import FakeClock
 
 M, OTHER = "forever.pvp.horde.us", "forever.pvp.alliance.us"
@@ -217,6 +218,6 @@ def test_S26_without_the_time_indexes_sales_hours_priced_keys_and_the_candle_spa
     assert db.sync_facts("forever.normal.horde.us", 0)[2:4] == (None, None)       # a market with no candles
 
 
-def test_market_keys_sql_refuses_a_table_it_does_not_know():
+def test_market_keys_walk_refuses_a_table_it_does_not_know():
     with pytest.raises(ValueError):
-        market_keys_sql("candles_d1")
+        market_keys_walk("candles_d1")

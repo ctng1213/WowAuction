@@ -12,12 +12,21 @@ import movers_report as rep  # noqa: E402
 
 from ahsync.db.sqlite import Database  # noqa: E402
 from ahsync.engine import risers  # noqa: E402
+from ahsync.history.hourly_sql import attach_hourly, register_hourly_functions  # noqa: E402
 
 M = "forever.normal.horde.us"
 H, DAY = 3_600_000, 86_400_000
 D0 = 20_380                               # the history's first day; the step lands on D0 + 20
 RISER, FALLER, THIN, SPARSE = 1, 2, 3, 4
 APPROVED_UP, APPROVED_DOWN = rep.RISER_VARIANTS[0].name, rep.FALLER_VARIANTS[0].name
+
+
+def connect(path: Path) -> sqlite3.Connection:
+    """The history as the report opens it, plus the old-named views the tests shape it through."""
+    conn = sqlite3.connect(path)
+    register_hourly_functions(conn)
+    attach_hourly(conn)
+    return conn
 
 
 def history(tmp_path: Path) -> Path:
@@ -46,7 +55,7 @@ def history(tmp_path: Path) -> Path:
 
 def run(path: Path) -> tuple[dict, dict, dict]:
     """measure() with every variant over evaluation days D0 + 18 .. D0 + 30, the riser named."""
-    conn = sqlite3.connect(path)
+    conn = connect(path)
     try:
         return rep.measure(rep.read_items(conn, M), range(D0 + 18, D0 + 31),
                            rep.RISER_VARIANTS + rep.FALLER_VARIANTS, {RISER})
@@ -92,7 +101,7 @@ def test_variants_move_the_fire_day_and_restore_the_engine(tmp_path):
 
 
 def test_a_riser_already_listed_the_day_before_the_first_day_is_not_an_entry(tmp_path):
-    conn = sqlite3.connect(history(tmp_path))
+    conn = connect(history(tmp_path))
     try:
         tallies, _, _ = rep.measure(rep.read_items(conn, M), range(D0 + 23, D0 + 31), rep.RISER_VARIANTS[:1], set())
     finally:
@@ -103,7 +112,7 @@ def test_a_riser_already_listed_the_day_before_the_first_day_is_not_an_entry(tmp
 
 def test_crossing_the_gate_mid_episode_enters_a_riser_but_not_a_faller(tmp_path):
     path = history(tmp_path)
-    conn = sqlite3.connect(path)
+    conn = connect(path)
     try:
         # both sell 10 a day until D0+22, so at 1g they trade 10g a day on the fire day D0+22; from D0+26 the
         # 7-day mean is 61.4 sold (61g), the first day over 50g (D0+25: 48.6g)
@@ -119,7 +128,7 @@ def test_crossing_the_gate_mid_episode_enters_a_riser_but_not_a_faller(tmp_path)
 
 
 def test_no_48_hour_outcome_past_the_end_of_the_history(tmp_path):
-    conn = sqlite3.connect(history(tmp_path))
+    conn = connect(history(tmp_path))
     try:
         item = next(i for i in rep.read_items(conn, M) if i.key == RISER)
     finally:
@@ -131,7 +140,7 @@ def test_no_48_hour_outcome_past_the_end_of_the_history(tmp_path):
 
 def test_an_hour_with_no_units_count_is_left_out_of_the_supply_medians(tmp_path):
     path = history(tmp_path)
-    conn = sqlite3.connect(path)
+    conn = connect(path)
     try:
         conn.execute("UPDATE candles_h1 SET qty = NULL WHERE key = ? AND t % ? < ?", (RISER, DAY, 12 * H))
         conn.commit()
@@ -143,7 +152,7 @@ def test_an_hour_with_no_units_count_is_left_out_of_the_supply_medians(tmp_path)
 
 def test_the_supply_split_keeps_an_episode_where_it_entered_when_its_supply_later_rises(tmp_path):
     path = history(tmp_path)
-    conn = sqlite3.connect(path)
+    conn = connect(path)
     try:
         conn.execute("UPDATE candles_h1 SET qty = 500 WHERE key = ? AND t >= ?", (RISER, (D0 + 25) * DAY))
         conn.commit()
@@ -181,7 +190,7 @@ def test_main_writes_the_markdown(tmp_path, capsys):
 
 
 def test_the_default_days_end_on_the_newest_hour(tmp_path):
-    conn = sqlite3.connect(history(tmp_path))
+    conn = connect(history(tmp_path))
     try:
         assert rep.evaluation_days(conn, M, None, None) == range(D0 + 31 - 16, D0 + 32)
     finally:

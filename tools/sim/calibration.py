@@ -34,6 +34,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parents[1])]
 
+from ahsync.history.hourly_sql import attach_hourly
 from ahsync.engine import profile as patterns
 from ahsync.engine.sellprob import MarketSettings, Supply, posting_chance
 from ahsync.engine.volume import IdBook
@@ -196,6 +197,7 @@ def demand_cv(history: Path, profile_of: dict[int, str], start_ms: int, end_ms: 
     windows = (end_ms - start_ms) // WINDOW
     sold: dict[int, list[float]] = defaultdict(lambda: [0.0] * windows)
     con = sqlite3.connect(f"file:{history.as_posix()}?mode=ro", uri=True)
+    attach_hourly(con)                                     # the hourly views over the packed days (SPEC §3.2)
     try:
         for key, t, units in con.execute("SELECT key, t, sold_per_hour FROM sales_h1 WHERE t >= ? AND t < ?",
                                          (start_ms, start_ms + windows * WINDOW)):
