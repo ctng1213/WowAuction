@@ -76,7 +76,8 @@ Taken during AM3 (2026-12-05, Opus):
 - **C5, the row's sub-line spans the row**, from Item's left to the row's right end, since the sources, the kind and "you hold N" are wider than the Item column.
 - **C6, the notice and /reload.** A /reload fires PLAYER_LOGIN again; `noticed` keeps it to once per daily list. The notice prints a chat link from `Adapter.ItemLink`, or "[name]" when the client has no link yet. It saves nothing on a file without movers (the SavedVariables golden is unchanged).
 - **C7, a click searches only while the AH is open.** `Adapter.SearchAH` now does nothing when the AH frame is closed (marked UNVERIFIED).
-- **P2 still open:** ↑ and ↓, the coin icons in the bar and the chat links stay `-- UNVERIFIED:` until the user sees them in game.
+- **P2, glyphs resolved in game (the user, 2026-12-05):** ↑ and ↓ drew as boxes in the tab label, so the label is the fallback "Movers 258/46" (risers/fallers). The chat links, the hover refresh and the click search from the Sell view are still open.
+- **C8, whole gold from 100g in the Before and Now cells (the user, 2026-12-05).** In game, Destiny's "202g 50s" was cut in its 52 px cell. From 100g up the cells read whole gold ("202g", `ViewModel.MoverCellMoney`); the hover keeps the exact price. The Traded/day header, also cut, reads "Traded" and its tooltip says "a day".
 
 ## 2. Working rules
 

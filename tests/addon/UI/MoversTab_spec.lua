@@ -33,7 +33,7 @@ describe("MoversTab", function()
     local ui = AHProfit.MainWindow.Frames()
     local b = ui.mv.buttons
     assert_eq({ ui.tabs.movers:GetText(), b.up:GetText(), b.down:GetText(), b.up:IsShown() },
-              { "Movers 5↑ 1↓", "Risers 5", "Fallers 1", true })
+              { "Movers 5/1", "Risers 5", "Fallers 1", true })
     assert_eq(Items(ui), { "Dreamfoil", "Gear piece", "Swiftthistle", "Iron Ore", "Blue Pearl Ring" })
     local first, cells = ui.rows[1], ui.rows[1].cells.movers
     assert_eq({ cells.item:GetText(), cells.before:GetText(), cells.now:GetText(), cells.change:GetText(),
@@ -45,7 +45,7 @@ describe("MoversTab", function()
     b.gate:Click()
     b.gate:Click()
     assert_eq({ b.gate:GetText():match("^(.-) |T"), ui.tabs.movers:GetText(), Items(ui) },
-              { "Min traded: 250g / day", "Movers 3↑ 1↓", { "Dreamfoil", "Gear piece", "Blue Pearl Ring" } })
+              { "Min traded: 250g / day", "Movers 3/1", { "Dreamfoil", "Gear piece", "Blue Pearl Ring" } })
     b.kind:Click()
     b.kind:Click()
     assert_eq({ b.kind:GetText():match("^(.-) |T"), b.up:GetText(), Items(ui) },

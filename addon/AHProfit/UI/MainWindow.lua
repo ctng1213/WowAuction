@@ -59,7 +59,7 @@ MainWindow.COLUMNS = {
                 { "Mats", "mats", 56, "RIGHT" }, { "Profit / day", "perDay", 66, "RIGHT" }, { "Can Make", "canMake", 60, "RIGHT" } },
   movers = { { "Item", "item", nil, "LEFT" }, { "Before", "before", 52, "RIGHT" }, { "Now", "now", 52, "RIGHT" },
              { "Rise", "change", 40, "RIGHT" }, { "Held", "days", 30, "RIGHT", "Mover held" }, { "State", "state", 58, "LEFT" },
-             { "Traded/day", "traded", 56, "RIGHT" }, { "What to do", "phrase", 134, "LEFT" } },
+             { "Traded", "traded", 56, "RIGHT" }, { "What to do", "phrase", 134, "LEFT" } },
 }
 -- Every set a pooled row carries cells for, in build order; the header strip above the list shows the fixed ones.
 MainWindow.SETS = { "today", "disenchant", "craft", "flip", "inventory", "reservations", "cooldowns", "movers" }

@@ -69,7 +69,7 @@ function MoversTab.Lines(nowMs, lookOf)
   through = movers and movers.through
   local lines = {}
   for i, c in ipairs(tab.rows) do
-    lines[i] = { key = c.key, item = c.name, quality = c.quality, before = c.before, now = c.now, change = c.change,
+    lines[i] = { key = c.key, item = c.name, quality = c.quality, before = c.beforeCell, now = c.nowCell, change = c.change,
                  days = c.days, state = c.state, traded = c.traded, phrase = c.phrase, muted = tab.greyed,
                  height = MoversTab.ROW_H, mv = c }
   end

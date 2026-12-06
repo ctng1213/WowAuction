@@ -45,7 +45,8 @@ ViewModel.COLUMN_HELP["Mover held"] = "Full days the price has stayed at least 2
   .. "Marked new at 2 days. After 14 days it is the new normal and leaves the list."
 ViewModel.COLUMN_HELP.State = "Rising or falling: yesterday moved 5% or more from the day before. Fading or "
   .. "recovering: back inside ±20%. Holding: neither."
-ViewModel.COLUMN_HELP["Traded/day"] = "Sold a day × Before: how much of it changes hands. The list is sorted by it."
+ViewModel.COLUMN_HELP.Traded = "Gold traded a day: sold a day × Before, how much of it changes hands. The list is "
+  .. "sorted by it."
 ViewModel.COLUMN_HELP["What to do"] = "The dashboard's advice for the move; hover a row for what it means."
 
 --- A UTC day number as the page names it (movers_view.day_text): "Wed Dec 2" or "Nov 25".
@@ -77,6 +78,15 @@ function ViewModel.MoverMoney(copper)
   if cop > 0 then parts[#parts + 1] = cop .. "c" end
   if #parts == 0 then return "0c" end
   return parts[1] .. (parts[2] and (" " .. parts[2]) or "")
+end
+
+--- Money in a tab cell (SPEC §4.3 Movers): whole gold from 100g up ("202g"), since "202g 50s" does not fit the
+--- 52 px Before and Now cells; under 100g as MoverMoney. The hover keeps the exact price.
+---@param copper number|nil  Integer copper
+---@return string            "—" for nil
+function ViewModel.MoverCellMoney(copper)
+  if copper ~= nil and copper >= 1000000 then return ViewModel.Thousands(math.floor(copper / 10000)) .. "g" end
+  return ViewModel.MoverMoney(copper)
 end
 
 --- The index of a Min traded value among the gates.
@@ -161,6 +171,7 @@ local function Cells(row, side, held, look)
   return {
     key = row.key, name = look.name, quality = look.quality, new = row.held <= 2, sub = sub, held = held ~= nil, heldEntry = held,
     before = ViewModel.MoverMoney(row.baseline), now = ViewModel.MoverMoney(row.cur), change = change,
+    beforeCell = ViewModel.MoverCellMoney(row.baseline), nowCell = ViewModel.MoverCellMoney(row.cur),
     changeColor = changeColor, days = row.held .. " d", state = row.state,
     stateColor = row.state == "rising" and "pos" or row.state == "falling" and "neg" or nil,
     traded = ViewModel.Thousands(row.traded) .. "g", phrase = PHRASES[row.phrase][1], row = row,
@@ -198,16 +209,16 @@ local function Over(list, gate)
   return n
 end
 
---- The Movers tab's label, shown on every tab: both counts at the gate, "Movers 258↑ 46↓"; plain "Movers" when the
+--- The Movers tab's label, shown on every tab: both counts at the gate, "Movers 258/46"; plain "Movers" when the
 --- file carries none (SPEC §4.3 Movers).
---- UNVERIFIED: that Forever's GameFontNormalSmall has ↑ and ↓ (it lacks ▾ and ●); the fallback is "Movers 258/46".
+--- No arrows: Forever's GameFontNormalSmall has none (they drew as boxes in game, 2026-12-05; plan P2).
 ---@param movers table|nil  Market.Movers
 ---@param gold number       Min traded, gold a day
 ---@return string
 function ViewModel.MoverLabel(movers, gold)
   if not movers or not movers.carried then return "Movers" end
   local gate = ViewModel.MoverGateIndex(gold)
-  return "Movers " .. Over(movers.up, gate) .. "↑ " .. Over(movers.down, gate) .. "↓"
+  return "Movers " .. Over(movers.up, gate) .. "/" .. Over(movers.down, gate)
 end
 
 --- The Movers tab (SPEC §4.3 Movers; A115, A116, A117, FM94).

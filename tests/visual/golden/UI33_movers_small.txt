@@ -12,7 +12,7 @@ Frame AHProfitWindow 680,360 560x360
   Button AHProfitWindowTabCraft 819,396 38x22 "Craft"
   Button AHProfitWindowTabCooldowns 859,396 60x22 "Cooldowns"
   Button AHProfitWindowTabFlip 921,396 32x22 "Flip"
-  Button AHProfitWindowTabMovers 955,396 96x22 "Movers 5↑ 1↓"
+  Button AHProfitWindowTabMovers 955,396 96x22 "Movers 5/1"
   Button AHProfitWindowTabInventory 1053,396 60x22 "Inventory"
   Button AHProfitWindowTabReservations 1115,396 76x22 "Reservations"
   Texture - 682,418 556x1
@@ -28,7 +28,7 @@ Frame AHProfitWindow 680,360 560x360
   Frame AHProfitWindowHeadermovers 690,444 526x20
     FontString - 1078,444 134x20 "What to do"
     Button - 1078,444 134x20
-    FontString - 1019,444 56x20 "Traded/day"
+    FontString - 1019,444 56x20 "Traded"
     Button - 1019,444 56x20
     FontString - 958,444 58x20 "State"
     Button - 958,444 58x20

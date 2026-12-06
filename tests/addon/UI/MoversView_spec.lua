@@ -94,13 +94,16 @@ describe("MoversView", function()
     assert_eq({ vm.MoverMoney(293998), vm.MoverMoney(1466), vm.MoverMoney(3405), vm.MoverMoney(10005),
                 vm.MoverMoney(12345678), vm.MoverMoney(5), vm.MoverMoney(0), vm.MoverMoney(nil) },
               { "29g 39s", "14s 66c", "34s 5c", "1g 0s", "1,234g 56s", "5c", "0c", "—" })
+    -- A tab cell drops the silver from 100g up (the user, 2026-12-05): "202g 50s" was cut in its 52 px cell.
+    assert_eq({ vm.MoverCellMoney(2025099), vm.MoverCellMoney(999999), vm.MoverCellMoney(12345678), vm.MoverCellMoney(nil) },
+              { "202g", "99g 99s", "1,234g", "—" })
   end)
 
   it("the tab lists a side at a gate and a kind, in the file's order (A115's view half)", function()
     local vm = VM()
     local m = Movers({ DREAMFOIL, GEAR, SWIFT, IRON, RING }, { HIDE })
     local tab = vm.MoverTab(m, Ctx())
-    assert_eq({ tab.label, tab.switch.up, tab.switch.down }, { "Movers 5↑ 1↓", "Risers 5", "Fallers 1" })
+    assert_eq({ tab.label, tab.switch.up, tab.switch.down }, { "Movers 5/1", "Risers 5", "Fallers 1" })
     assert_eq(Keys(tab.rows), { 13463, 2, 2452, 2772, 13096 })
     local d = tab.rows[1]
     assert_eq({ d.before, d.now, d.change, d.changeColor, d.days, d.state, d.stateColor, d.traded, d.phrase, d.sub, d.new },
@@ -109,7 +112,7 @@ describe("MoversView", function()
     assert_eq({ tab.rows[3].new, tab.rows[2].sub, tab.rows[4].phrase }, { true, "gear", "buy to hoard" })
     assert_eq(tab.footer, "Movers through Wed Dec 2 · 5 risers at 50g a day or more · 0 you hold")
     local at250 = vm.MoverTab(m, Ctx({ gold = 250 }))
-    assert_eq({ at250.label, Keys(at250.rows) }, { "Movers 3↑ 1↓", { 13463, 2, 13096 } })
+    assert_eq({ at250.label, Keys(at250.rows) }, { "Movers 3/1", { 13463, 2, 13096 } })
     local gear = vm.MoverTab(m, Ctx({ gold = 250, kind = "g" }))
     assert_eq({ gear.switch.up, Keys(gear.rows) }, { "Risers 3", { 2, 13096 } })
     local fallers = vm.MoverTab(m, Ctx({ gold = 250, kind = "g", side = "down" }))
@@ -236,7 +239,7 @@ describe("MoversView", function()
     assert_eq(vm.MoverBar(vm.MoverTab(m, Ctx({ gold = 250, kind = "c" })), "c", 250),
               { up = "Risers 3", down = "Fallers 1", kind = "Kind: Commodities", gate = "Min traded: 250g / day" })
     assert_eq({ vm.MoverLabel(m, 500), vm.MoverLabel(nil, 50), vm.MoverLabel({ carried = false }, 50) },
-              { "Movers 2↑ 1↓", "Movers", "Movers" })
+              { "Movers 2/1", "Movers", "Movers" })
   end)
 
   it("FM94 the tab's footer counts the rows that could not be read", function()

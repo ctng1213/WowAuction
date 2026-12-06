@@ -66,12 +66,12 @@
 <p class="note"><b>Nothing new is computed.</b> AHSync exports each row as the dashboard's engine already makes it: Before, Now, the change, Held, State, Peak or Low, Traded/day, What to do and the sort order. The addon only picks a direction, a kind and a gate, and draws (SPEC §8.5). The rows change once a day, after the daily cloud analysis, and reach the game at the next <code>/reload</code> like everything else in <code>MarketIntelligence.lua</code>.</p>
 
 <h2>1. The Movers tab</h2>
-<p class="note">The tab goes after Flip. Its label carries both counts at the chosen gate, as the dashboard's bar does: "Movers 258↑ 46↓". WoW's fonts may lack ↑ and ↓ (they lack ▾ and ●), so the fallback is "Movers 258 / 46". The tab is 640 px wide, the window's default, so the dashboard's 12 columns become 7, and the rest moves into the row's hover.</p>
+<p class="note">The tab goes after Flip. Its label carries both counts at the chosen gate, as the dashboard's bar does: "Movers 258/46". WoW's fonts may lack ↑ and ↓ (they lack ▾ and ●), so the fallback is "Movers 258 / 46". The tab is 640 px wide, the window's default, so the dashboard's 12 columns become 7, and the rest moves into the row's hover.</p>
 
 <h3>1a. Risers, gate 50g, Kind All. The default view.</h3>
 <div class="wow">
   <div class="title"><span>AHProfit</span><span class="muted">plan 14:32 · prices 26 min old</span></div>
-  <div class="tabs"><span class="tab">Portfolio</span><span class="tab">Disenchant</span><span class="tab">Craft</span><span class="tab">Cooldowns</span><span class="tab">Flip</span><span class="tab on new">Movers 258↑ 46↓</span><span class="tab">Inventory</span><span class="tab">Reservations</span></div>
+  <div class="tabs"><span class="tab">Portfolio</span><span class="tab">Disenchant</span><span class="tab">Craft</span><span class="tab">Cooldowns</span><span class="tab">Flip</span><span class="tab on new">Movers 258/46</span><span class="tab">Inventory</span><span class="tab">Reservations</span></div>
   <div class="bar"><span class="btn">Risers 258</span><span class="chip">Fallers 46</span><span style="flex:1"></span><span class="muted">Kind</span><span class="dd">All ▾</span><span class="muted">Min traded</span><span class="dd">50g / day ▾</span></div>
   <table>
     <tr><th>Item</th><th class="r">Before</th><th class="r">Now</th><th class="r">Rise</th><th class="r">Held</th><th>State</th><th class="r sorted">Traded/day</th><th>What to do</th></tr>
