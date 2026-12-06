@@ -1,6 +1,6 @@
 # Sell-all sizing: plan (2026-12-05)
 
-Status: **M1 built (81f1838), M2 built (487f138), spec merge + M3 built (8aa9d55), M4 built (the sell plan behind post_value), M5 built (flips, buys for later, crafts, disenchant values, missed peaks, positions and the pages read post_value), M6 built (the addon's twin, export 14, schema 37), M7 built (the switch: `post_value = "full"` by default, the money renamed and marked, the tooltip's one money, `/ahp profit` retired)**; next M8. **Standing approval (the user, 2026-12-05)** for this batch's milestone commits on the branch; outward steps (push, PR, cloud deploy, pre-release) still wait for the user.
+Status: **M1 built (81f1838), M2 built (487f138), spec merge + M3 built (8aa9d55), M4 built (the sell plan behind post_value), M5 built (flips, buys for later, crafts, disenchant values, missed peaks, positions and the pages read post_value), M6 built (the addon's twin, export 14, schema 37), M7 built (the switch: `post_value = "full"` by default, the money renamed and marked, the tooltip's one money, `/ahp profit` retired; then the later window's queue aged, P36; merged #194), M8 built (documents)**: the batch is complete; a desktop pre-release waits for the user. **Standing approval (the user, 2026-12-05)** for this batch's milestone commits on the branch; outward steps (push, PR, cloud deploy, pre-release) still wait for the user.
 
 ## 0. The objective
 
@@ -295,7 +295,7 @@ Scenarios:
 
 - **Cash against honesty.** On cash alone today's rule earned more in steady worlds, since buyer-share leaves more stock unsold. §0's targets accept that. If the user does not, the batch stops at M4.
 - **Slow gear below the reach of X = 2** (under about 0.67 sales a day) is held, not posted, while an item with *no* rate posts 1. Whether a single unit should need only one whole buyer over the span (not two) is not decided; it would depart from decision 3. M4's reach table is the evidence.
-- **Later windows and today's book** (P3). Counting today's cheaper units against a window days away starved sell-later posts when P34 tried it; ignoring them over-reads. SD5 and SD7 are the check.
+- **Later windows and today's book** (P3). Counting today's cheaper units against a window days away starved sell-later posts when P34 tried it; ignoring them over-reads. SD5 and SD7 are the check. **Answered in M7 (E21 e, P36):** the buyer room and the chance both drop the listings gone by the window's start; SD5 and SD7 did not move. Nothing adds the listings that replace them before the window, so a window days out reads a little high; no simulator row checks a window more than a day out against the truth. Carrying today's book forward is the follow-up if the pre-release shows later windows missing.
 - **Undercutters are not in the sizing.** `L × u` arrivals take buyers the cap counted. The half is the only margin. Watch SD35's sell-through on a high-`u` item.
 - **`S` itself.** Busy gear over-reads and thin gear under-reads (SPEC §3.3.2); the cap inherits both.
 - **Not selling without a count** (P8): one expired listing can exclude an item.
