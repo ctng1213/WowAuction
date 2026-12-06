@@ -21,7 +21,7 @@ MONDAY = 345_600_000 + 3000 * 7 * DAY
 SAT = 5
 NOW = MONDAY + 4 * DAY + 14 * HOUR            # Fri 14:00
 SILK, LINEN = 4306, 2589
-S, FS = PlanSettings(), FlipSettings()
+S, FS = PlanSettings(post_value="expected"), FlipSettings()   # the expected rule (sell-all E20)
 RICH = 100_000_000                            # 10,000 g: gold doesn't bind
 SEED_PL4 = 4044
 

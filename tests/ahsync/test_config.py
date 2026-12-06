@@ -149,7 +149,7 @@ def test_R26_TT7_the_window_margin_and_the_trend_clamp_are_settings(tmp_path):
 
 def test_sell_all_sizing_settings_default_when_absent(tmp_path):
     config = parse_config("", {}, tmp_path)
-    assert (config.post_value, config.buyer_share, config.max_relists) == ("expected", 0.5, 2)
+    assert (config.post_value, config.buyer_share, config.max_relists) == ("full", 0.5, 2)     # full since sell-all M7
     assert (config.relist_margin, config.falling_trend_pct, config.min_window_gain) == (0.10, -1.0, 0.02)
     set_all = parse_config('post_value = "full"\nbuyer_share = 1\nmax_relists = 0\nrelist_margin = 0.5\n'
                            "falling_trend_pct = -10\nmin_window_gain = 0.0\n", {}, tmp_path)

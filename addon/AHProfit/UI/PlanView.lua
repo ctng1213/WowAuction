@@ -180,12 +180,14 @@ local function Row(a, cells, look, totalGold, offsetMs)
   local risk, amber = ViewModel.Risk(spend, totalGold)
   local day, hour = ViewModel.Clock(a.at, offsetMs)
   local net, chance = cells.net, cells.chance
+  local marked = ViewModel.ExpectedMarked(a.kind, look, AHProfit.Market.PostValue())     -- D122
   return {
     id = a.id, kind = a.kind, action = ViewModel.ACTION_LABELS[a.kind] or a.kind, key = a.key, item = look.name,
     quality = look.quality, qty = "×" .. a.qty, each = each, total = total, notes = cells.lines,
     net = net == nil and "—" or ViewModel.SignedMoney(net),
-    -- The action's own expected profit, even when a chain counts it elsewhere: the AH panel's Est. profit.
-    postNet = ViewModel.SignedMoney(a.net or 0), postNetColor = (a.net or 0) < 0 and "neg" or "pos",
+    -- The action's own profit, even when a chain counts it elsewhere: the AH panel's Profit, amber when marked.
+    postNet = ViewModel.SignedMoney(a.net or 0), postNetColor = ViewModel.PostNetColor(a.net or 0, marked),
+    marked = marked, relist = ViewModel.RelistText(a.relists or 0),           -- the panel's hover (D122, D123)
     netColor = (net or 0) > 0 and "pos" or ((net or 0) < 0 and "neg" or "muted"),
     chance = chance and (chance .. "%") or "—", dot = chance and ViewModel.Level(look.conf) or nil,
     confidence = chance and look.conf or nil,
@@ -281,9 +283,9 @@ end
 ---@param today table      From ViewModel.Today
 ---@param minChance number Percent
 ---@param gone number|nil  Planned buys a live scan showed are gone
----@return string          e.g. "7 actions · expected +1g 54s 15c · 1 hidden (chance < 50%) · 2 gone"
+---@return string          e.g. "7 actions · profit +1g 54s 15c · 1 hidden (chance < 50%) · 2 gone"
 function ViewModel.TodayFooter(today, minChance, gone)
-  local text = today.count .. (today.count == 1 and " action" or " actions") .. " · expected " .. today.total
+  local text = today.count .. (today.count == 1 and " action" or " actions") .. " · profit " .. today.total
   if today.hidden > 0 then text = text .. " · " .. today.hidden .. " hidden (chance < " .. minChance .. "%)" end
   if gone and gone > 0 then text = text .. " · " .. gone .. " gone" end
   return text

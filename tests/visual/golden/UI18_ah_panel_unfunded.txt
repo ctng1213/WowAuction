@@ -67,7 +67,7 @@ Frame AHProfitPanel 902,100 300x500
   Button - 994,398 58x20
   FontString - 1054,398 26x20 "Qty"
   Button - 1054,398 26x20
-  FontString - 1082,398 64x20 "Est. profit"
+  FontString - 1082,398 64x20 "Profit"
   Button - 1082,398 64x20
   FontString - 1148,398 46x20 "Chance"
   Button - 1148,398 46x20

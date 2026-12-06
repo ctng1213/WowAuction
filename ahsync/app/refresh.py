@@ -108,7 +108,7 @@ def _stage_plan(db: Database, market: str, characters: list[tuple[str, int]], in
                                         offset_ms, cfg, built_ms, held, records,
                                         frozenset(db.item_rules()))                                 # SPEC §3.5, D109
     pages["inventory"] = inventory_page(db, [c for c, _ in characters], [a for a in shown if a.status == "pending"],
-                                        intel_items, items, offset_ms, coverage30)                # D105
+                                        intel_items, items, offset_ms, coverage30, cfg.post_value)  # D105, R39
     return pages, actions, plan.accounting.remaining_capacity if plan else None
 
 

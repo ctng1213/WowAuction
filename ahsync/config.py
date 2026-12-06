@@ -119,7 +119,7 @@ class Config:
     update_check: bool = True                   # ask GitHub Releases for a newer AHSync once a day (SPEC §3.7.8)
     auto_update: bool = True                    # download, verify and install it; false: only say it is out (§3.7.9)
     update_channel: str = "stable"              # "stable", or "beta" to take pre-releases too (§3.7.10)
-    post_value: str = "expected"                # what a post is valued at: "expected" or "full"
+    post_value: str = "full"                    # what a post is valued at: "full" (default since sell-all M7) or "expected"
     buyer_share: float = 0.5                    # share of buyers a listing can reach, 0.1-1.0
     max_relists: int = 2                        # relists before a post is given up, 0-5
     relist_margin: float = 0.10                 # fraction, 0-0.5

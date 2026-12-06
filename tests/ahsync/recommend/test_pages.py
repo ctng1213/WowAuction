@@ -93,13 +93,25 @@ def test_D45_crafts_stop_at_what_the_market_takes_less_what_you_have_and_within_
 
 
 def test_D128_the_craft_page_values_the_product_with_its_measured_undercut_share(state):
-    cfg = Config(markets=(M,))
+    cfg = Config(markets=(M,), post_value="expected")              # the expected rule (sell-all E20)
     busy = replace(STATS[ROD], listed_per_day=180.0)                      # 3 listed for every one sold
     [rod] = craft_page(state, ["Amaya-G", "Brugan-G"], {**STATS, ROD: replace(busy, undercut_share=0.0)}, ITEMS,
                        500_000, NOW, cfg)["rows"]
     assert (rod["chance"], rod["value_each"], rod["profit"]) == ("100%", "38s 1c", "+18s 1c")   # 40s 1c less 5%; less 20s
     page = craft_page(state, ["Amaya-G", "Brugan-G"], {**STATS, ROD: busy}, ITEMS, 500_000, NOW, cfg)
     assert (page["rows"], page["footer"]) == ([], "0 recipes worth crafting · 1 not shown: 1 doesn't pay now")
+
+
+def test_D122_a_falling_products_craft_row_carries_the_exp_marker(state):
+    falling = {**STATS, ROD: replace(STATS[ROD], trend7=-2.0)}               # −2% a day: falling (P7)
+    [rod] = craft_page(state, ["Amaya-G", "Brugan-G"], falling, ITEMS, 500_000, NOW, Config(markets=(M,)))["rows"]
+    assert (rod["profit_mark"], rod["profit_mark_hover"]) == (
+        "exp.", "Price is falling: profit is the average after the chance it sells")
+    [rod] = craft_page(state, ["Amaya-G", "Brugan-G"], STATS, ITEMS, 500_000, NOW, Config(markets=(M,)))["rows"]
+    assert rod["profit_mark"] is None and rod["profit_mark_hover"] is None   # valued in full
+    [rod] = craft_page(state, ["Amaya-G", "Brugan-G"], falling, ITEMS, 500_000, NOW,
+                       Config(markets=(M,), post_value="expected"))["rows"]
+    assert rod["profit_mark"] is None                                       # the expected rule: no marker
 
 
 def test_D46_only_recipes_worth_crafting_are_rows_and_the_footer_says_why_the_rest_are_not():
@@ -177,7 +189,7 @@ def test_D71_with_no_enchanter_every_disenchantable_item_is_listed_as_research_w
 
 
 def test_R33_the_craft_and_disenchant_caps_count_your_listings_as_yours_not_others(state):
-    cfg, chars = Config(markets=(M,)), ["Amaya-G", "Brugan-G"]
+    cfg, chars = Config(markets=(M,), post_value="expected"), ["Amaya-G", "Brugan-G"]   # sell-all E20
     rods = replace(STATS[ROD], units_on_ah=93, ref_stack=20)               # 93 listed, 30 of them yours
     with state.transaction():
         state.conn.execute("INSERT INTO own_auctions(char_id, key, price, stack, band, count, seen, end_ms) "

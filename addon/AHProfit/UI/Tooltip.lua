@@ -308,34 +308,15 @@ local function DoFor(key, item, nowMs, facts)
                    shopping = ShoppingOf(actions, key), actions = actions, allActions = Plan.AllActions,
                    unfunded = UnfundedOf(key), own = own, deValue = facts.deValue, usedBy = UsedBy(charId),
                    nameOf = NameOf, nowMs = nowMs, offsetMs = Adapter.LocalOffsetMs(nowMs),
-                   profitMode = Tooltip.ProfitMode(),
                    sellNow = facts.sell and facts.sell.now, buyNow = facts.buy and facts.buy.cheaperNow })
 end
 
-Tooltip.PROFIT_MODES = { full = true, expected = true }
+Tooltip.PROFIT_RETIRED = "Profit now always assumes everything posted sells; quantities are sized so it does"
 
---- The Do line's money mode (SPEC §4.3, UI29): "full" (the default) or "expected", kept for the account.
----@return string
-function Tooltip.ProfitMode()
-  local db = DB.Get()
-  local mode = db and db.profitMode
-  return Tooltip.PROFIT_MODES[mode] and mode or "full"
-end
-
---- /ahp profit [full|expected] (UI29): say the mode, or set it; the next tooltip shows it, no /reload needed.
----@param word string|nil  "full", "expected", or nil / "" to print the mode
-function Tooltip.ProfitCommand(word)
-  if word == nil or word == "" then
-    local mode = Tooltip.ProfitMode()
-    return Adapter.Print("profit shown: " .. mode .. (mode == "full"
-      and " (the default) · /ahp profit expected to average in the chance of selling"
-      or " · /ahp profit full to show the profit if it all sells"))
-  end
-  if not Tooltip.PROFIT_MODES[word] then return Adapter.Print("usage: /ahp profit [full|expected]") end
-  local db = DB.Get()
-  if not db then return Adapter.Print("the profit setting can't be saved: " .. tostring(DB.SetupError())) end
-  db.profitMode = word
-  Adapter.Print("profit shown: " .. word)
+--- /ahp profit, retired (A125, sell-all M7): the plan's profit is the full value now, so there is no mode to switch.
+--- A saved profitMode from an older version is left alone and read by nothing.
+function Tooltip.ProfitCommand()
+  Adapter.Print(Tooltip.PROFIT_RETIRED)
 end
 
 --- The tooltip lines for an item (SPEC §4.3, TT8-TT21); nil without a market file.

@@ -114,7 +114,7 @@ describe("MainWindow", function()
     Boot()
     for tab, columns in pairs(AHProfit.MainWindow.COLUMNS) do
       for _, c in ipairs(columns) do
-        if c[1] ~= "" then assert_eq(AHProfit.ViewModel.COLUMN_HELP[c[1]] ~= nil, true, tab .. ": " .. c[1]) end
+        if c[1] ~= "" then assert_eq(AHProfit.ViewModel.COLUMN_HELP[c[5] or c[1]] ~= nil, true, tab .. ": " .. c[1]) end
       end
     end
   end)

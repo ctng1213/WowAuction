@@ -44,7 +44,7 @@ class PlanSettings:
     window_margin: float = 0.15        # config window_margin: what an untrusted window must beat posting now by (R26)
     pattern_full_weeks: int = 6        # config pattern_full_weeks: weeks of data at which a window is fully trusted
     max_trend_total: float = 0.15      # config max_trend_total: the most the trend may move a forecast (TT7)
-    post_value: str = "expected"       # config post_value: "full" sizes posts by buyers (SPEC §3.3.2 Full value)
+    post_value: str = "full"           # config post_value: "full" sizes posts by buyers (SPEC §3.3.2 Full value)
     buyer_share: float = 0.5           # config buyer_share: the share of a window's buyers your units may take
     max_relists: int = 2               # config max_relists: 24 h relists held stock may plan
     relist_margin: float = 0.10        # config relist_margin: what a relist must still pay, a share of the sale

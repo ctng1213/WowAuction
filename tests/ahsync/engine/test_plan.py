@@ -18,7 +18,7 @@ MONDAY = 345_600_000 + 3000 * 7 * DAY        # a Monday 00:00 UTC
 FRI, SAT, SUN, WED = 4, 5, 6, 2
 NOW = MONDAY + FRI * DAY + 14 * HOUR + 30 * 60_000      # Fri 14:30
 LINEN, GLOVES = 2589, 4239
-S = PlanSettings()
+S = PlanSettings(post_value="expected")   # these scenarios state the expected rule (E_post, liquidity cap; sell-all E20)
 SEED_PL2 = 4022
 SEED_PL5 = 4026
 SHARED = json.loads((Path(__file__).resolve().parents[3] / "tests" / "scenarios" / "prices.json").read_text(encoding="utf-8"))

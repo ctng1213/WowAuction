@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from ahsync.engine.inventory_view import Holding, InventoryWorld, inventory_view
 from ahsync.engine.lifetime_prices import Level
-from ahsync.engine import disenchant
+from ahsync.engine import disenchant, sizing
 from ahsync.engine.de_table import DE_TABLE
 from ahsync.engine.item_detail import DetailFacts, item_detail, vendor_text
 from ahsync.engine.market_lines import BestWindow, LineFacts, Mat
@@ -164,8 +164,26 @@ def transit_holdings(transit: list, paid: dict[int, tuple[int, int]]) -> list[Ho
     return out
 
 
+def _not_selling(keys: set[int], stats: dict[int, ItemIntel], post_value: str) -> frozenset[int]:
+    """The held items the plan leaves out as not selling (SPEC §3.3.2 Full value, P8, R39).
+
+    Args:
+        keys: The held items.
+        stats: Item key -> intelligence.
+        post_value: Config post_value.
+
+    Returns:
+        Under "full" the keys sizing.not_selling names; none under "expected".
+    """
+    if post_value != "full":
+        return frozenset()
+    return frozenset(k for k in keys if k in stats and sizing.not_selling(
+        stats[k].sold_units7, stats[k].unseen_per_day, stats[k].volume_kind, stats[k].expired_share))
+
+
 def inventory_page(state: StateReader, char_ids: list[str], actions: list[ViewAction], stats: dict[int, ItemIntel],
-                   items: dict[int, ItemInfo], offset_ms: int, coverage30: int | None = None) -> dict:
+                   items: dict[int, ItemInfo], offset_ms: int, coverage30: int | None = None,
+                   post_value: str = "expected") -> dict:
     """The Inventory payload (SPEC §3.5 dashboard data).
 
     Args:
@@ -176,6 +194,8 @@ def inventory_page(state: StateReader, char_ids: list[str], actions: list[ViewAc
         items: Item metadata.
         offset_ms: Local time minus UTC.
         coverage30: The market's observed hours of the last 720, for the details' market lines (D105).
+        post_value: Config post_value: under "full" an item that never sold while its listings expired reads "Not
+            selling: its listings expire" (sizing.not_selling, R39).
 
     Returns:
         {"rows", "tiles", "by_char", "characters" (engine.inventory_view), "details": {item key: item detail},
@@ -197,7 +217,7 @@ def inventory_page(state: StateReader, char_ids: list[str], actions: list[ViewAc
             values[key] = float(info.vendor_sell)
     world = InventoryWorld(actions, looks, {k: windows_of(stats[k].sell_windows) for k in keys if k in stats},
                            values, craft_uses(state, char_ids, actions, looks), state.item_rules(), offset_ms,
-                           state.reserves(char_ids))
+                           state.reserves(char_ids), _not_selling(keys, stats, post_value))
     view = inventory_view(holdings, world, char_ids)                                 # D75: by_char
     names = {k: i.name for k, i in items.items()}
     details = {str(k): detail_of(k, looks[k], stats, items, names, offset_ms, coverage30)

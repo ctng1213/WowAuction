@@ -100,24 +100,18 @@ describe("Tooltip", function()
     assert_eq({ left:find("45" .. AHProfit.ViewModel.COINS.c, 1, true) ~= nil, left:find("45c", 1, true) }, { true, nil })
   end)
 
-  it("UI29 /ahp profit says the mode, switches it for the account without a reload, and keeps it across one", function()
+  it("A125 /ahp profit is retired: one line says profit always assumes everything sells", function()
     Boot()
-    Stubs.Slash("/ahp profit")
-    assert_eq(Stubs.chat[#Stubs.chat]:match("profit shown: full %(the default%) · /ahp profit expected") ~= nil, true,
-              Stubs.chat[#Stubs.chat])
+    local line = "Profit now always assumes everything posted sells; quantities are sized so it does"
     Stubs.world.containers = { [0] = { size = 1, slots = { [1] = { id = 2589, count = 20 } } } }
     Stubs.FireEvent("BAG_UPDATE_DELAYED")
     Stubs.Advance(1)
-    Stubs.Slash("/ahp profit expected")
-    assert_eq({ AHProfitDB.profitMode, Stubs.chat[#Stubs.chat]:match("profit shown: expected") ~= nil,
-                Texts(2589)[4]:match("Expected Profit") ~= nil }, { "expected", true, true })   -- the next hover, no reload
-    Stubs.Reset({ keepSaved = true })
-    Stubs.Login()
-    assert_eq(AHProfit.Tooltip.ProfitMode(), "expected")
-    Stubs.Slash("/ahp profit full")
-    assert_eq(AHProfitDB.profitMode, "full")
-    Stubs.Slash("/ahp profit sometimes")
-    assert_eq({ AHProfitDB.profitMode, Stubs.chat[#Stubs.chat]:match("usage: /ahp profit") ~= nil }, { "full", true })
+    local before = Texts(2589)
+    for _, cmd in ipairs({ "/ahp profit", "/ahp profit expected", "/ahp profit full" }) do
+      Stubs.Slash(cmd)
+      assert_eq(Stubs.chat[#Stubs.chat]:find(line, 1, true) ~= nil, true, cmd)
+    end
+    assert_eq({ AHProfitDB.profitMode, Texts(2589) }, { nil, before })          -- nothing stored, the tooltip unchanged
   end)
 
   it("TT6 the price at best time includes the trend up to the window's best hour", function()

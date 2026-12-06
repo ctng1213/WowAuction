@@ -13,7 +13,7 @@ HOUR, DAY = 3_600_000, 86_400_000
 MONDAY = 345_600_000 + 3000 * 7 * DAY
 TUE, WED, THU = 1, 2, 3
 WEEK_END = MONDAY + 7 * DAY
-S = PlanSettings()
+S = PlanSettings(post_value="expected")   # the expected rule (sell-all E20)
 ANCHOR = 1000.0                                   # the original Tue peak's expected net: 10s
 SEED_PL3 = 4033
 

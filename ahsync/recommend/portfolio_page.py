@@ -103,4 +103,4 @@ def portfolio_page(characters: list[tuple[str, int]], plan: PortfolioPlan | None
     flagged = {k for k, r in (records or {}).items() if r.not_selling and k not in ruled}
     times = {k: item_times(stats[k]) for k in sorted(keys) if k in stats}
     return stage(DoNextInputs(page, times, tuple(decisions(item_looks(flagged, stats, items, records=records))),
-                              cfg.post_lead_hours, cfg.max_trend_total))
+                              cfg.post_lead_hours, cfg.max_trend_total, cfg.post_value))
