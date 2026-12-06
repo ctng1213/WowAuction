@@ -65,6 +65,17 @@
 <p class="note">The addon gets the <b>same rows the dashboard shows at its 50g gate</b>, and the tab has the same 50g / 100g / 250g / 500g dropdown. The rows are the real ones through Wed Dec 2: 258 risers and 46 fallers at 50g. Only the "you hold" counts are made up.</p>
 <p class="note"><b>Nothing new is computed.</b> AHSync exports each row as the dashboard's engine already makes it: Before, Now, the change, Held, State, Peak or Low, Traded/day, What to do and the sort order. The addon only picks a direction, a kind and a gate, and draws (SPEC §8.5). The rows change once a day, after the daily cloud analysis, and reach the game at the next <code>/reload</code> like everything else in <code>MarketIntelligence.lua</code>.</p>
 
+<p class="note" style="border-left:3px solid #ffaf2d;padding-left:8px"><b>As built (AM3, checked in game by the user 2026-12-05).</b> Where the game differs from this page (plan <code>docs/plans/addon-movers.md</code> §1, C1–C8):</p>
+<ul class="note">
+  <li><b>Tab label</b> "Movers 287/49": Forever's font has no ↑ or ↓ (they drew as boxes).</li>
+  <li><b>Tab row</b>: the Portfolio tab's Details and Min chance moved to the line under the tabs, so eight tabs fit at 640 px (C1, the user's choice).</li>
+  <li><b>Hover</b>: the item's own tooltip comes first and the mover lines follow it, without the title line; the game clears a tooltip when it shows an item (C3).</li>
+  <li><b>Money</b> in the cells and the hover uses the coin icons of every other tab (C4). Before and Now read whole gold from 100g ("202g"), which "202g 50s" did not fit (C8).</li>
+  <li><b>Sub-line</b>: the sources, the kind and "you hold N" run across the whole row, not only under Item (C5).</li>
+  <li><b>Header</b> "Traded" (gold a day, in its tooltip): "Traded/day" was cut.</li>
+  <li><b>A click</b> searches the AH only while it is open (C7).</li>
+</ul>
+
 <h2>1. The Movers tab</h2>
 <p class="note">The tab goes after Flip. Its label carries both counts at the chosen gate, as the dashboard's bar does: "Movers 258/46". WoW's fonts may lack ↑ and ↓ (they lack ▾ and ●), so the fallback is "Movers 258 / 46". The tab is 640 px wide, the window's default, so the dashboard's 12 columns become 7, and the rest moves into the row's hover.</p>
 
@@ -108,7 +119,7 @@
 </div>
 
 <div style="width:560px">
-<h3>1c. Hovering a row: the dashboard's other columns, then the item's normal AHProfit tooltip.</h3>
+<h3>1c. Hovering a row: the dashboard's other columns, then the item's normal AHProfit tooltip. (As built: the item's tooltip first, then these lines; C3.)</h3>
 <div class="tooltip">
   <div class="hdr"><span class="q2">Black Lotus</span><span class="muted">riser</span></div>
   <div class="n"><span class="t c-price">Rise</span><span class="pos">+53%</span> since Nov 30 · held 3 d · rising</div>
