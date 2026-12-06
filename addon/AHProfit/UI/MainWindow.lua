@@ -29,9 +29,11 @@ MainWindow.CHANCE_STEPS = { 0, 25, 50, 75 }
 -- The mockup's order. Portfolio replaces Today and Week (D76). Disenchant is always there: an alt may be the
 -- enchanter (A23). Reservations lists what you keep for yourself, to change or undo it (A26). Each tab is as wide as
 -- its label, so all of them fit beside the Min chance box at the minimum width (seven since Cooldowns, D22).
+MainWindow.MOVERS_W, MainWindow.MOVERS_PLAIN_W = 96, 44   -- the Movers tab with and without counts (C1)
+-- Movers is sized for its counted label (SPEC §4.3 Movers); Details and Min chance sit on the snapshot line (C1).
 MainWindow.TABS = { { "portfolio", "Portfolio", 60 }, { "disenchant", "Disenchant", 65 }, { "craft", "Craft", 38 },
-                    { "cooldowns", "Cooldowns", 60 }, { "flip", "Flip", 32 }, { "inventory", "Inventory", 60 },
-                    { "reservations", "Reservations", 76 } }
+                    { "cooldowns", "Cooldowns", 60 }, { "flip", "Flip", 32 }, { "movers", "Movers", MainWindow.MOVERS_W },
+                    { "inventory", "Inventory", 60 }, { "reservations", "Reservations", 76 } }
 
 -- Column sets: { header, row field, width (nil = fills), justify[, help key when not the header] }; columns after the
 -- filling one anchor from the right. "today" is the Portfolio tab without a snapshot (the plan's Today rows); with one it is UI/DoNextTab.lua's.
@@ -55,10 +57,13 @@ MainWindow.COLUMNS = {
   cooldowns = { { "Item · recipe", "item", nil, "LEFT" }, { "Skill", "skill", 40, "RIGHT" },
                 { "Cooldown", "cooldown", 58, "RIGHT" }, { "Ready", "ready", 66, "RIGHT" }, { "AH price", "price", 54, "RIGHT" },
                 { "Mats", "mats", 56, "RIGHT" }, { "Profit / day", "perDay", 66, "RIGHT" }, { "Can Make", "canMake", 60, "RIGHT" } },
+  movers = { { "Item", "item", nil, "LEFT" }, { "Before", "before", 52, "RIGHT" }, { "Now", "now", 52, "RIGHT" },
+             { "Rise", "change", 40, "RIGHT" }, { "Held", "days", 30, "RIGHT", "Mover held" }, { "State", "state", 58, "LEFT" },
+             { "Traded", "traded", 56, "RIGHT" }, { "What to do", "phrase", 134, "LEFT" } },
 }
 -- Every set a pooled row carries cells for, in build order; the header strip above the list shows the fixed ones.
-MainWindow.SETS = { "today", "disenchant", "craft", "flip", "inventory", "reservations", "cooldowns" }
-MainWindow.FIXED = { "today", "disenchant", "craft", "flip", "inventory", "reservations", "cooldowns" }
+MainWindow.SETS = { "today", "disenchant", "craft", "flip", "inventory", "reservations", "cooldowns", "movers" }
+MainWindow.FIXED = { "today", "disenchant", "craft", "flip", "inventory", "reservations", "cooldowns", "movers" }
 
 -- The mockup's palette (docs/mockups/addon.html :root), as 0-1 RGB.
 local COLORS = { pos = { 0.24, 0.86, 0.31 }, neg = { 1, 0.29, 0.24 }, muted = { 0.56, 0.54, 0.49 },
@@ -191,7 +196,8 @@ local function HookHeaders(cells, columns)
     local help = VM.COLUMN_HELP[c[5] or c[1]]
     if help then
       local hit = cells[c[2]].hit
-      hit:SetScript("OnEnter", function(self) Adapter.ShowTooltip(self, c[1], help) end)
+      -- The title is the header's current text: the Movers change column reads Rise or Drop (MoversTab.Layout).
+      hit:SetScript("OnEnter", function(self) Adapter.ShowTooltip(self, cells[c[2]]:GetText() or c[1], help) end)
       hit:SetScript("OnLeave", function() Adapter.HideTooltip() end)
     end
   end
@@ -222,7 +228,7 @@ local function OnRowEnter(row)
   row.hover:SetShown(row.isRow == true)
   row.tipShown = true
   if row.tip then MainWindow.ShowTip(row, row.tip)
-  elseif row.isRow and row.key then Adapter.ShowItemTooltip(row, row.key)
+  elseif row.isRow and row.key then Adapter.ShowItemTooltip(row, row.key, nil, AHProfit.MoversTab.HoverLines(row))
   else row.tipShown = false end
 end
 
@@ -235,11 +241,12 @@ local function OnRowLeave(row)
 end
 
 --- A row's click: right-click lists the section's excluded rows on an unfunded row (UI19), else opens the keep
---- menu; on Reservations a left click opens it too.
+--- menu; on Reservations a left click opens it too; on Movers a left click searches the open AH for the item.
 ---@param row table
 ---@param button string
 local function OnRowClick(row, button)
   if row.menuTip and button == "RightButton" then return MainWindow.ShowTip(row, row.menuTip) end
+  if row.mvLine and button == "LeftButton" then return Adapter.SearchAH(row.itemName) end
   if row.isRow and row.key and (button == "RightButton" or view.tab == "reservations") then
     AHProfit.RowMenu.Open(row, row.key, row.itemName)
   end
@@ -266,6 +273,7 @@ local function BuildRow(list, i)
   for _, set in ipairs(MainWindow.SETS) do row.cells[set] = BuildCells(row, MainWindow.COLUMNS[set], "FontString") end
   BuildBadges(row)
   AHProfit.CooldownsTab.BuildRow(row, row.cells.cooldowns)
+  AHProfit.MoversTab.BuildRow(row, row.cells.movers)
   row.note = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   row.note:SetWordWrap(false)
   row.note:SetJustifyH("LEFT")
@@ -433,6 +441,12 @@ local function Build()
     view.cdChar, view.offset = charId, 0
     MainWindow.Refresh()
   end)
+  ui.mv = AHProfit.MoversTab.Build(frame, function() view.offset = 0 MainWindow.Refresh() end, Flat, COLORS)
+  -- On the snapshot line, Details and Min chance sit over ui.top, which takes the mouse too (C1).
+  ui.chance:SetFrameLevel(ui.top:GetFrameLevel() + 2)
+  ui.details:SetFrameLevel(ui.top:GetFrameLevel() + 2)
+  ui.topText:SetPoint("RIGHT", ui.details, "LEFT", -6, 0)
+  ui.topText:SetJustifyH("LEFT")
   BuildFooter(frame)
   frame:Hide()                     -- a new frame is shown; the window opens with /ahp
   Adapter.CloseWithEscape("AHProfitWindow")
@@ -484,6 +498,7 @@ local function ShowParts(row, kind, set)
     if row.badges[s] then row.badges[s]:SetShown(active) end
   end
   AHProfit.CooldownsTab.ShowRow(row, kind == "row" and set == "cooldowns")
+  AHProfit.MoversTab.ShowRow(row, kind == "row" and set == "movers")
   row.note:SetShown(kind == "note" or kind == "foot" or kind == "empty")
   row.dayLabel:SetShown(kind == "section" or kind == "empty")
   row.dayTotal:SetShown(kind == "section")
@@ -521,6 +536,7 @@ local function FillRow(row, line, set)
   if cells.risk then Tint(cells.risk, line.riskAmber and COLORS.amber or COLORS.muted) end
   if line.dot and cells.chance then cells.chance:SetText(line.chance .. Dot(line.dot)) end
   if set == "cooldowns" then AHProfit.CooldownsTab.FillRow(row, line, Tint, COLORS) end
+  if set == "movers" then AHProfit.MoversTab.FillRow(row, line, Tint, COLORS) end
 end
 
 --- Place a row's note: under the Item column for a note line (UI14), the full width for a totals line, centred under
@@ -589,6 +605,14 @@ local function RenderChrome(nowMs)
     Flat(ui.tabs[t[1]], t[1] == view.tab and COLORS.tabOn or COLORS.tabOff, COLORS.border)
   end
   local top = computed and computed.top
+  -- C1: with a snapshot line Details and Min chance sit at its right end; without one Min chance stays on the tab
+  -- row, and the Movers tab drops its counts to fit beside it.
+  local shared = view.tab == "portfolio" and top == nil
+  ui.tabs.movers:SetWidth(shared and MainWindow.MOVERS_PLAIN_W or MainWindow.MOVERS_W)
+  ui.tabs.movers:SetText(shared and "Movers" or AHProfit.MoversTab.Label())
+  ui.chance:ClearAllPoints()
+  if top then ui.chance:SetPoint("RIGHT", ui.top, "RIGHT", -4, 0)
+  else ui.chance:SetPoint("TOPRIGHT", ui.frame, "TOPRIGHT", -10, -36) end
   for _, set in ipairs(MainWindow.FIXED) do ui.headers[set]:SetShown(set == TabSet() and top == nil) end
   ui.top:SetShown(top ~= nil)
   if top then
@@ -618,7 +642,7 @@ local function Compute(nowMs, gold)
   local good = lastGood[view.tab]
   return { lines = good and good.lines or {}, footer = "couldn't update: " .. why .. " (showing the last good list)",
            empty = "couldn't update: " .. why, top = good and good.top, right = good and good.right,
-           cooldowns = good and good.cooldowns, doNext = good and good.doNext, decide = good and good.decide }
+           cooldowns = good and good.cooldowns, movers = good and good.movers, doNext = good and good.doNext, decide = good and good.decide }
 end
 
 --- Lay the page's lines over the pooled rows, each at its own height.
@@ -637,12 +661,13 @@ local function LayOut(page)
   end
 end
 
---- The Cooldowns tab's character buttons and bar, with its header strip and the list moved down under them.
----@param data table|nil  WindowLines' cooldowns block; nil on another tab
+--- The Cooldowns or Movers tab's bar, with the tab's header strip and the list moved down under it.
+---@param page table|nil  WindowLines.Lines' result; its cooldowns or movers block shows on that tab only
 ---@return number         The px taken from the list
-PlaceList = function(data)
-  local shift = AHProfit.CooldownsTab.Layout(ui.cd, data, PaintCharButton)
-  local header = ui.headers.cooldowns
+PlaceList = function(page)
+  local shift = AHProfit.CooldownsTab.Layout(ui.cd, view.tab == "cooldowns" and page.cooldowns or nil, PaintCharButton)
+    + AHProfit.MoversTab.Layout(ui.mv, view.tab == "movers" and page.movers or nil, ui.headerCells.movers)
+  local header = ui.headers[TabSet()]
   header:ClearAllPoints()
   header:SetPoint("TOPLEFT", ui.frame, "TOPLEFT", 10, -60 - shift)
   header:SetPoint("TOPRIGHT", ui.frame, "TOPRIGHT", -24, -60 - shift)
@@ -716,7 +741,7 @@ function MainWindow.Render()
   end
   RenderChrome(nowMs)
   local lines = computed.lines
-  local track = MainWindow.ROWS * MainWindow.ROW_HEIGHT - PlaceList(view.tab == "cooldowns" and computed.cooldowns or nil)
+  local track = MainWindow.ROWS * MainWindow.ROW_HEIGHT - PlaceList(computed)
   local page, drawError
   if computed.doNext then
     track = MainWindow.DoNextHeight()
@@ -871,16 +896,19 @@ function MainWindow.Rebuild()
   if atMs then Adapter.Print(VM.Refreshed(atMs, Adapter.LocalOffsetMs(atMs))) end
 end
 
---- Open or close the window; /ahp portfolio opens the Portfolio tab, /ahp minimap hides or shows the minimap button
---- (SPEC §4.3).
+--- Open or close the window; /ahp portfolio opens the Portfolio tab, /ahp movers the Movers tab, /ahp movers notice
+--- on|off turns the login notice on or off, /ahp minimap hides or shows the minimap button (SPEC §4.3).
 ---@param args string  The rest of the slash command line
 function MainWindow.Toggle(args)
   if args == "perf" then return MainWindow.Perf() end
   if args == "minimap" then return AHProfit.MinimapButton.ToggleShown() end   -- UI23
   if args == "replan" then return MainWindow.Rebuild() end                                    -- A106
   if args and args:match("^profit") then return AHProfit.Tooltip.ProfitCommand() end      -- retired (A125)
+  local notice = args and args:match("^movers notice%s*(.-)%s*$")
+  if notice then return AHProfit.MoversTab.NoticeCommand(notice) end                      -- A120
   if not ui then Build() end
-  if args == "portfolio" then
+  if args == "portfolio" or args == "movers" then
+    if args == "movers" then AHProfit.MoversTab.Open() end                                -- on Risers (A120)
     view.tab, view.offset = args, 0
     ui.frame:Show()
     MainWindow.Refresh()

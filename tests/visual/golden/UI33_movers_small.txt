@@ -1,0 +1,167 @@
+Frame AHProfitWindow 680,360 560x360
+  Texture - 682,362 556x28
+  Texture - 682,390 556x1
+  FontString - 692,370 53x12 "AHProfit"
+  FontString - 755,371 259x10 "Grommash · Horde"
+  Button AHProfitWindowClose 1212,364 24x24
+  Frame AHProfitWindowAge 1110,367 96x18
+    FontString - 1125,371 66x10 "data 1 h old"
+  Button AHProfitWindowRefresh 1020,366 84x20 "Refresh Plan"
+  Button AHProfitWindowTabPortfolio 690,396 60x22 "Portfolio"
+  Button AHProfitWindowTabDisenchant 752,396 65x22 "Disenchant"
+  Button AHProfitWindowTabCraft 819,396 38x22 "Craft"
+  Button AHProfitWindowTabCooldowns 859,396 60x22 "Cooldowns"
+  Button AHProfitWindowTabFlip 921,396 32x22 "Flip"
+  Button AHProfitWindowTabMovers 955,396 96x22 "Movers 5/1"
+  Button AHProfitWindowTabInventory 1053,396 60x22 "Inventory"
+  Button AHProfitWindowTabReservations 1115,396 76x22 "Reservations"
+  Texture - 682,418 556x1
+  Button AHProfitWindowMinChance 1100,396 130x20 "Min chance: 50%   " (hidden)
+  Button AHProfitWindowDetails 1040,396 56x20 "Details" (hidden)
+  Frame AHProfitWindowHeadertoday 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeaderdisenchant 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeadercraft 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeaderflip 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeaderinventory 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeaderreservations 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeadercooldowns 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeadermovers 690,444 526x20
+    FontString - 1078,444 134x20 "What to do"
+    Button - 1078,444 134x20
+    FontString - 1019,444 56x20 "Traded"
+    Button - 1019,444 56x20
+    FontString - 958,444 58x20 "State"
+    Button - 958,444 58x20
+    FontString - 925,444 30x20 "Held"
+    Button - 925,444 30x20
+    FontString - 882,444 40x20 "Rise"
+    Button - 882,444 40x20
+    FontString - 827,444 52x20 "Now"
+    Button - 827,444 52x20
+    FontString - 772,444 52x20 "Before"
+    Button - 772,444 52x20
+    FontString - 693,444 76x20 "Item"
+    Button - 693,444 76x20
+  Button AHProfitWindowTop 690,420 526x20 (hidden)
+  Frame AHProfitWindowList 690,466 540x216
+    Frame AHProfitWindowRow1 690,466 526x30
+      Texture - 692,466 522x1
+      FontString - 1078,467 134x28 "hold, don't add"
+      FontString - 1019,467 56x28 "3,054  "
+      FontString - 958,467 58x28 "rising"
+      FontString - 925,467 30x28 "8 d"
+      FontString - 882,467 40x28 "+132%"
+      FontString - 827,467 52x28 "31   40  "
+      FontString - 772,467 52x28 "14   66  "
+      FontString - 693,466 76x29 "Dreamfoil"
+      Button - 693,466 98x29 (hidden)
+      Button - 794,467 40x28 (hidden)
+      Button - 837,467 58x28 (hidden)
+      Button - 898,467 66x28 (hidden)
+      Button - 967,467 54x28 (hidden)
+      Button - 1024,467 56x28 (hidden)
+      Button - 1083,467 66x28 (hidden)
+      Button - 1152,467 60x28 (hidden)
+      FontString - 694,482 518x12 "Herbalism · commodity · you hold 14"
+    Frame AHProfitWindowRow2 690,496 526x30
+      Texture - 692,496 522x1
+      FontString - 1078,497 134x28 "hold, don't add"
+      FontString - 1019,497 56x28 "1,890  "
+      FontString - 958,497 58x28 "rising"
+      FontString - 925,497 30x28 "8 d"
+      FontString - 882,497 40x28 "+27%"
+      FontString - 827,497 52x28 "80  "
+      FontString - 772,497 52x28 "63  "
+      FontString - 693,496 76x29 "Gear piece"
+      Button - 693,496 98x29 (hidden)
+      Button - 794,497 40x28 (hidden)
+      Button - 837,497 58x28 (hidden)
+      Button - 898,497 66x28 (hidden)
+      Button - 967,497 54x28 (hidden)
+      Button - 1024,497 56x28 (hidden)
+      Button - 1083,497 66x28 (hidden)
+      Button - 1152,497 60x28 (hidden)
+      FontString - 694,512 518x12 "gear"
+    Frame AHProfitWindowRow3 690,526 526x30
+      Texture - 692,526 522x1
+      FontString - 1078,527 134x28 "stash yours"
+      FontString - 1019,527 56x28 "150  "
+      FontString - 958,527 58x28 "holding"
+      FontString - 925,527 30x28 "2 d"
+      FontString - 882,527 40x28 "+36%"
+      FontString - 827,527 52x28 "70  "
+      FontString - 772,527 52x28 "50  "
+      FontString - 693,526 76x29 "Swiftthistle…"
+      Button - 693,526 98x29 (hidden)
+      Button - 794,527 40x28 (hidden)
+      Button - 837,527 58x28 (hidden)
+      Button - 898,527 66x28 (hidden)
+      Button - 967,527 54x28 (hidden)
+      Button - 1024,527 56x28 (hidden)
+      Button - 1083,527 66x28 (hidden)
+      Button - 1152,527 60x28 (hidden)
+      FontString - 694,542 518x12 "Herbalism · commodity"
+    Frame AHProfitWindowRow4 690,556 526x30
+      Texture - 692,556 522x1
+      FontString - 1078,557 134x28 "buy to hoard"
+      FontString - 1019,557 56x28 "60  "
+      FontString - 958,557 58x28 "holding"
+      FontString - 925,557 30x28 "5 d"
+      FontString - 882,557 40x28 "+30%"
+      FontString - 827,557 52x28 "40  "
+      FontString - 772,557 52x28 "30  "
+      FontString - 693,556 76x29 "Iron Ore"
+      Button - 693,556 98x29 (hidden)
+      Button - 794,557 40x28 (hidden)
+      Button - 837,557 58x28 (hidden)
+      Button - 898,557 66x28 (hidden)
+      Button - 967,557 54x28 (hidden)
+      Button - 1024,557 56x28 (hidden)
+      Button - 1083,557 66x28 (hidden)
+      Button - 1152,557 60x28 (hidden)
+      FontString - 694,572 518x12 "Mining · commodity"
+    Frame AHProfitWindowRow5 690,586 526x30
+      Texture - 692,586 522x1
+      FontString - 1078,587 134x28 "buy to hoard"
+      FontString - 1019,587 56x28 "3,200  "
+      FontString - 958,587 58x28 "rising"
+      FontString - 925,587 30x28 "4 d"
+      FontString - 882,587 40x28 "+38%"
+      FontString - 827,587 52x28 "120  "
+      FontString - 772,587 52x28 "80  "
+      FontString - 693,586 76x29 "Blue Pearl R…"
+      Button - 693,586 98x29 (hidden)
+      Button - 794,587 40x28 (hidden)
+      Button - 837,587 58x28 (hidden)
+      Button - 898,587 66x28 (hidden)
+      Button - 967,587 54x28 (hidden)
+      Button - 1024,587 56x28 (hidden)
+      Button - 1083,587 66x28 (hidden)
+      Button - 1152,587 60x28 (hidden)
+      FontString - 694,602 518x12 "gear"
+    Frame AHProfitWindowRow6 690,616 526x20 (hidden)
+    Frame AHProfitWindowRow7 690,636 526x20 (hidden)
+    Frame AHProfitWindowRow8 690,656 526x20 (hidden)
+    Frame AHProfitWindowRow9 690,676 526x20 (hidden)
+    Frame AHProfitWindowRow10 690,696 526x20 (hidden)
+    Frame AHProfitWindowRow11 690,716 526x20 (hidden)
+    Frame AHProfitWindowRow12 690,736 526x20 (hidden)
+  Button AHProfitWindowCdChar1 690,422 84x20 (hidden)
+  Button AHProfitWindowCdChar2 776,422 84x20 (hidden)
+  Button AHProfitWindowCdChar3 862,422 84x20 (hidden)
+  Button AHProfitWindowCdChar4 948,422 84x20 (hidden)
+  Button AHProfitWindowCdChar5 1034,422 84x20 (hidden)
+  Button AHProfitWindowCdChar6 1120,422 84x20 (hidden)
+  Button AHProfitWindowCdChar7 690,444 84x20 (hidden)
+  Button AHProfitWindowCdChar8 776,444 84x20 (hidden)
+  Button AHProfitWindowCdChar9 862,444 84x20 (hidden)
+  Button AHProfitWindowCdChar10 948,444 84x20 (hidden)
+  Button AHProfitWindowCdChar11 1034,444 84x20 (hidden)
+  Button AHProfitWindowCdChar12 1120,444 84x20 (hidden)
+  Button AHProfitWindowMoversup 690,422 84x20 "Risers 5"
+  Button AHProfitWindowMoversdown 776,422 84x20 "Fallers 1"
+  Button AHProfitWindowMoversgate 1076,422 150x20 "Min traded: 50g / day   "
+  Button AHProfitWindowMoverskind 948,422 124x20 "Kind: All   "
+  Texture - 682,691 556x1
+  FontString - 692,700 469x10 "Movers through Wed Dec 2 · 5 risers at 50   a day or more · 1 you hold"
+  FontString - 1173,700 55x10 "Budget 0  "

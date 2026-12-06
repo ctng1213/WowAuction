@@ -194,17 +194,28 @@ function Adapter.ShowTooltip(owner, title, text)
 end
 
 --- Show the game's item tooltip for an item key next to a frame (UI27, UI28): what hovering it in your bags shows,
---- the AHProfit block included (the item hook adds it), then an optional hint under it. Hidden when the client
---- rejects the link.
----@param owner table      The frame hovered
----@param key number       Item key (SPEC §2.1)
----@param hint string|nil  Wrapped text under the item (a Post row's click hint, an unfunded row's reason)
-function Adapter.ShowItemTooltip(owner, key, hint)
+--- the AHProfit block included (the item hook adds it), then an optional hint and extra lines under it (a Movers
+--- row's details, SPEC §4.3 Movers). Hidden when the client rejects the link.
+--- UNVERIFIED: that the item hook runs inside SetHyperlink on Forever, so lines added after it come after the block.
+--- UNVERIFIED: that the extra lines survive the client refreshing the tooltip (an uncached item arriving, Shift held).
+---@param owner table        The frame hovered
+---@param key number         Item key (SPEC §2.1)
+---@param hint string|nil    Wrapped text under the item (a Post row's click hint, an unfunded row's reason)
+---@param lines table[]|nil  As ShowTooltipLines': { text, rgb, wrap } or { left, right, leftRgb, rightRgb }
+function Adapter.ShowItemTooltip(owner, key, hint, lines)
   HideDividers(GameTooltip)
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
   -- A link the client rejects raises ("Unknown link type"): hide rather than pop up a Lua error (SPEC §5.2).
   if not pcall(GameTooltip.SetHyperlink, GameTooltip, Adapter.ItemString(key)) then return GameTooltip:Hide() end
   if hint then GameTooltip:AddLine(hint, 1, 1, 1, true) end
+  for _, line in ipairs(lines or {}) do
+    if line.text then
+      GameTooltip:AddLine(line.text, line.rgb[1], line.rgb[2], line.rgb[3], line.wrap == true)
+    else
+      local l, r = line.leftRgb, line.rightRgb
+      GameTooltip:AddDoubleLine(line.left, line.right, l[1], l[2], l[3], r[1], r[2], r[3])
+    end
+  end
   GameTooltip:Show()
 end
 

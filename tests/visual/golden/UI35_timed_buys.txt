@@ -12,8 +12,9 @@ Frame AHProfitWindow 680,360 560x360
   Button AHProfitWindowTabCraft 819,396 38x22 "Craft"
   Button AHProfitWindowTabCooldowns 859,396 60x22 "Cooldowns"
   Button AHProfitWindowTabFlip 921,396 32x22 "Flip"
-  Button AHProfitWindowTabInventory 955,396 60x22 "Inventory"
-  Button AHProfitWindowTabReservations 1017,396 76x22 "Reservations"
+  Button AHProfitWindowTabMovers 955,396 96x22 "Movers"
+  Button AHProfitWindowTabInventory 1053,396 60x22 "Inventory"
+  Button AHProfitWindowTabReservations 1115,396 76x22 "Reservations"
   Texture - 682,418 556x1
   Button AHProfitWindowMinChance 1100,396 130x20 "Min chance: 50%   " (hidden)
   Button AHProfitWindowDetails 1040,396 56x20 "Details" (hidden)
@@ -40,6 +41,7 @@ Frame AHProfitWindow 680,360 560x360
   Frame AHProfitWindowHeaderinventory 690,420 526x20 (hidden)
   Frame AHProfitWindowHeaderreservations 690,420 526x20 (hidden)
   Frame AHProfitWindowHeadercooldowns 690,420 526x20 (hidden)
+  Frame AHProfitWindowHeadermovers 690,420 526x20 (hidden)
   Button AHProfitWindowTop 690,420 526x20 (hidden)
   Frame AHProfitWindowList 690,442 540x240
     Frame AHProfitWindowRow1 690,442 526x20
@@ -218,6 +220,10 @@ Frame AHProfitWindow 680,360 560x360
   Button AHProfitWindowCdChar10 948,444 84x20 (hidden)
   Button AHProfitWindowCdChar11 1034,444 84x20 (hidden)
   Button AHProfitWindowCdChar12 1120,444 84x20 (hidden)
+  Button AHProfitWindowMoversup 690,422 84x20 (hidden)
+  Button AHProfitWindowMoversdown 776,422 84x20 (hidden)
+  Button AHProfitWindowMoversgate 1076,422 150x20 (hidden)
+  Button AHProfitWindowMoverskind 948,422 124x20 (hidden)
   Texture - 682,691 556x1
   FontString - 692,700 469x10 "2 planned · 0 of -2 known recipes pay now"
   FontString - 1173,700 55x10 "Budget 0  "

@@ -15,7 +15,7 @@ describe("Adapter", function()
     Stubs.Reset()
     assert_eq(Stubs.TocFiles(), { "Core/Adapter.lua", "Core/AdapterAH.lua", "Core/AdapterDiagnostics.lua", "Core/AdapterTooltip.lua", "Core/AdapterCooldowns.lua", "Data/BonusSuffixes.lua", "Data/Disenchant.lua", "Data/Cooldowns.lua", "Core/Events.lua", "Core/DB.lua", "Core/ItemNames.lua",
       "Capture/Characters.lua", "Capture/Realmless.lua", "Capture/Professions.lua", "Capture/Inventory.lua", "Capture/Auctions.lua", "Capture/Mail.lua", "Scan/Replicate.lua", "Core/Diagnostics.lua",
-      "Engine/Fees.lua", "Engine/SellProb.lua", "Engine/Sizing.lua", "Engine/Disenchant.lua", "Engine/Craft.lua", "Engine/Prices.lua", "Engine/Timing.lua", "Engine/Portfolio.lua", "Engine/Graph.lua", "Capture/Posts.lua", "Capture/Crafts.lua", "Capture/Gather.lua", "Capture/Cooldowns.lua", "Core/Market.lua", "Core/Plan.lua", "Recommend/Live.lua", "Capture/Purchases.lua", "Recommend/Options.lua", "Recommend/DeTargets.lua", "Recommend/Reserves.lua", "Recommend/Reselect.lua", "Recommend/Adapt.lua", "UI/ViewModel.lua", "UI/DoNext.lua", "UI/PlanView.lua", "UI/BuyAdvice.lua", "UI/PortfolioView.lua", "UI/DoNextLines.lua", "UI/CraftView.lua", "UI/FlipView.lua", "UI/InventoryView.lua", "UI/CooldownsView.lua", "UI/MoversView.lua", "UI/TooltipView.lua", "UI/RowMenu.lua", "UI/WindowLines.lua", "UI/DoNextTab.lua", "UI/MainWindow.lua", "UI/CooldownsTab.lua", "UI/Tooltip.lua", "UI/AHPanel.lua", "UI/MinimapView.lua", "UI/MinimapButton.lua" })
+      "Engine/Fees.lua", "Engine/SellProb.lua", "Engine/Sizing.lua", "Engine/Disenchant.lua", "Engine/Craft.lua", "Engine/Prices.lua", "Engine/Timing.lua", "Engine/Portfolio.lua", "Engine/Graph.lua", "Capture/Posts.lua", "Capture/Crafts.lua", "Capture/Gather.lua", "Capture/Cooldowns.lua", "Core/Market.lua", "Core/Plan.lua", "Recommend/Live.lua", "Capture/Purchases.lua", "Recommend/Options.lua", "Recommend/DeTargets.lua", "Recommend/Reserves.lua", "Recommend/Reselect.lua", "Recommend/Adapt.lua", "UI/ViewModel.lua", "UI/DoNext.lua", "UI/PlanView.lua", "UI/BuyAdvice.lua", "UI/PortfolioView.lua", "UI/DoNextLines.lua", "UI/CraftView.lua", "UI/FlipView.lua", "UI/InventoryView.lua", "UI/CooldownsView.lua", "UI/MoversView.lua", "UI/TooltipView.lua", "UI/RowMenu.lua", "UI/WindowLines.lua", "UI/DoNextTab.lua", "UI/MainWindow.lua", "UI/CooldownsTab.lua", "UI/MoversTab.lua", "UI/Tooltip.lua", "UI/AHPanel.lua", "UI/MinimapView.lua", "UI/MinimapButton.lua" })
   end)
 
   it("item key of a plain item link is its item id", function()
@@ -225,13 +225,14 @@ describe("Adapter", function()
   it("A93 on the live Forever client item info, item details and gathering spells come from C_Item and C_Spell", function()
     local Adapter = Boot()
     local classic = { { Adapter.ItemInfo(2589) }, { Adapter.ItemDetails(2589) }, { Adapter.LootCast(2575) },
-                      { Adapter.ItemSellAndClass(2589) } }
+                      { Adapter.ItemSellAndClass(2589) }, { Adapter.ItemLink(2589) } }
     Stubs.Reset()
     Stubs.LiveForeverClient()
     Stubs.LoadAddon({ "Core/Adapter.lua", "Core/AdapterAH.lua", "Core/AdapterDiagnostics.lua" })
     Adapter = AHProfit.Adapter
     assert_eq({ { Adapter.ItemInfo(2589) }, { Adapter.ItemDetails(2589) }, { Adapter.LootCast(2575) },
-                { Adapter.ItemSellAndClass(2589) } }, classic)
+                { Adapter.ItemSellAndClass(2589) }, { Adapter.ItemLink(2589) } }, classic)
+    assert_eq(classic[5][1], Stubs.ItemLink(2589), "the notice's chat link (A119)")
     assert_eq(classic[4], { 3, 7 })                                      -- A92: unit sell price, class
     assert_eq(classic[1][1], "Linen Cloth")
     assert_eq({ Adapter.LootCast(133) }, {}, "a spell that opens no loot window is still nothing")
@@ -244,5 +245,6 @@ describe("Adapter", function()
     assert_eq({ Adapter.LootCast(2575) }, {})
     assert_eq({ Adapter.ItemInfo(2589) }, {})
     assert_eq({ Adapter.ItemDetails(2589) }, {})
+    assert_eq(Adapter.ItemLink(2589), nil)
   end)
 end)

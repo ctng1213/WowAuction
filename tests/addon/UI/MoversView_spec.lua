@@ -94,13 +94,16 @@ describe("MoversView", function()
     assert_eq({ vm.MoverMoney(293998), vm.MoverMoney(1466), vm.MoverMoney(3405), vm.MoverMoney(10005),
                 vm.MoverMoney(12345678), vm.MoverMoney(5), vm.MoverMoney(0), vm.MoverMoney(nil) },
               { "29g 39s", "14s 66c", "34s 5c", "1g 0s", "1,234g 56s", "5c", "0c", "—" })
+    -- A tab cell drops the silver from 100g up (the user, 2026-12-05): "202g 50s" was cut in its 52 px cell.
+    assert_eq({ vm.MoverCellMoney(2025099), vm.MoverCellMoney(999999), vm.MoverCellMoney(12345678), vm.MoverCellMoney(nil) },
+              { "202g", "99g 99s", "1,234g", "—" })
   end)
 
   it("the tab lists a side at a gate and a kind, in the file's order (A115's view half)", function()
     local vm = VM()
     local m = Movers({ DREAMFOIL, GEAR, SWIFT, IRON, RING }, { HIDE })
     local tab = vm.MoverTab(m, Ctx())
-    assert_eq({ tab.label, tab.switch.up, tab.switch.down }, { "Movers 5↑ 1↓", "Risers 5", "Fallers 1" })
+    assert_eq({ tab.label, tab.switch.up, tab.switch.down }, { "Movers 5/1", "Risers 5", "Fallers 1" })
     assert_eq(Keys(tab.rows), { 13463, 2, 2452, 2772, 13096 })
     local d = tab.rows[1]
     assert_eq({ d.before, d.now, d.change, d.changeColor, d.days, d.state, d.stateColor, d.traded, d.phrase, d.sub, d.new },
@@ -109,7 +112,7 @@ describe("MoversView", function()
     assert_eq({ tab.rows[3].new, tab.rows[2].sub, tab.rows[4].phrase }, { true, "gear", "buy to hoard" })
     assert_eq(tab.footer, "Movers through Wed Dec 2 · 5 risers at 50g a day or more · 0 you hold")
     local at250 = vm.MoverTab(m, Ctx({ gold = 250 }))
-    assert_eq({ at250.label, Keys(at250.rows) }, { "Movers 3↑ 1↓", { 13463, 2, 13096 } })
+    assert_eq({ at250.label, Keys(at250.rows) }, { "Movers 3/1", { 13463, 2, 13096 } })
     local gear = vm.MoverTab(m, Ctx({ gold = 250, kind = "g" }))
     assert_eq({ gear.switch.up, Keys(gear.rows) }, { "Risers 3", { 2, 13096 } })
     local fallers = vm.MoverTab(m, Ctx({ gold = 250, kind = "g", side = "down" }))
@@ -214,7 +217,8 @@ describe("MoversView", function()
     local m = Movers({ DREAMFOIL }, { HIDE, CHIMERA })
     local of = { up = m.up.rows[1] }
     assert_eq(vm.MoverTooltipLines(of, m, BUILT + HOUR), { { title = "Riser", change = "+132%", color = "pos",
-      text = "over 14s 66c · held 8 d · hold, don't add", new = false, greyed = false } })
+      text = "over 14s 66c · held 8 d · hold, don't add", new = false, greyed = false, lead = "over 14s 66c · held 8 d",
+      phrase = "hold, don't add", asOf = "" } })
     local chimera = vm.MoverTooltipLines({ down = m.down.rows[2] }, m, BUILT + HOUR)[1]
     assert_eq({ chimera.title, chimera.change, chimera.color, chimera.text, chimera.new },
               { "Faller", "−31%", "neg", "under 9s 78c · new · cheap to use, don't flip", true })
@@ -225,6 +229,17 @@ describe("MoversView", function()
     assert_eq({ late.greyed, late.text }, { true, "over 14s 66c · held 8 d · hold, don't add (as of Wed Dec 2)" })
     local fading = AHProfit.Market.DecodeMover("1;1000;1150;1150;15;1500;10;20780;fading;100;10;5;5;0;c;;sell;1")
     assert_eq({ vm.MoverChange(fading, "up") }, { "+15%", "amber" })
+  end)
+
+  it("the bar steps Kind and Min traded in a cycle, and the label counts both sides at the gate", function()
+    local vm = VM()
+    assert_eq({ vm.MoverNext(vm.MOVER_KINDS, "all"), vm.MoverNext(vm.MOVER_KINDS, "g"), vm.MoverNext(vm.MOVER_GATES, 500),
+                vm.MoverNext(vm.MOVER_GATES, 75) }, { "c", "all", 50, 50 })
+    local m = Movers({ DREAMFOIL, GEAR, SWIFT, IRON, RING }, { HIDE })
+    assert_eq(vm.MoverBar(vm.MoverTab(m, Ctx({ gold = 250, kind = "c" })), "c", 250),
+              { up = "Risers 3", down = "Fallers 1", kind = "Kind: Commodities", gate = "Min traded: 250g / day" })
+    assert_eq({ vm.MoverLabel(m, 500), vm.MoverLabel(nil, 50), vm.MoverLabel({ carried = false }, 50) },
+              { "Movers 2/1", "Movers", "Movers" })
   end)
 
   it("FM94 the tab's footer counts the rows that could not be read", function()

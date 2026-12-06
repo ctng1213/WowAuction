@@ -34,6 +34,20 @@ local TAG_LABELS = { Monster = "Mob drops" }
 local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
 local WEEKDAYS = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
 ViewModel.MOVERS_NOT_CARRIED = "This market's data does not carry movers yet. Update AHSync."
+-- The Movers tab's header tooltips (SPEC §4.3 Movers); "Mover held" is the help key of its Held column, which
+-- the Reservations tab's Held already names.
+-- The words are the dashboard page's column tips, shortened to the parts that hold for both directions.
+ViewModel.COLUMN_HELP.Before = "The median of the item's daily prices over the 7 days before the move. Frozen when it "
+  .. "became a mover."
+ViewModel.COLUMN_HELP.Now = "The lowest buyout now; — when nothing is listed."
+ViewModel.COLUMN_HELP.Rise = "Yesterday's median against Before."
+ViewModel.COLUMN_HELP["Mover held"] = "Full days the price has stayed at least 20% up (a riser) or down (a faller). "
+  .. "Marked new at 2 days. After 14 days it is the new normal and leaves the list."
+ViewModel.COLUMN_HELP.State = "Rising or falling: yesterday moved 5% or more from the day before. Fading or "
+  .. "recovering: back inside ±20%. Holding: neither."
+ViewModel.COLUMN_HELP.Traded = "Gold traded a day: sold a day × Before, how much of it changes hands. The list is "
+  .. "sorted by it."
+ViewModel.COLUMN_HELP["What to do"] = "The dashboard's advice for the move; hover a row for what it means."
 
 --- A UTC day number as the page names it (movers_view.day_text): "Wed Dec 2" or "Nov 25".
 ---@param day number          floor(ms / 86,400,000)
@@ -64,6 +78,15 @@ function ViewModel.MoverMoney(copper)
   if cop > 0 then parts[#parts + 1] = cop .. "c" end
   if #parts == 0 then return "0c" end
   return parts[1] .. (parts[2] and (" " .. parts[2]) or "")
+end
+
+--- Money in a tab cell (SPEC §4.3 Movers): whole gold from 100g up ("202g"), since "202g 50s" does not fit the
+--- 52 px Before and Now cells; under 100g as MoverMoney. The hover keeps the exact price.
+---@param copper number|nil  Integer copper
+---@return string            "—" for nil
+function ViewModel.MoverCellMoney(copper)
+  if copper ~= nil and copper >= 1000000 then return ViewModel.Thousands(math.floor(copper / 10000)) .. "g" end
+  return ViewModel.MoverMoney(copper)
 end
 
 --- The index of a Min traded value among the gates.
@@ -148,6 +171,7 @@ local function Cells(row, side, held, look)
   return {
     key = row.key, name = look.name, quality = look.quality, new = row.held <= 2, sub = sub, held = held ~= nil, heldEntry = held,
     before = ViewModel.MoverMoney(row.baseline), now = ViewModel.MoverMoney(row.cur), change = change,
+    beforeCell = ViewModel.MoverCellMoney(row.baseline), nowCell = ViewModel.MoverCellMoney(row.cur),
     changeColor = changeColor, days = row.held .. " d", state = row.state,
     stateColor = row.state == "rising" and "pos" or row.state == "falling" and "neg" or nil,
     traded = ViewModel.Thousands(row.traded) .. "g", phrase = PHRASES[row.phrase][1], row = row,
@@ -183,6 +207,18 @@ local function Over(list, gate)
   local n = 0
   for _, row in ipairs(list.rows) do if row.gate >= gate then n = n + 1 end end
   return n
+end
+
+--- The Movers tab's label, shown on every tab: both counts at the gate, "Movers 258/46"; plain "Movers" when the
+--- file carries none (SPEC §4.3 Movers).
+--- No arrows: Forever's GameFontNormalSmall has none (they drew as boxes in game, 2026-12-05; plan P2).
+---@param movers table|nil  Market.Movers
+---@param gold number       Min traded, gold a day
+---@return string
+function ViewModel.MoverLabel(movers, gold)
+  if not movers or not movers.carried then return "Movers" end
+  local gate = ViewModel.MoverGateIndex(gold)
+  return "Movers " .. Over(movers.up, gate) .. "/" .. Over(movers.down, gate)
 end
 
 --- The Movers tab (SPEC §4.3 Movers; A115, A116, A117, FM94).
@@ -221,8 +257,32 @@ function ViewModel.MoverTab(movers, ctx)
       .. heldCount .. " you hold"
   end
   if list.bad > 0 then footer = footer .. " · " .. list.bad .. (list.bad == 1 and " row" or " rows") .. " could not be read" end
-  return { label = "Movers " .. up .. "↑ " .. down .. "↓", switch = { up = "Risers " .. up, down = "Fallers " .. down },
+  return { label = ViewModel.MoverLabel(movers, ctx.gold), switch = { up = "Risers " .. up, down = "Fallers " .. down },
            rows = rows, empty = empty, footer = footer, greyed = greyed }
+end
+
+ViewModel.MOVER_KINDS = { "all", "c", "g" }
+local KIND_NAMES = { all = "All", c = "Commodities", g = "Gear" }
+
+--- The value after one in a cycle (Kind and Min traded step on each click, as Min chance does).
+---@param list table  The values in order
+---@param value any   The current value; one not in the list steps to the first
+---@return any
+function ViewModel.MoverNext(list, value)
+  for i, v in ipairs(list) do
+    if v == value then return list[i % #list + 1] end
+  end
+  return list[1]
+end
+
+--- The tab's bar: the Risers | Fallers switch with its counts, Kind and Min traded (SPEC §4.3 Movers, A115).
+---@param tab table    MoverTab's result
+---@param kind string  "all" | "c" | "g"
+---@param gold number  Min traded, gold a day
+---@return table       { up, down, kind, gate } button texts
+function ViewModel.MoverBar(tab, kind, gold)
+  return { up = tab.switch.up, down = tab.switch.down, kind = "Kind: " .. KIND_NAMES[kind],
+           gate = "Min traded: " .. ViewModel.MOVER_GATES[ViewModel.MoverGateIndex(gold)] .. "g / day" }
 end
 
 --- "Amaya bags 4 · Amaya mail 2 · Tessa AH 5".
@@ -264,20 +324,49 @@ end
 ---@param of table|nil    Market.MoverOf: { up, down }
 ---@param movers table    Market.Movers (for the missed run)
 ---@param nowMs number
----@return table[]        Riser first: { title, change, color, text (after the change), greyed }; empty for neither
+---@return table[]        Riser first: { title, change, color, text (after the change), new, greyed, lead (text up to
+---                       What to do), phrase, asOf ("" or " (as of Wed Dec 2)") }; empty for neither
 function ViewModel.MoverTooltipLines(of, movers, nowMs)
   local out = {}
   if not of or not movers or not movers.carried then return out end
   local missed = ViewModel.MoverMissed(movers, nowMs)
+  local asOf = missed and (" (as of " .. ViewModel.MoverDay(movers.through, true) .. ")") or ""
   for _, side in ipairs({ "up", "down" }) do
     local row = of[side]
     if row then
       local change, color = ViewModel.MoverChange(row, side)
-      local text = SIDES[side].word .. " " .. ViewModel.MoverMoney(row.baseline) .. " · "
-        .. (row.held <= 2 and "new" or ("held " .. row.held .. " d")) .. " · " .. PHRASES[row.phrase][1]
-      if missed then text = text .. " (as of " .. ViewModel.MoverDay(movers.through, true) .. ")" end
+      local lead = SIDES[side].word .. " " .. ViewModel.MoverMoney(row.baseline) .. " · "
+        .. (row.held <= 2 and "new" or ("held " .. row.held .. " d"))
+      local phrase = PHRASES[row.phrase][1]
       out[#out + 1] = { title = SIDES[side].one == "riser" and "Riser" or "Faller", change = change, color = color,
-                        text = text, new = row.held <= 2, greyed = missed }
+                        text = lead .. " · " .. phrase .. asOf, new = row.held <= 2, greyed = missed, lead = lead,
+                        phrase = phrase, asOf = asOf }
+    end
+  end
+  return out
+end
+
+--- The tooltip's Mover lines as TooltipView lines (SPEC §4.3 The tooltip line; TT53): a title in the price colour
+--- with its value after it, the change green or red and "new" amber; greyed on a missed run. What to do goes on an
+--- indented value-only line under it when the line would pass the block's 320 px (TT31).
+---@param of table|nil    Market.MoverOf
+---@param movers table|nil Market.Movers
+---@param nowMs number
+---@return table[]        TooltipView lines, riser first; empty for neither
+function ViewModel.MoverTooltipBlock(of, movers, nowMs)
+  local TV, out = AHProfit.TooltipView, {}
+  for _, m in ipairs(ViewModel.MoverTooltipLines(of, movers, nowMs)) do
+    local spans = {}
+    if not m.greyed then
+      spans[1] = { m.change, m.color }
+      if m.new then spans[2] = { "new", "amber" } end
+    end
+    local line = { label = m.title, value = m.change .. " " .. m.text, spans = spans, joined = true, section = "price",
+                   muted = m.greyed, labelMuted = m.greyed }
+    out[#out + 1] = line
+    if TV.LineWidth(line) > TV.WIDTH then
+      line.value = m.change .. " " .. m.lead
+      out[#out + 1] = { label = "", value = m.phrase .. m.asOf, spans = {}, indent = true, muted = m.greyed }
     end
   end
   return out

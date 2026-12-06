@@ -1,6 +1,6 @@
 # Sudden movers in the addon: plan (2026-12-04)
 
-Status: **AM1 and AM2 built (2026-12-05)**; AM3–AM4 planned. **Standing approval given by the user 2026-12-05** ("start AM1 now").
+Status: **AM1–AM3 built (2026-12-05)**; AM4 planned. **Standing approval given by the user 2026-12-05** ("start AM1 now").
 
 Design: **approved by the user 2026-12-04.** The mockup is [docs/mockups/addon-movers.html](../mockups/addon-movers.html). The spec merge covers SPEC §3.5 Sudden movers and The movers, §4.3's tab table, tooltip order and Movers, §5's layout, §7 and §8.5, plus ARCHITECTURE §2. The pending scenarios are RS25, EX28, A115–A120, TT53, UI33 and FM94. The previous batch, which built the dashboard page and the rule, is [sudden-movers.md](sudden-movers.md). Its decisions stand, and this plan does not restate them. **The standing approval for this batch is the user's to give** when this plan is committed. Until then, nothing below is executed.
 
@@ -66,6 +66,18 @@ Taken during AM2 (2026-12-05, Opus):
 - **B3, You hold counts what the tooltip's Inventory line counts** (bound units included, TT30), limited to this market's characters, in character-id order, places in the order bags, bank, mail, AH.
 - **B4, split scenarios.** AM2 tests the view-model half of A115, A118, A119, A120 and TT53 under plain names. Their IDs close in AM3 with the drawn half: the gate kept across /reload, the item tooltip after the hover, the chat print with links, the slash commands, and the tooltip's placement and width. A116, A117 and FM94 are whole in the view model and close now.
 - **B5, the empty text with a hint** keeps the page's empty sentence before "N risers trade less than 500g a day; lower Min traded to see them.", as A116 states.
+
+Taken during AM3 (2026-12-05, Opus):
+
+- **C1, Details and Min chance move to the snapshot line (the user, 2026-12-05).** Eight tabs plus the Portfolio tab's Details and Min chance did not fit on the tab row at 640 px. They now sit at the right end of the line under the tabs, and the Movers tab keeps its counts. On a Portfolio view with no snapshot line (no usable market file), Min chance stays on the tab row and the Movers tab reads plain "Movers". This resolves **P1**. UI4, UI13, UI16 and UI31 were reworded.
+- **C2, "nothing cut" is checked at 640 px only.** At 560 px long item names are cut on the Movers tab, as they already are on the Cooldowns tab; UI33 still draws the 560 px window (its `small` golden).
+- **C3, the hover shows the item's tooltip first, then the mover lines.** Showing an item in a tooltip clears it, so lines can only follow the item's own. The mover hover drops its title line, which the item's tooltip already shows. A118 and SPEC say so.
+- **C4, money in the tab's cells and hover uses the coin icons** every money cell uses (UI30), not the dashboard's plain "14s 66c".
+- **C5, the row's sub-line spans the row**, from Item's left to the row's right end, since the sources, the kind and "you hold N" are wider than the Item column.
+- **C6, the notice and /reload.** A /reload fires PLAYER_LOGIN again; `noticed` keeps it to once per daily list. The notice prints a chat link from `Adapter.ItemLink`, or "[name]" when the client has no link yet. It saves nothing on a file without movers (the SavedVariables golden is unchanged).
+- **C7, a click searches only while the AH is open.** `Adapter.SearchAH` now does nothing when the AH frame is closed (marked UNVERIFIED).
+- **P2, glyphs resolved in game (the user, 2026-12-05):** ↑ and ↓ drew as boxes in the tab label, so the label is the fallback "Movers 258/46" (risers/fallers). The chat links, the hover refresh and the click search from the Sell view are still open.
+- **C8, whole gold from 100g in the Before and Now cells (the user, 2026-12-05).** In game, Destiny's "202g 50s" was cut in its 52 px cell. From 100g up the cells read whole gold ("202g", `ViewModel.MoverCellMoney`); the hover keeps the exact price. The Traded/day header, also cut, reads "Traded" and its tooltip says "a day".
 
 ## 2. Working rules
 
