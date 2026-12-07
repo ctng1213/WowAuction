@@ -24,9 +24,10 @@ import socket
 import socketserver
 import sqlite3
 import threading
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, BinaryIO
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -68,6 +69,9 @@ TOKEN_PLACEHOLDER = "__AHSYNC_TOKEN__"
 INDEX_HTML = Path(__file__).parent / "static" / "index.html"
 REQUEST_TIMEOUT_S = 10            # seconds a connection may stay silent (FM28)
 MAX_BODY_BYTES = 4096
+DROP_LIMIT_BYTES = 8 * 1024 * 1024  # a refused body up to this size is read and dropped before the 413 (SEC27)
+DROP_WAIT_S = 1.0                    # the longest wait for each part of such a body (SEC27)
+DROP_TOTAL_S = 5.0                   # the longest time spent dropping one body, so a trickle can't hold a thread
 BUSY_TIMEOUT_MS = 5000
 
 # SPEC §3.5 dashboard data. Every page is staged by the full refresh except status, built on request.
@@ -84,6 +88,33 @@ RULES = ("no_buy", "ignore", "keep", "none")       # SPEC §3.4.2: what the dash
 VIEWS_PREFIX = "/api/views/"
 
 
+
+
+def drop_body(rfile: BinaryIO, connection: socket.socket, length: int) -> None:
+    """Read and drop a refused request's body before answering it (SEC27).
+
+    Closing a socket with unread bytes in it resets the connection on Windows, and the reset can reach the client
+    before the 413 it was sent, so the client sees an aborted connection instead of the answer. A declared body over
+    DROP_LIMIT_BYTES is not waited for, and each read waits at most DROP_WAIT_S, so a client that declares a body and
+    never sends it is still answered at once; dropping stops after DROP_TOTAL_S in all.
+
+    Args:
+        rfile: The request's input stream.
+        connection: Its socket; its timeout becomes DROP_WAIT_S (the connection closes after this answer).
+        length: The body size the request declared, bytes.
+    """
+    if length > DROP_LIMIT_BYTES:
+        return
+    connection.settimeout(DROP_WAIT_S)
+    left, deadline = length, time.monotonic() + DROP_TOTAL_S
+    try:
+        while left > 0 and time.monotonic() < deadline:
+            chunk = rfile.read1(min(left, 64 * 1024))
+            if not chunk:
+                return
+            left -= len(chunk)
+    except OSError:                            # a stalled or closed client: answer anyway
+        return
 
 
 @dataclass(frozen=True)
@@ -756,6 +787,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         app: DashboardApp = self.server.app       # type: ignore[attr-defined]
         length = self._content_length()
         if length is None:
+            drop_body(self.rfile, self.connection, int(self.headers.get("Content-Length", "0")))      # parsed: it was over the limit
             response = json_response(413, {"error": "body_too_large"})
         else:
             body = self.rfile.read(length) if length else b""

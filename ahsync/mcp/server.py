@@ -29,7 +29,7 @@ from ahsync.mcp import protocol
 from ahsync.mcp.protocol import ToolError
 from ahsync.mcp.stats import MarketStats
 from ahsync.mcp.tools import HANDLERS, ToolContext
-from ahsync.web.server import BIND_ADDRESS, BUSY_TIMEOUT_MS, DashboardServer, Response, json_response
+from ahsync.web.server import BIND_ADDRESS, BUSY_TIMEOUT_MS, DashboardServer, Response, drop_body, json_response
 
 log = logging.getLogger("ahsync.mcp")
 
@@ -184,6 +184,7 @@ class _Handler(BaseHTTPRequestHandler):
         except ValueError:
             length = 0
         if length > MAX_REQUEST_BYTES:
+            drop_body(self.rfile, self.connection, length)      # read before the 413, or the close resets it on Windows (SEC27)
             response = _empty(413)
         else:
             body = self.rfile.read(max(length, 0)) if length else b""
