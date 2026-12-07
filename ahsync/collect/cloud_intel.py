@@ -122,7 +122,8 @@ def fetch_document(transport: Transport, intel_url: str, market: str,
         (the intelligence, its gzip as downloaded and checked).
 
     Raises:
-        ValueError: The key, the size, the hash, the content or the market is wrong (the message says which).
+        ValueError: The key, the size, the hash, the content (nesting too deep included, FM100) or the market is
+            wrong (the message says which).
         IntelVersionError: The document is from a newer schema than this AHSync reads.
         TransportError: The network failed.
     """
@@ -136,7 +137,10 @@ def fetch_document(transport: Transport, intel_url: str, market: str,
         raise ValueError(f"the document is over {MAX_BYTES} bytes")
     if hashlib.sha256(data).hexdigest() != pointer.get("sha256"):
         raise ValueError("the document's hash differs from the pointer's")
-    intel = from_json(inflate(data).decode("utf-8"))
+    try:
+        intel = from_json(inflate(data).decode("utf-8"))
+    except RecursionError:                     # the decoder recurses per nesting level (FM100)
+        raise ValueError("the document nests too deeply") from None
     if intel.market != market:
         raise ValueError(f"the document is {intel.market}'s, not {market}'s")
     return intel, data
