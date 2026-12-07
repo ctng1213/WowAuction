@@ -147,3 +147,12 @@ def test_S35_the_per_item_and_bulk_reads_unpack_the_same_values_by_source(db):
     assert silk.key == SILK
     assert db.priced_keys(M, D55 + 23 * H) == [LINEN] and db.hourly_span(M) == (D54, D55 + 23 * H)
     assert db.has_hourly_candles(M, "local") and not db.has_hourly_candles(M, "blizzard")
+
+
+def test_BZ83_priced_keys_read_the_day_of_since_to_the_hour_and_any_later_day_whole(db):
+    db.upsert_candles("candles_h1", M, [(LINEN, D54 + 10 * H, 50, 50, 50, 50, 1)], "ahf")
+    db.upsert_candles("candles_h1", M, [(SILK, D55, 9, 9, 9, 9, 9)], "ahf")
+    assert db.priced_keys(M, D54 + 10 * H) == [LINEN, SILK]                       # the hour itself counts
+    assert db.priced_keys(M, D54 + 10 * H + 1) == [SILK]                          # a ms later: Linen's hour is before
+    assert db.priced_keys(M, D54 + 23 * H) == [SILK]                              # Silk's later day counts unread
+    assert db.priced_keys(M, D55 + 1) == []
