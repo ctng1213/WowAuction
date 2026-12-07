@@ -265,11 +265,16 @@ class HourlyStore:
         Returns:
             Sorted item keys.
         """
+        # Any day after the one `since_ms` falls in qualifies unread; only that day's rows are decoded (BZ83: decoding
+        # every row in the window took 35 s of the daily analysis).
+        since_day = since_ms // DAY_MS
         return [r[0] for r in self.conn.execute(
             market_keys_walk("candles_h1d") +
-            "SELECT key FROM walk WHERE key IS NOT NULL AND (SELECT MAX(c.day * 86400000 + h1_last(c.data) * 3600000) "
-            "FROM candles_h1d c WHERE c.market = :market AND c.key = walk.key AND c.day >= :since_day) >= :since",
-            {"market": market, "since": since_ms, "since_day": since_ms // DAY_MS})]
+            "SELECT key FROM walk WHERE key IS NOT NULL AND (EXISTS (SELECT 1 FROM candles_h1d c WHERE c.market = :market "
+            "AND c.key = walk.key AND c.day > :since_day AND length(c.data) > 0) OR EXISTS (SELECT 1 FROM candles_h1d c "
+            "WHERE c.market = :market AND c.key = walk.key AND c.day = :since_day "
+            "AND h1_last(c.data) * 3600000 >= :since_rest))",
+            {"market": market, "since_day": since_day, "since_rest": since_ms - since_day * DAY_MS})]
 
     def hourly_span(self, market: str) -> tuple[int | None, int | None]:
         """A market's oldest and newest hourly candle (the Status page's facts, SPEC §3.5).

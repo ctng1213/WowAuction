@@ -52,14 +52,19 @@ def test_BZ37_the_cloud_publishes_every_schema_a_release_reads_side_by_side(tmp_
 def test_BZ46_the_cloud_publishes_only_schema_13_which_every_release_that_can_read_the_summary_reads(tmp_path):
     store = LocalStore(tmp_path)
     *_, new = pointers = publish(store, INTEL)
-    assert [p.schema for p in pointers] == [13, 14, 15, 16, 17, 18, 19, 20] and store.get(pointer_key(M, 12)) is None
-    # 18: BZ73; 19 beside 18: BZ75; 20 beside 19: BZ77
+    assert store.get(pointer_key(M, 12)) is None                                   # 13 to 20 until BZ82, now 20 only
     for pointer in pointers:
         assert json.loads(store.get(pointer_key(M, pointer.schema)).data)["key"] == pointer.key
         assert json.loads(gzip.decompress(store.get(pointer.key).data))["schema_version"] == pointer.schema
     assert read_latest(store, M) == (INTEL, new)                                   # AHSync reads its own schema
+
+
+def test_BZ82_the_cloud_publishes_only_schema_20_and_still_reads_a_19_pointer_left_alone(tmp_path):
+    store = LocalStore(tmp_path)
+    (pointer,) = publish(store, INTEL)
+    assert pointer.schema == 20 and all(store.get(pointer_key(M, s)) is None for s in range(13, 20))
     older = LocalStore(tmp_path / "older")
-    (only,) = publish(older, INTEL, schemas=(12,))                                 # the last daily run, before a bump
+    (only,) = publish(older, INTEL, schemas=(19,))                                 # what the last run before wrote
     assert read_latest(older, M)[1] == only                                        # FM75
 
 

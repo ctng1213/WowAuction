@@ -160,6 +160,8 @@ Who plans, who orchestrates, who implements the routine and who reviews is the g
 
 **Approvals.** The user approves the mockup, the spec merge and a standing approval for each batch, and is otherwise not interrupted. Stop only for a decision that is theirs: a departure from the spec, or a rule the spec doesn't cover that changes a displayed number. A departure from the spec goes to the user before it is written anywhere.
 
+**Summary schema bumps always ask which versions stay supported.** Any change that bumps `INTEL_SCHEMA_VERSION` (the published summary's schema) stops before it is written and asks the user which schemas the cloud keeps publishing (`ahcloud/publish.py` `OLDEST_PUBLISHED`). The question lists each schema still published with the releases that read it, and says what each one costs: about 15 s on the desktop and 25 s on the Lambda per daily and hourly run (BZ82). This holds even under a batch's standing approval. Never add a schema beside the old ones by default: eight of them pushed the daily analysis past the Lambda's 900 s on 2026-12-07 (LESSONS).
+
 **Verifying a milestone**, in its worktree: `tools/verify.ps1`, which runs `tools/test.ps1` then `python tools/snapshot.py` (byte-identical unless the plan says the snapshot moves, and then the diff is reviewed) and with `-Bench` also `python tools/bench.py` (required when a budget could move); plus a headless render of the real dashboard for dashboard changes (no console errors, no `undefined` or `NaN`).
 
 **Git.** One worktree per milestone; never `cd` into it from the main shell (use `git -C` and absolute paths). One commit per verified milestone, with the model's attribution trailer, then fast-forward `main` and remove the worktree.
