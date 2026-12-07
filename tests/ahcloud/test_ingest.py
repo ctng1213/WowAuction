@@ -599,3 +599,67 @@ def test_FM91_ingest_uploads_its_working_file_checkpointed_and_never_a_second_co
     db.conn.execute("ROLLBACK")
     assert checkpointed(db) == db.path
     db.close()
+
+
+def loose_history(path) -> Database:
+    """A history with about 2 MB of rows deleted, so most of its file is free pages."""
+    db = Database.open(path, 0, None)
+    with db.transaction():
+        for i in range(400):
+            db.set_meta(f"filler{i}", "x" * 5_000)
+        db.set_meta("kept", "1")
+    with db.transaction():
+        for i in range(400):
+            db.conn.execute("DELETE FROM meta WHERE name = ?", (f"filler{i}",))
+    ingest.checkpointed(db)
+    return db
+
+
+def test_BZ81_a_history_a_quarter_free_is_uploaded_compacted_and_a_tight_one_as_it_is(tmp_path, monkeypatch):
+    import sqlite3
+
+    db = loose_history(tmp_path / "history.db")
+    monkeypatch.setattr(ingest, "COMPACT_FREE_MIN_BYTES", 1_000_000)
+    upload = ingest.upload_file(db, tmp_path)
+    assert upload != db.path and upload.stat().st_size < db.path.stat().st_size / 2
+    copy = sqlite3.connect(upload)
+    assert copy.execute("PRAGMA freelist_count").fetchone()[0] == 0
+    assert copy.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+    assert copy.execute("SELECT name, value FROM meta").fetchall() == db.conn.execute("SELECT name, value FROM meta").fetchall()
+    copy.close()
+    upload.unlink()
+    monkeypatch.setattr(ingest, "COMPACT_FREE_MIN_BYTES", 100_000_000)          # under the bytes bound
+    assert ingest.upload_file(db, tmp_path) == db.path
+    monkeypatch.setattr(ingest, "COMPACT_FREE_MIN_BYTES", 0)
+    monkeypatch.setattr(ingest, "COMPACT_FREE_SHARE", 1.0)                       # under the share bound
+    assert ingest.upload_file(db, tmp_path) == db.path
+    db.close()
+
+
+def test_BZ81_a_run_uploads_the_compacted_copy_reports_its_size_and_deletes_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(ingest, "MB", 1)
+    monkeypatch.setattr(ingest, "COMPACT_FREE_MIN_BYTES", 0)
+    monkeypatch.setattr(ingest, "COMPACT_FREE_SHARE", 0.0)                       # every run compacts
+    data, _ = stores(tmp_path, (A_MS, SNAP_A))
+    outcome = ingest_run(data, tmp_path)
+    uploaded = data.get(DB_KEY).data
+    assert outcome.size.file_mb == len(uploaded)
+    assert history(data, tmp_path).conn.execute("PRAGMA freelist_count").fetchone()[0] == 0
+    assert [p.name for p in (tmp_path / "ingest").iterdir() if p.name.endswith(".db")] == ["history.db"]
+
+
+def test_FM101_without_room_or_when_the_copy_fails_the_working_file_is_uploaded(tmp_path, monkeypatch, caplog):
+    db = loose_history(tmp_path / "history.db")
+    monkeypatch.setattr(ingest, "COMPACT_FREE_MIN_BYTES", 1_000_000)
+    monkeypatch.setattr(ingest.shutil, "disk_usage", lambda path: SimpleNamespace(free=1_000, total=1, used=1))
+    with caplog.at_level("WARNING", logger="ahcloud.ingest"):
+        assert ingest.upload_file(db, tmp_path) == db.path
+    assert "not compacted" in caplog.text and "free disk" in caplog.text
+    monkeypatch.undo()
+    monkeypatch.setattr(ingest, "COMPACT_FREE_MIN_BYTES", 1_000_000)
+    (tmp_path / ingest.COMPACT_NAME).mkdir()                                     # the copy's path is taken
+    caplog.clear()
+    with caplog.at_level("WARNING", logger="ahcloud.ingest"):
+        assert ingest.upload_file(db, tmp_path) == db.path
+    assert "not compacted" in caplog.text
+    db.close()

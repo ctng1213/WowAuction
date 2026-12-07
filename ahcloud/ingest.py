@@ -6,7 +6,7 @@ pending raw snapshots, at most `MAX_SNAPSHOTS_PER_RUN` (a snapshot is one raw ob
 Blizzard refresh), in time order, so a repeated, late or dropped event comes out the same; fills the catalog for new
 items from Blizzard's item search; prunes (books 2 days, history 90); uploads the compact files and then the
 database itself, checkpointed and streamed, with If-Match on the ETag downloaded (FM91; a `VACUUM INTO` copy
-until 2026-11-22); and only then writes `state/ingest.json`, which can
+until 2026-11-22, and again since 2026-12-06 when a quarter of the file is free pages, BZ81); and only then writes `state/ingest.json`, which can
 therefore lag the database but never lead it. A backlog drains over successive scheduled runs. The daily analysis
 (`ahcloud.daily`) only reads what this writes.
 
@@ -20,6 +20,7 @@ import json
 import logging
 import os
 import shutil
+import sqlite3
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -68,6 +69,13 @@ MB = 1_000_000                          # the size metrics' unit, decimal megaby
 WORKDIR = Path("/tmp/ahcloud-ingest")   # Lambda's ephemeral disk; emptied by every run that downloads
 
 log = logging.getLogger(__name__)
+# Compaction (BZ81): free pages stay in the file (SQLite reuses them, it never gives them back), so after a big
+# delete the file is mostly empty pages that every run downloads and uploads. A run whose file is at least a quarter
+# free pages, and at least 256 MB of them, uploads a VACUUM INTO copy instead; prune frees about a day in 90 and new
+# rows reuse it, so this is rare (2026-12-06: schema 38's migration left 4,680 MB with 1,693 MB in use).
+COMPACT_FREE_SHARE = 0.25
+COMPACT_FREE_MIN_BYTES = 256_000_000
+COMPACT_NAME = "history.compact.db"
 
 
 @dataclass(frozen=True)
@@ -295,12 +303,12 @@ def _ingest(db: Database, data: Store, client: BlizzardClient, market: str, run:
     outcome = (IngestOutcome("ingested", len(written), len(refused), left, last, lag, mark) if last
                else IngestOutcome("empty", 0, len(refused), left, None, lag, mark))   # all refused: keep the refusals
     with run.profile.stage("upload"):
-        _write_back(db, data, market, store, run, written, last)
+        uploaded = _write_back(db, data, market, store, run, written, last)
         write_state(data, outcome, seen, run.clock.now_ms(), run.started_ms)
-    return replace(outcome, size=measure_size(db, market, run.workdir, last))
+    return replace(outcome, size=measure_size(db, market, run.workdir, last, uploaded))
 
 
-def measure_size(db: Database, market: str, workdir: Path, last: int) -> HistorySize:
+def measure_size(db: Database, market: str, workdir: Path, last: int, uploaded: int) -> HistorySize:
     """The history's size, free disk and item count, read after the upload (SPEC §2.4 Alerts, BZ79).
 
     Args:
@@ -308,6 +316,7 @@ def measure_size(db: Database, market: str, workdir: Path, last: int) -> History
         market: Market id.
         workdir: The run's folder, on the disk the history lives on.
         last: The history's newest snapshot, UTC ms (0 when there is none).
+        uploaded: The size of the file uploaded, bytes (BZ81: a compacted copy's is smaller than the working file).
 
     Returns:
         The sizes in whole decimal MB, and the items priced in the 24 h up to `last`.
@@ -317,7 +326,7 @@ def measure_size(db: Database, market: str, workdir: Path, last: int) -> History
     free_pages = db.conn.execute("PRAGMA freelist_count").fetchone()[0]
     items = db.conn.execute("SELECT COUNT(*) FROM current WHERE market = ? AND src = ? AND at > ?",
                             (market, SRC, last - DAY_MS)).fetchone()[0]
-    return HistorySize(db.path.stat().st_size // MB, (pages - free_pages) * page_size // MB,
+    return HistorySize(uploaded // MB, min(uploaded, (pages - free_pages) * page_size) // MB,
                        shutil.disk_usage(workdir).free // MB, items)
 
 
@@ -376,7 +385,7 @@ def replay_from(db: Database, market: str, batch: list[str]) -> int | None:
 
 
 def _write_back(db: Database, data: Store, market: str, store: SnapshotStore, run: _Run, written: list[int],
-                last: int) -> None:
+                last: int) -> int:
     """Upload the run's work in the order that keeps a lost race harmless (FM83).
 
     This run's new compact files first (named by their time; any run writes the same bytes for one), then the
@@ -391,13 +400,22 @@ def _write_back(db: Database, data: Store, market: str, store: SnapshotStore, ru
         written: Times of the snapshots this run stored, UTC ms.
         last: The newest snapshot in the history, UTC ms; 0 when there is none yet.
 
+    Returns:
+        The size of the database file uploaded, bytes (the compacted copy's when there was one, BZ81).
+
     Raises:
         ahcloud.store.PreconditionFailed: Another writer uploaded the database meanwhile.
     """
     upload_compact_files(data, store.root, market, written)
-    data.put_file(DB_KEY, checkpointed(db), if_match=run.etag)    # the working file itself: one copy (FM91)
+    checkpointed(db)
+    upload = upload_file(db, run.workdir)                         # the working file itself, or its compacted copy
+    data.put_file(DB_KEY, upload, if_match=run.etag)
+    size = upload.stat().st_size
+    if upload != db.path:
+        upload.unlink()                                           # never two copies left on the disk (FM91)
     if last:
         finish_compact(data, store.root, market, last - COMPACT_DAYS * DAY_MS)
+    return size
 
 
 def remember(db: Database, name: str, times: list[int]) -> None:
@@ -434,6 +452,38 @@ def checkpointed(db: Database) -> Path:
     if busy:
         raise RuntimeError("the history's checkpoint was held back; nothing was uploaded")
     return db.path
+
+
+def upload_file(db: Database, workdir: Path) -> Path:
+    """The file to upload: the checkpointed history, or a compacted copy of it when it is mostly free pages (BZ81).
+
+    Args:
+        db: The history, checkpointed, with no transaction open.
+        workdir: The run's folder, on the disk the history lives on; the copy goes there.
+
+    Returns:
+        A `VACUUM INTO` copy at workdir / COMPACT_NAME when at least COMPACT_FREE_SHARE of the file and
+        COMPACT_FREE_MIN_BYTES are free pages and the disk has room for twice the pages in use; otherwise, or when
+        the copy fails, the history's own file, with one log line saying why (FM101).
+    """
+    page_size, pages, free = (db.conn.execute(f"PRAGMA {name}").fetchone()[0]
+                              for name in ("page_size", "page_count", "freelist_count"))
+    if not pages or free < COMPACT_FREE_SHARE * pages or free * page_size < COMPACT_FREE_MIN_BYTES:
+        return db.path
+    live, room = (pages - free) * page_size, shutil.disk_usage(workdir).free
+    if room < 2 * live:
+        log.warning("history not compacted: free disk %d MB, under twice its %d MB in use", room // MB, live // MB)
+        return db.path
+    target = workdir / COMPACT_NAME
+    try:
+        db.conn.execute("VACUUM INTO ?", (str(target),))
+    except sqlite3.Error as error:
+        log.warning("history not compacted: %s", error)
+        if target.is_file():
+            target.unlink()
+        return db.path
+    log.info("history compacted: %d MB -> %d MB", pages * page_size // MB, target.stat().st_size // MB)
+    return target
 
 
 def _finish_history(db: Database, client: BlizzardClient, market: str, store: SnapshotStore,
