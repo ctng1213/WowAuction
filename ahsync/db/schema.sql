@@ -387,6 +387,14 @@ CREATE TABLE IF NOT EXISTS inventory(
     PRIMARY KEY(char_id, location, key, bound)
 );
 
+-- What each character wears (SPEC §2.2.1 equipped gear, S37): every row of one character carries its snapshot's
+-- time, and a newer snapshot replaces them all. Read only by the AI assistant's query tool (§3.8.5); not stock.
+CREATE TABLE IF NOT EXISTS equipment(
+    char_id TEXT NOT NULL, slot INTEGER NOT NULL, key INTEGER NOT NULL, item_id INTEGER NOT NULL, ilvl INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    PRIMARY KEY(char_id, slot)
+);
+
 -- SPEC GAP: §3.2 keys own_auctions on (char_id, key, price, stack); band is part of the key here, because the
 -- same stack at the same price can be posted twice with different time left.
 CREATE TABLE IF NOT EXISTS own_auctions(

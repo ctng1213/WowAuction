@@ -45,5 +45,6 @@ def drop_forgotten(data: sv.AHProfitData, forgotten: Mapping[str, int]) -> tuple
                    known_recipes=keep(data.known_recipes), inventories=keep(data.inventories),
                    own_auctions=keep(data.own_auctions), scans=keep(data.scans), events=keep(data.events),
                    rejected=keep(data.rejected), cooldowns=keep(data.cooldowns),
+                   equipment=keep(data.equipment),
                    reserves=None if data.reserves is None else keep(data.reserves),
                    reserves_set_aside=tuple(c for c in data.reserves_set_aside if c not in gone)), back

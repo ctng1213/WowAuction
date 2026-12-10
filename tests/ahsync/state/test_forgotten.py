@@ -74,3 +74,11 @@ def test_S30_every_section_of_a_still_forgotten_id_is_left_out_and_nothing_else(
     assert (len(data.scans), kept.scans) == (1, ())
     _, back = drop_forgotten(data, {"Whoorc-": T - 1})                       # updated after the forget: back
     assert back == frozenset({"Whoorc-"})
+
+
+def test_S38_a_forgotten_characters_gear_in_a_stale_file_is_skipped(db):
+    db.set_meta(FORGOTTEN_PREFIX + "Whoorc-", str(T + HOUR))
+    table = the_file(T, "13423,131,0") | {"equipment": {"Whoorc-": {"at": T, "items": "1,9999,60"},
+                                                         "Missus-": {"at": T + HOUR, "items": "5,6585,18"}}}
+    apply_data(db, read_ahprofit(savedvars_text(table)), REALMS, T + 2 * HOUR)
+    assert rows(db, "SELECT char_id, slot, key FROM equipment") == [("Missus-", 5, 6585)]

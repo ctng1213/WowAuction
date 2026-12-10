@@ -80,7 +80,7 @@ local function FoldRows(db, old, new)
   end
 end
 
---- Fold one realm-less id into its real id (SPEC §2.2.1, RL2). Bags, bank, mail and own auctions keep the
+--- Fold one realm-less id into its real id (SPEC §2.2.1, RL2). Bags, bank, mail, own auctions and gear keep the
 --- newer snapshot; known recipes both sets; reserves and cooldowns the newer of each item or spell;
 --- professions and the character row the copy updated later.
 ---@param db table   The database; changed in place, old removed everywhere
@@ -96,6 +96,10 @@ function Realmless.Fold(db, old, new)
   if type(fromAuctions) == "table" and not (type(toAuctions) == "table" and (toAuctions.at or 0) > (fromAuctions.at or 0)) then
     db.ownAuctions[new] = fromAuctions
   end
+  local fromGear, toGear = db.equipment[old], db.equipment[new]         -- RL5: the newer snapshot, whole
+  if type(fromGear) == "table" and not (type(toGear) == "table" and (toGear.at or 0) > (fromGear.at or 0)) then
+    db.equipment[new] = fromGear
+  end
   FoldInventory(db.inventory, old, new)
   FoldKnown(db.knownRecipes, old, new)
   FoldReserves(db, old, new)
@@ -107,7 +111,7 @@ function Realmless.Fold(db, old, new)
     db.characters[new] = oldRow
   end
   for _, field in ipairs({ "characters", "professions", "knownRecipes", "inventory", "ownAuctions",
-                           "reserves", "reserveTimes", "cooldowns" }) do
+                           "reserves", "reserveTimes", "cooldowns", "equipment" }) do
     db[field][old] = nil
   end
   DB.NoteFold(db, old, new, AHProfit.Adapter.NowMs())

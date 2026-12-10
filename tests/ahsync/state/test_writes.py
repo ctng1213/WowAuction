@@ -130,3 +130,26 @@ def test_S29_forgetting_a_character_deletes_its_current_state_and_keeps_its_hist
     with db.transaction():
         db.clear_forgotten("Whoorc-", "forgot:")
     assert db.forgotten_characters("forgot:") == {}
+
+
+def test_S38_forgetting_a_character_deletes_its_gear_and_a_fold_keeps_the_newer_snapshot_whole(db):
+    t, real, bare = 1_760_000_000_000, "Amaya-Grommash", "Amaya-"
+    gear = "SELECT char_id, slot, key, at FROM equipment ORDER BY char_id, slot"
+    with db.transaction():
+        db.replace_equipment(real, t, [(7, 2852, 2852, 1), (10, 6585, 6585, 18)])
+        db.forget_character(real, t + 1, "ingested:", "forgot:")
+    assert db.conn.execute(gear).fetchall() == []
+    for real_at, bare_at, kept in ((t, t + 1, [(real, 10, 6585, t + 1)]),                    # the realm-less one newer
+                                   (t + 1, t, [(real, 7, 2852, t + 1), (real, 8, 2853, t + 1)]),   # the real one newer
+                                   (t, t, [(real, 7, 2852, t), (real, 8, 2853, t)])):          # a tie: the real one
+        with db.transaction():
+            db.conn.execute("DELETE FROM equipment")
+            db.replace_equipment(real, real_at, [(7, 2852, 2852, 1), (8, 2853, 2853, 1)])
+            db.replace_equipment(bare, bare_at, [(10, 6585, 6585, 18)])
+            db.move_character(bare, real, "ingested:")
+        assert db.conn.execute(gear).fetchall() == kept
+    with db.transaction():
+        db.conn.execute("DELETE FROM equipment")
+        db.replace_equipment(bare, t, [(10, 6585, 6585, 18)])
+        db.move_character(bare, real, "ingested:")
+    assert db.conn.execute(gear).fetchall() == [(real, 10, 6585, t)]                         # only the realm-less one

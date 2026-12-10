@@ -52,6 +52,20 @@ describe("Realmless", function()
     assert_eq({ db.characters["Brugan-"], db.characters["Brugan-Grommash"].updated }, { nil, 9000 })   -- alts too
   end)
 
+  it("RL5 equipped gear folds as one snapshot: the newer whole, and the realm-less copy goes", function()
+    for _, case in ipairs({ { 9000, 1000, "10,6585,18" }, { 1000, 9000, "7,2852,1" }, { 9000, nil, "10,6585,18" } }) do
+      Stubs.Reset()
+      Stubs.LoadAddon()
+      local saved = TwoAmayas(1000)
+      saved.equipment = { ["Amaya-"] = { at = case[1], items = "10,6585,18" } }
+      if case[2] then saved.equipment[REAL] = { at = case[2], items = "7,2852,1" } end
+      local db = AHProfit.DB.Setup(saved)
+      AHProfit.Capture.Realmless.Fold(db, "Amaya-", REAL)
+      assert_eq(db.equipment[REAL].items, case[3])
+      assert_eq(db.equipment["Amaya-"], nil)
+    end
+  end)
+
   it("RL2 pruning after a fold waits for AHSync to commit both ids, across a /reload, until AHSync folded too", function()
     Stubs.Reset()
     Stubs.world.player.realm = ""

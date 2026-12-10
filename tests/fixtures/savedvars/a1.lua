@@ -23,6 +23,16 @@ AHProfitDB = {
 	},
 	["cooldowns"] = {
 	},
+	["equipment"] = {
+		["Amaya-Grommash"] = {
+			["at"] = 1760000000000,
+			["items"] = "",
+		},
+		["Brugan-Grommash"] = {
+			["at"] = 1760003600000,
+			["items"] = "",
+		},
+	},
 	["events"] = {
 		{
 			["at"] = 1760003660000,

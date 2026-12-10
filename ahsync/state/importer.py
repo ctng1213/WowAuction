@@ -295,7 +295,7 @@ class _Apply:
             self.mark(self.db.recipe_item_keys(spell_id))
 
     def snapshots(self, data: sv.AHProfitData) -> None:
-        """Replace inventory places and own auctions with newer snapshots (SPEC §2.2.1).
+        """Replace inventory places, own auctions and equipped gear with newer snapshots (SPEC §2.2.1).
 
         Args:
             data: The parsed file.
@@ -310,6 +310,10 @@ class _Apply:
         for snap in data.own_auctions:
             groups = _group_counts(snap.rows)
             self.guarded(f"ownAuctions[{snap.char_id!r}]", lambda s=snap, g=groups: self._own_auctions(s, g))
+        for gear in data.equipment:            # not stock: stored for the assistant, nothing marked dirty (S37)
+            items = [(i.slot, i.key, sv.base_item_id(i.key), i.ilvl) for i in gear.items]
+            self.guarded(f"equipment[{gear.char_id!r}]",
+                         lambda g=gear, items=items: self.db.replace_equipment(g.char_id, g.at_ms, items))
 
     def _own_auctions(self, snap: sv.OwnAuctionSnapshot, groups: dict[tuple, int]) -> None:
         """Store an own-auctions snapshot and each group's soonest end (S16).

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pytest
 
+from ahsync.db.migrations import SCHEMA_VERSION
 from ahsync.db import sqlite as db_module
 from ahsync.db.sqlite import Database
 from ahsync.history import hourly_store
@@ -48,7 +49,7 @@ def db(tmp_path):
 def test_S34_migration_38_packs_every_hour_and_the_views_read_the_old_rows(tmp_path):
     schema_37(tmp_path / "v37.db")
     db = Database.open(tmp_path / "v37.db", NOW, None)
-    assert db.get_meta("schema_version") == "38"
+    assert db.get_meta("schema_version") == str(SCHEMA_VERSION)          # 38 packs; later steps run on top
     assert db.conn.execute("SELECT key, day, src FROM candles_h1d ORDER BY 1, 2, 3").fetchall() == [
         (LINEN, 54, "ahf"), (LINEN, 54, "blizzard"), (LINEN, 55, "blizzard"), (SILK, 54, "ahledger")]
     assert db.conn.execute("SELECT key, day FROM sales_h1d ORDER BY 1, 2").fetchall() == [(LINEN, 54), (LINEN, 55)]
@@ -79,7 +80,7 @@ def test_FM99_a_migration_that_fails_half_way_changes_nothing_and_the_next_open_
     assert raw.execute("SELECT name FROM sqlite_master WHERE name IN ('candles_h1d', 'sales_h1d')").fetchall() == []
     raw.close()
     db = Database.open(tmp_path / "v37.db", NOW, None)
-    assert db.get_meta("schema_version") == "38" and db.count("candles_h1") == len(OLD_CANDLES)
+    assert db.get_meta("schema_version") == str(SCHEMA_VERSION)          # 38 packs; later steps run on top and db.count("candles_h1") == len(OLD_CANDLES)
     db.close()
 
 

@@ -1,7 +1,7 @@
 """The database's schema version and the steps that bring an older database up to it (SPEC §3.2 "Format version")."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 38
+SCHEMA_VERSION = 39
 # version -> SQL that upgrades version-1 to version. A new database gets schema.sql, which is always the
 # latest version; a change to schema.sql adds a step here and bumps SCHEMA_VERSION (test_sqlite checks
 # that a migrated database has exactly schema.sql's tables and indexes).
@@ -372,5 +372,12 @@ MIGRATIONS: dict[int, str] = {
             market TEXT NOT NULL, key INTEGER NOT NULL, day INTEGER NOT NULL, data BLOB NOT NULL,
             PRIMARY KEY(market, key, day)
         ) WITHOUT ROWID
+    """,
+    # 39: what each character wears, from the addon, for the AI assistant (SPEC §2.2.1 equipped gear, S37).
+    39: """
+        CREATE TABLE IF NOT EXISTS equipment(
+            char_id TEXT NOT NULL, slot INTEGER NOT NULL, key INTEGER NOT NULL, item_id INTEGER NOT NULL,
+            ilvl INTEGER NOT NULL, at INTEGER NOT NULL,
+            PRIMARY KEY(char_id, slot))
     """,
 }

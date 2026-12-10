@@ -56,6 +56,7 @@ function Stubs.NewWorld()
     uncached = {},            -- [itemId] = true: GetItemInfo returns nil, as before the client caches it
     itemCooldowns = {},       -- [itemId] = { start, duration, enable } for C_Container.GetItemCooldown (GetTime clock)
     skillLines = {},          -- { name, header = bool, collapsed = bool, rank, max }
+    equipped = {},            -- [slot 1-19] = { id, suffix }: what the player wears (A129)
     containers = {},          -- [bagId] = { size = n, slots = { [slot] = { id, count, bound, suffix, noLink } } }
     inbox = {},               -- one array of { id, count, noLink = bool } attachments per mail
     sendMail = {},            -- [slot] = { id, count }: the attachments of the mail being written (A75)
@@ -409,6 +410,10 @@ local function InstallItems()
     end,
   })
   Define("GetContainerNumSlots", numSlots)
+  Define("GetInventoryItemLink", function(unit, slot)
+    local item = unit == "player" and Stubs.world.equipped[slot]
+    return item and Stubs.ItemLink(item.id, item.suffix) or nil
+  end)
   Define("GetContainerItemInfo", function(bag, slot)
     local item = SlotItem(bag, slot)
     if item then
