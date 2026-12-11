@@ -53,6 +53,10 @@ TABLES: dict[str, str] = {
     "reagents": "One reagent of a recipe, with its quantity.",
     "known_recipes": "One recipe one of your characters knows.",
     "inventory": "Units of one item one character holds, and where (bags, bank, mail).",
+    "equipment": "One item one character wears, as of its last capture (`at`): slot 1 head, 2 neck, 3 shoulder, "
+                 "4 shirt, 5 chest, 6 waist, 7 legs, 8 feet, 9 wrist, 10 hands, 11-12 finger, 13-14 trinket, 15 back, "
+                 "16 main hand, 17 off hand, 18 ranged or relic, 19 tabard; an empty slot has no row. Join items on "
+                 "key for its name, quality and class.",
     "own_auctions": "One auction of yours on the AH now.",
     "cost_basis": "What you paid for the units you hold of one item, copper.",
 }
@@ -83,6 +87,9 @@ EXAMPLES = (
     ("Each character's professions", "SELECT c.name, p.profession, p.skill, p.max_skill FROM characters c "
                                        "JOIN professions p ON p.char_id = c.id ORDER BY c.name, p.profession"),
     ("Your last 20 purchases", "SELECT * FROM purchases ORDER BY 1 DESC LIMIT 20"),
+    ("What each character wears, with item names and levels (look upgrades up by item_id)",
+     "SELECT c.name AS character, e.slot, e.item_id, i.name, e.ilvl FROM equipment e "
+     "JOIN characters c ON c.id = e.char_id LEFT JOIN items i ON i.key = e.key ORDER BY c.name, e.slot"),
 )
 # item_group_stats: group -> trade-goods subclass (class 7), or a gathering catalog category.
 CLASS_GROUPS = {"parts": 1, "cloth": 5, "leather": 6, "metal_stone": 7, "cooking": 8, "herb": 9, "elemental": 10,

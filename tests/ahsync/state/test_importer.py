@@ -664,3 +664,24 @@ def test_CD31_ready_times_are_stored_once_and_an_older_observation_never_replace
     apply_db(db, table | {"cooldowns": {AMAYA: "17187,1760100000000,g,1760000500000"}})   # newer: the game's report
     assert rows(db, stored) == [(AMAYA, 17187, 1760100000000, "g", 1760000500000)]
     assert db.recipe_cooldowns([AMAYA, BRUGAN]) == {(AMAYA, 17187): (1760100000000, "g", 1760000500000)}
+
+
+def test_S37_equipped_gear_is_stored_whole_the_newer_snapshot_wins_and_a_bad_one_is_set_aside(db):
+    table = {"characters": {AMAYA: CHAR[AMAYA] | {"updated": T}},
+             "equipment": {AMAYA: {"at": T, "items": "7,2852,1;10,6585,18"}}}
+    stored = "SELECT char_id, slot, key, item_id, ilvl, at FROM equipment ORDER BY char_id, slot"
+    apply_db(db, {"characters": table["characters"]})
+    first = apply_db(db, table)
+    assert rows(db, stored) == [(AMAYA, 7, 2852, 2852, 1, T), (AMAYA, 10, 6585, 6585, 18, T)]
+    assert first.dirty_keys == frozenset() and not first.problems      # not stock: nothing to re-plan
+    apply_db(db, table)                                                    # the same file again
+    assert rows(db, stored) == [(AMAYA, 7, 2852, 2852, 1, T), (AMAYA, 10, 6585, 6585, 18, T)]
+    apply_db(db, table | {"equipment": {AMAYA: {"at": T - 1, "items": "10,6585,18"}}})   # older: changes nothing
+    assert rows(db, stored) == [(AMAYA, 7, 2852, 2852, 1, T), (AMAYA, 10, 6585, 6585, 18, T)]
+    apply_db(db, table | {"equipment": {AMAYA: {"at": T + 1, "items": "7,2852,1"}}})     # newer: replaces both
+    assert rows(db, stored) == [(AMAYA, 7, 2852, 2852, 1, T + 1)]
+    for bad in ({"at": T + 2, "items": "7,2852,1;x,1,2"}, {"items": "10,6585,18"},
+                {"at": T + 2, "items": "20,6585,18"}, {"at": T + 2, "items": "7,2852,1;7,6585,18"}):
+        result = apply_db(db, table | {"equipment": {AMAYA: bad}})
+        assert [p for p in result.problems if p.startswith(f"equipment[{AMAYA!r}]")] != [], bad
+        assert rows(db, stored) == [(AMAYA, 7, 2852, 2852, 1, T + 1)]

@@ -269,6 +269,26 @@ class IngestWrites:
         return self._replace_rows("inventory", {"char_id": char_id, "location": location},
                                   ("key", "bound", "qty"), rows)
 
+    def replace_equipment(self, char_id: str, at_ms: int, items: list[tuple[int, int, int, int]]) -> bool:
+        """Replace a character's equipped gear, unless the stored snapshot is as new or newer (SPEC §2.2.1, S37).
+
+        Args:
+            char_id: "Name-Realm".
+            at_ms: When the addon read it, UTC ms.
+            items: (slot, key, item id, item level) per worn slot.
+
+        Returns:
+            True when stored; False when the stored snapshot is as new or newer. A character wearing nothing keeps
+            no row, so any later snapshot replaces nothing and is stored.
+        """
+        stored = self.conn.execute("SELECT MAX(at) FROM equipment WHERE char_id = ?", (char_id,)).fetchone()[0]
+        if stored is not None and stored >= at_ms:
+            return False
+        self.conn.execute("DELETE FROM equipment WHERE char_id = ?", (char_id,))
+        self.conn.executemany("INSERT INTO equipment(char_id, slot, key, item_id, ilvl, at) VALUES(?, ?, ?, ?, ?, ?)",
+                              [(char_id, slot, key, item_id, ilvl, at_ms) for slot, key, item_id, ilvl in sorted(items)])
+        return True
+
     def set_auction_ends(self, char_id: str, ends: dict[tuple[int, int, int], int]) -> None:
         """Stamp a character's own-auction groups with their soonest end (S16).
 
@@ -375,7 +395,7 @@ class IngestWrites:
     def move_character(self, old: str, new: str, ingested_prefix: str) -> set[int]:
         """Move every row of one character id to another (SPEC §2.2.1, RL4: a realm-less id into its real one).
 
-        Each place's snapshot (bags, bank, mail, auctions) is taken whole from whichever id has the newer one,
+        Each place's snapshot (bags, bank, mail, auctions, equipped gear) is taken whole from whichever id has the newer one,
         the real id on a tie, so an item sold since never comes back. Every other row keyed by a column named
         char_id or to_char moves, the real id's row winning a clash, so a table added later is covered too.
         The real id keeps its own ingestedUntil: the realm-less one is dropped, never taken as a maximum,
@@ -397,6 +417,10 @@ class IngestWrites:
             kept = self.conn.execute("SELECT at FROM snapshots WHERE char_id = ? AND location = ?",
                                      (new, location)).fetchone()
             self._drop_snapshot(new if kept is None or at > kept[0] else old, location)
+        gear = dict(self.conn.execute("SELECT char_id, MAX(at) FROM equipment WHERE char_id IN (?, ?) GROUP BY char_id",
+                                      (old, new)).fetchall())
+        if old in gear and new in gear:        # equipped gear: the newer snapshot whole, the real id's on a tie (S38)
+            self.conn.execute("DELETE FROM equipment WHERE char_id = ?", (new if gear[old] > gear[new] else old,))
         tables = [t for (t,) in self.conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
         for table in tables:                   # names from sqlite_master, never from input
             for column in [r[1] for r in self.conn.execute(f'PRAGMA table_info("{table}")')]:
@@ -408,13 +432,13 @@ class IngestWrites:
         return keys
 
     FORGET_TABLES = ("professions", "known_recipes", "recipe_cooldowns", "inventory", "own_auctions", "snapshots",
-                     "reserves", "manual_rates")      # a character's current state; history tables stay (S29)
+                     "reserves", "manual_rates", "equipment")      # a character's current state; history tables stay (S29)
 
     def forget_character(self, char_id: str, at_ms: int, ingested_prefix: str, forgotten_prefix: str) -> set[int]:
         """Delete a character's current state and mark it forgotten (SPEC §3.5 POST /api/forget_character, S29).
 
         Its character row, professions, known recipes, recipe cooldowns, bags, bank, mail and auctions with their
-        snapshot times, reserves, manual rates, open positions with their lots, and its ingestedUntil go; its history
+        snapshot times, equipped gear, reserves, manual rates, open positions with their lots, and its ingestedUntil go; its history
         (posts, purchases, crafts, payouts, mail sent, gathering, untracked) stays. Call inside a transaction.
 
         Args:

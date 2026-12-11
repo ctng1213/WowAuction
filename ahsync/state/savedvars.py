@@ -134,6 +134,24 @@ class InventoryLocation:
 
 
 @dataclass(frozen=True, slots=True)
+class EquippedItem:
+    """One item a character wears (SPEC §2.2.1 equipped gear)."""
+
+    slot: int             # the game's inventory slot, 1 (head) to 19 (tabard)
+    key: int              # item key (SPEC §2.1)
+    ilvl: int             # item level, as the client reported it
+
+
+@dataclass(frozen=True, slots=True)
+class Equipment:
+    """What one character wore at one moment, every worn slot (SPEC §2.2.1, S37)."""
+
+    char_id: str
+    at_ms: int            # when the addon read it
+    items: tuple[EquippedItem, ...]   # by slot; an empty slot has none
+
+
+@dataclass(frozen=True, slots=True)
 class AuctionRow:
     """One group of a character's own auctions: "key,price,stack,band,count"."""
 
@@ -263,6 +281,7 @@ class AHProfitData:
     reserves: tuple[Reserves, ...] | None = None   # by character; None when the file has no reserves table
     reserves_set_aside: tuple[str, ...] = ()       # characters whose reserves were malformed
     cooldowns: tuple[CooldownReady, ...] = ()      # ready times per character and spell (SPEC §3.4F.3, CD31)
+    equipment: tuple[Equipment, ...] = ()          # what each character wears, by character (SPEC §2.2.1, S37)
 
 
 # ---------------------------------------------------------------- item keys
@@ -480,6 +499,33 @@ def _inventory(char_id: object, entry: object, problems: list[str]) -> list[Inve
         except _RowError as exc:
             problems.append(f"inventory[{char_id!r}].{location}: {exc}")
     return records
+
+
+EQUIPMENT_SLOTS = 19                          # the game's inventory slots 1-19 (SPEC §2.2.1 equipped gear)
+
+
+def _equipment(char_id: object, entry: object) -> list[Equipment]:
+    """Convert one character's equipped gear, all or nothing (S37).
+
+    Args:
+        char_id: Its key, "Name-Realm".
+        entry: { at, items }; items "slot,key,itemLevel;..." by slot.
+
+    Returns:
+        One Equipment.
+
+    Raises:
+        _RowError: When `at` is missing, a row is malformed, a slot is outside 1-19 or appears twice, or an item
+            level is negative.
+    """
+    char_id = _str(char_id, "character id")
+    entry = _table(entry, "equipment")
+    at_ms = _int(entry.get("at"), "at")
+    items = tuple(EquippedItem(slot, key, ilvl) for slot, key, ilvl in _compact_rows(entry.get("items"), 3, "items"))
+    slots = [i.slot for i in items]
+    if any(not 1 <= s <= EQUIPMENT_SLOTS for s in slots) or len(set(slots)) != len(slots)             or any(i.ilvl < 0 for i in items):
+        raise _RowError(f"items: slots must be 1-{EQUIPMENT_SLOTS}, each once, with an item level of 0 or more")
+    return [Equipment(char_id, at_ms, tuple(sorted(items, key=lambda i: i.slot)))]
 
 
 def _auction_rows(text: object, what: str) -> tuple[AuctionRow, ...]:
@@ -785,6 +831,7 @@ def read_ahprofit(text: str) -> AHProfitData:
     reserves = _each(db.get("reserves"), "reserves", reserves_problems, _reserves)
     problems.extend(reserves_problems)
     cooldowns = tuple(_each(db.get("cooldowns"), "cooldowns", problems, lambda k, v: _cooldowns(k, v, problems)))
+    equipment = tuple(_each(db.get("equipment"), "equipment", problems, _equipment))
     return AHProfitData(
         format_version=version,
         addon_version=addon_version,
@@ -808,6 +855,7 @@ def read_ahprofit(text: str) -> AHProfitData:
         reserves=None if db.get("reserves") is None else tuple(_with_times(reserves, db.get("reserveTimes"), problems)),
         reserves_set_aside=_reserves_set_aside(db.get("reserves"), reserves),
         cooldowns=cooldowns,
+        equipment=equipment,
     )
 
 

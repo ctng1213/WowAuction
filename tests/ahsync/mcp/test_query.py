@@ -205,3 +205,34 @@ def test_results_are_valid_json_and_the_cut_counts_utf8_bytes(ctx):
     wide = _call(ctx, "query", {"sql": count + f"SELECT i, '{'é' * 1000}' AS pad FROM n"})
     assert wide["truncated"]
     assert sum(len(_json.dumps(r, ensure_ascii=False).encode("utf-8")) for r in wide["rows"]) <= 256 * 1024
+
+
+def test_MCP24_the_assistant_reads_what_each_character_wears(tmp_path):
+    from types import SimpleNamespace
+
+    from ahsync.db.sqlite import Database
+    from ahsync.state.importer import apply_data
+    from ahsync.state.savedvars import read_ahprofit
+    from tests.support.savedvars_builder import REALMS, savedvars_text
+    t = 1_760_000_000_000
+    amaya = {"name": "Amaya", "realm": "Grommash", "faction": "Horde", "class": "MAGE", "level": 60, "gold": 0,
+             "updated": t}
+    table = {"characters": {"Amaya-Grommash": amaya},
+             "itemNames": {2852: "1,Copper Chain Pants,0,4", 6585: "1,Scouting Gloves,0,4"},
+             "equipment": {"Amaya-Grommash": {"at": t, "items": "7,2852,1;10,6585,18"}}}
+    path = tmp_path / "ahsync.db"
+    db = Database.open(path, t, None)
+    apply_data(db, read_ahprofit(savedvars_text(table)), REALMS, t)
+    db.close()
+    reader, stats = open_read_only(path), MarketStats()
+    stats.build(reader, [])
+    ctx = ToolContext(reader, SimpleNamespace(markets=()), None, path, stats)       # no market: data tools only
+    sql = ("SELECT c.name, e.slot, i.name, e.ilvl FROM equipment e JOIN characters c ON c.id = e.char_id "
+           "JOIN items i ON i.key = e.key ORDER BY c.name, e.slot")
+    assert _call(ctx, "query", {"sql": sql})["rows"] == [["Amaya", 7, "Copper Chain Pants", 1],
+                                                         ["Amaya", 10, "Scouting Gloves", 18]]
+    described = _call(ctx, "describe_data", {})["tables"]["equipment"]
+    assert all(f"{n} {s}" in described["row"] for n, s in ((1, "head"), (10, "hands"), (19, "tabard")))
+    assert {c["name"]: c.get("unit") for c in described["columns"]}["at"] == "UTC Unix ms"
+    stats.close()
+    reader.conn.close()

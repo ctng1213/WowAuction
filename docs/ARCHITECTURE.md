@@ -207,6 +207,8 @@ flowchart TD
   Importer -->|re-plan| Plan
   Plan --> Export[PortfolioPlan.lua]
   Export --> AddonLocal[Addon: local positions until AHSync reads them]
+  Importer -.equipped gear: not stock, nothing re-plans.-> Gear[(equipment)]
+  Gear --> Assistant[AI assistant: query tool only, SPEC §3.8.5]
 ```
 
 Rules: a sale is never inferred from missing inventory alone (§3.4D.9); events are never deleted before AHSync has stored them (§2.2 pruning handshake); the addon's newer events win over an older snapshot until the next export (§4.0).
@@ -235,7 +237,7 @@ sequenceDiagram
 | Market history | `candles_h1d` and `sales_h1d` (hourly candles and sales packed one row per item and UTC day, schema 38; read and written through `history/hourly_store.py`, with TEMP views `candles_h1` and `sales_h1` for ad-hoc SQL, `history/hourly_sql.py`), `candles_d1`, `current`, `scans`, `book_entries`, `volume_d1`, `volume_cover`, `lifetimes_d1`, `new_listings_d1`, `sold_prices_d1` (built SP1a: the price each sold auction left at), `sold_prices_h1` (built SP2b: the same by hour, with the units that cannot have expired apart, 30 days), Ingest's own `lifetime_state`, `open_auctions`, `leave_tallies`, `gap_flows`, `gap_seen` (the carried lifetimes and their 2-day ledger, schema 31; never read by the analysis), `observed_hours`, `ahledger_rows`, `source_state`, `sync_state`, `fetch_failures` | `collect/` | `history/reads.py` |
 | Items | `items` | `collect/` | everywhere, via the catalog |
 | Intelligence | `intel` (+ `_new` staging; a cloud document's body is its gzip as downloaded, SM1; a local one's gzipped, SM2c) | `analysis/` via `intel/store.py`, `collect/cloud_intel.py` | `recommend/`, `export/`, `web/` (one parsed record per process, `IntelCache`) |
-| Player state | inventory, journal (`purchases`, `posts`, `auction_mail`, `payouts`, `crafts`, `disenchants`, `mail_sent`), `professions`, `recipes`, `known_recipes`, `recipe_cooldowns` (built CD2), `characters`, `cost_basis`, `gather_events`, `farming_sessions`, `manual_rates`, `positions`, `position_lots` | `state/` | `recommend/`, `app/` |
+| Player state | inventory, journal (`purchases`, `posts`, `auction_mail`, `payouts`, `crafts`, `disenchants`, `mail_sent`), `professions`, `recipes`, `known_recipes`, `recipe_cooldowns` (built CD2), `equipment` (equipped gear; read only by the assistant), `characters`, `cost_basis`, `gather_events`, `farming_sessions`, `manual_rates`, `positions`, `position_lots` | `state/` | `recommend/`, `app/` |
 | Plan and pages | `actions`, `alternatives`, `export_candidates`, `portfolio_snapshot`, `views` (+ `_new` staging), `item_rules`, `reserves`, `sell_records` | `recommend/` | `export/`, `web/` |
 | Operations | `status`, `meta` (the `update.*` keys, M25), backups on disk, raw snapshots on disk, `<data>/updates/` (the verified download, M25) | all | Status page |
 
@@ -471,3 +473,4 @@ Nothing is rebuilt at promotion: friends get exactly the files the user tested. 
 - 2026-12-05: Sudden movers in the addon AM4: documents. The batch is built (AM1–AM4); the movers mockup records how the game differs (plan C1–C8). No component changes.
 - 2026-12-05: The Blizzard feed is the default (SRC21): `[cloud] intel_url` defaults to the user's distribution and `forever.normal.horde.us` with no `[sources]` table defaults to the blizzard source, so friends' installs on that market read the published summary instead of AHledger. No component changes; `intel_url = ""` turns it off.
 - 2026-12-06: Packed hourly history built (`docs/plans/packed-hourly-history.md`, PH1–PH5): `candles_h1` and `sales_h1` become `candles_h1d` and `sales_h1d`, one row per item and UTC day (`history/hourly_codec.py`, `history/hourly_store.py`, `history/hourly_sql.py`; schema 38, migrated in place); the old names stay as TEMP views on every connection. The cloud's 45-day rollup into `candles_d1` is retired: hourly rows are kept 90 days everywhere, and the cloud history levels off near 3.2 GB. No component or flow changes.
+- 2026-12-10: Equipped gear: the addon's `Capture/Equipment.lua` writes the `equipment` field (each character's worn items, slot, key and item level), ingested into `equipment` (schema 39), newest snapshot whole. Only the AI assistant's `query` tool reads it, so the user can look up upgrades; it is not stock, and no page, plan or addon file uses it.

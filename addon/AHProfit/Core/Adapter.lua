@@ -799,6 +799,29 @@ function Adapter.ReadBags()
   return ReadContainers(BAG_IDS)
 end
 
+Adapter.EQUIPMENT_SLOTS = 19   -- the game's inventory slots 1 (head) to 19 (tabard)
+
+--- What the character wears (SPEC §2.2.1 equipped gear, A129).
+--- UNVERIFIED: GetInventoryItemLink("player", slot) gives each slot's item link, as on Classic.
+---@return table[]|nil  { slot, key, ilvl, name, quality } per worn item, by slot; nil when a worn item has no
+---                     key or item level yet, or the client has no GetInventoryItemLink (complete snapshots only)
+function Adapter.ReadEquipment()
+  if not GetInventoryItemLink then return nil end
+  local items = {}
+  for slot = 1, Adapter.EQUIPMENT_SLOTS do
+    local link = GetInventoryItemLink("player", slot)
+    if link then
+      local key = Adapter.ItemKey(link)
+      if not key then return nil end
+      local _, ilvl = Adapter.ItemDetails(key < 0 and -key or key % KEY_SUFFIX_FACTOR)
+      if not ilvl then return nil end
+      local name, quality = Adapter.ItemNameFromLink(link)
+      items[#items + 1] = { slot = slot, key = key, ilvl = ilvl, name = name, quality = quality }
+    end
+  end
+  return items
+end
+
 --- Items in the bank; only readable while the bank is open.
 ---@return table[]|nil  { key, qty, bound, name, quality } per occupied slot; nil when not fully loaded
 function Adapter.ReadBank()
